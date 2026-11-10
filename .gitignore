@@ -6,5 +6,8 @@ dist/
 wheels/
 *.egg-info
 
+# SwiftPM
+.build/
+
 # Virtual environments
 .venv

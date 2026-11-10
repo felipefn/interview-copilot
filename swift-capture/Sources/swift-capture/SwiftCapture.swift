@@ -1,0 +1,271 @@
+import Dispatch
+import Foundation
+import ScreenCaptureKit
+
+@main
+struct SwiftCapture {
+    static let usage = """
+        swift-capture — capture an application's output audio on macOS (ScreenCaptureKit)
+
+        Usage:
+          swift-capture <command> [options]
+
+        Commands:
+          list-apps               List applications visible to ScreenCaptureKit, with
+                                  their bundle identifier, pid, and name.
+                                  (requires Screen Recording permission)
+
+          capture <bundleID>      Capture the output audio of a running application and
+                                  print one line per second with the number of audio
+                                  buffers received and the RMS level. Stops on Ctrl+C.
+                                  Nothing is written to disk.
+                                  (requires Screen Recording permission)
+        """
+
+    static func main() async {
+        let args = Array(CommandLine.arguments.dropFirst())
+        guard let command = args.first else {
+            print(usage)
+            exit(64)
+        }
+
+        switch command {
+        case "list-apps":
+            await listApps()
+        case "capture":
+            await capture(Array(args.dropFirst()))
+        default:
+            stderr("Unknown command: \(command)\n")
+            print(usage)
+            exit(64)
+        }
+    }
+
+    // MARK: - Commands
+
+    static func listApps() async {
+        do {
+            let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+            for app in content.applications {
+                print("\(app.bundleIdentifier)\t\(app.processID)\t\(app.applicationName)")
+            }
+        } catch {
+            reportContentError(error)
+            exit(2)
+        }
+    }
+
+    static func capture(_ args: [String]) async {
+        guard let bundleID = args.first, !bundleID.isEmpty else {
+            stderr("Usage: swift-capture capture <bundleID>\n")
+            stderr("Tip: run 'swift-capture list-apps' to see the available bundle identifiers.\n")
+            exit(64)
+        }
+
+        // 1. Discover running applications and displays (requires Screen Recording permission).
+        let content: SCShareableContent
+        do {
+            content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true)
+        } catch {
+            reportContentError(error)
+            exit(2)
+        }
+
+        // 2. Resolve the target application.
+        guard let app = content.applications.first(where: { $0.bundleIdentifier == bundleID }) else {
+            stderr("Application '\(bundleID)' is not currently running.\n")
+            stderr("Available bundle identifiers:\n")
+            for candidate in content.applications {
+                stderr("  \(candidate.bundleIdentifier)\t\(candidate.applicationName)\n")
+            }
+            exit(3)
+        }
+
+        guard let display = content.displays.first else {
+            stderr("No display is available to capture from.\n")
+            exit(1)
+        }
+
+        // 3. Configure the stream: application output audio only.
+        //    The microphone is NOT captured (`captureMicrophone` stays at its default, false).
+        let filter = SCContentFilter(
+            display: display,
+            including: [app],
+            exceptingWindows: []
+        )
+
+        let configuration = SCStreamConfiguration()
+        configuration.capturesAudio = true
+        configuration.sampleRate = 48_000
+        configuration.channelCount = 2
+        configuration.excludesCurrentProcessAudio = true
+        // SCK always requires a video size; keep it at 1x1 since we only consume audio.
+        configuration.width = 1
+        configuration.height = 1
+
+        let monitor = AudioMonitor()
+        let stream = SCStream(filter: filter, configuration: configuration, delegate: monitor)
+
+        do {
+            try stream.addStreamOutput(
+                monitor,
+                type: .audio,
+                sampleHandlerQueue: DispatchQueue(label: "swift-capture.audio", qos: .userInitiated)
+            )
+        } catch {
+            stderr("Failed to register the audio output: \(error.localizedDescription)\n")
+            exit(1)
+        }
+
+        do {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                stream.startCapture { error in
+                    if let error {
+                        continuation.resume(throwing: error)
+                    } else {
+                        continuation.resume()
+                    }
+                }
+            }
+        } catch {
+            stderr("Failed to start capture: \(error.localizedDescription)\n")
+            reportStartError(error)
+            exit(1)
+        }
+
+        print("Capturing output audio from '\(app.applicationName)' (bundle \(bundleID), pid \(app.processID))")
+        print("One line per second below; press Ctrl+C to stop.")
+
+        let startTime = Date()
+
+        // 4. Run until the user presses Ctrl+C or the stream stops on its own
+        //    (e.g. the target app quits), then release resources.
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await waitForSignal() }
+            group.addTask { await monitor.waitUntilStopped() }
+            group.addTask {
+                while !Task.isCancelled {
+                    try? await Task.sleep(nanoseconds: 1_000_000_000)
+                    if Task.isCancelled { break }
+                    let stats = monitor.snapshotAndReset()
+                    let elapsed = Int(Date().timeIntervalSince(startTime))
+                    let rms = stats.sampleCount > 0 ? sqrt(stats.sumSquares / Double(stats.sampleCount)) : 0
+                    let db = rms > 0 ? 20 * log10(rms) : -120
+                    let rmsText = rms > 0 ? String(format: "%.4f (%.1f dBFS)", rms, db) : "0.0000 (silent)"
+                    print(String(
+                        format: "[t+%03ds] buffers=%d  rms=%@  peak=%.4f  format=%@",
+                        Int32(elapsed),
+                        Int32(stats.buffers),
+                        rmsText,
+                        stats.peak,
+                        stats.format
+                    ))
+                }
+            }
+
+            // Finish as soon as either "stop" condition fires, then cancel the rest.
+            _ = await group.next()
+            group.cancelAll()
+            for await _ in group {}
+        }
+
+        // 5. Explicitly stop the stream if it is still running
+        //    (skipped if it already stopped on its own, e.g. the target app quit).
+        if !monitor.hasStopped {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                stream.stopCapture { _ in continuation.resume() }
+            }
+        }
+
+        let totals = monitor.totals()
+        let duration = Date().timeIntervalSince(startTime)
+        print(String(
+            format: "Stopped after %.1fs — %d audio buffers in total (%lld samples). Nothing was written to disk.",
+            duration,
+            Int32(totals.buffers),
+            Int64(totals.sampleCount)
+        ))
+    }
+
+    // MARK: - Helpers
+
+    /// Blocks until the process receives SIGINT (Ctrl+C).
+    ///
+    /// It is cancellation-aware: if the surrounding task is cancelled first
+    /// (because the stream stopped on its own), it returns immediately so the
+    /// task group can terminate. `OnceResumer` guarantees the continuation is
+    /// resumed exactly once no matter which path wins the race.
+    private static func waitForSignal() async {
+        // Ignore the default disposition; the dispatch source below owns the handling.
+        signal(SIGINT, SIG_IGN)
+
+        let source = DispatchSource.makeSignalSource(signal: SIGINT, queue: DispatchQueue.global())
+        let resumer = OnceResumer()
+
+        source.setEventHandler {
+            guard resumer.fire() else { return }
+            stderr("\nReceived Ctrl+C — stopping capture...\n")
+        }
+
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                resumer.install { continuation.resume() }
+                source.resume()
+                // `source` is retained by its event handler, so a small retain
+                // cycle survives until process exit. That is fine for a CLI: the
+                // process exits seconds after the continuation resumes, and the
+                // `onCancel` path breaks the cycle with `source.cancel()`.
+            }
+        } onCancel: {
+            source.cancel()
+            resumer.fire()
+        }
+    }
+
+    /// Prints a user-friendly diagnostic for a failed `SCShareableContent` fetch.
+    private static func reportContentError(_ error: Error) {
+        stderr("Could not enumerate capture targets: \(error.localizedDescription)\n")
+        if looksLikePermissionError(error) {
+            stderr(permissionHint)
+        }
+    }
+
+    /// Prints a user-friendly diagnostic for a failed `startCapture`.
+    private static func reportStartError(_ error: Error) {
+        if looksLikePermissionError(error) {
+            stderr(permissionHint)
+            return
+        }
+        switch Int32((error as NSError).code) {
+        case -3818:
+            stderr("Audio capture failed to start. Make sure the app is actually producing sound (not muted).\n")
+        case -3815, -3813, -3814:
+            stderr("No valid capture source for the requested application/display/windows.\n")
+        case -3812:
+            stderr("Invalid stream parameters.\n")
+        default:
+            break
+        }
+    }
+
+    private static func looksLikePermissionError(_ error: Error) -> Bool {
+        let message = error.localizedDescription.lowercased()
+        return message.contains("tcc")
+            || message.contains("permission")
+            || message.contains("denied")
+            || message.contains("recus")
+            || message.contains("screen recording")
+            || message.contains("captura de tela")
+    }
+
+    private static let permissionHint = """
+        Hint: Screen Recording permission appears to be denied for your terminal.
+          1. System Settings → Privacy & Security → Screen Recording
+          2. Enable the checkbox for your terminal app (Terminal, iTerm, ...)
+          3. Quit and restart the terminal, then run the command again
+        """
+
+    static func stderr(_ message: String) {
+        FileHandle.standardError.write(Data(message.utf8))
+    }
+}
