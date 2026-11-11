@@ -127,7 +127,7 @@ final class AudioMonitor: NSObject, SCStreamOutput, SCStreamDelegate {
         guard
             CMBlockBufferGetDataPointer(
                 dataBuffer,
-                offset: 0,
+                atOffset: 0,
                 lengthAtOffsetOut: nil,
                 totalLengthOut: nil,
                 dataPointerOut: &rawData
@@ -139,16 +139,23 @@ final class AudioMonitor: NSObject, SCStreamOutput, SCStreamDelegate {
 
         // The CMBlockBuffer of an audio sample buffer stores the AudioBufferList
         // inline at the start of its data. The `AudioBufferList` struct is
-        // `{ UInt32 mNumberBuffers; AudioBuffer mBuffers[1]; }`, so advancing by one
-        // `AudioBufferList` lands exactly on `mBuffers[0]`.
-        let listBase = dataPtr.assumingMemoryBound(to: AudioBufferList.self)
-        let entries = UnsafeMutableBufferPointer<AudioBuffer>(
-            start: listBase.advanced(by: 1).assumingMemoryBound(to: AudioBuffer.self),
+        // `{ UInt32 mNumberBuffers; AudioBuffer mBuffers[1]; }`, and the flexible
+        // `mBuffers` array starts at `sizeof(AudioBufferList) - sizeof(AudioBuffer)`
+        // (the 4-byte `mNumberBuffers` plus padding to the 8-byte alignment of
+        // `AudioBuffer`). This toolchain has no `assumingMemoryBound` on typed
+        // pointers, so the rebinding goes through the raw pointer.
+        let dataBase = UnsafeRawPointer(dataPtr)
+        let listBase = dataBase.assumingMemoryBound(to: AudioBufferList.self)
+        let bufferStart = dataBase
+            .advanced(by: MemoryLayout<AudioBufferList>.size - MemoryLayout<AudioBuffer>.size)
+            .assumingMemoryBound(to: AudioBuffer.self)
+        let entries = UnsafeBufferPointer<AudioBuffer>(
+            start: bufferStart,
             count: Int(listBase.pointee.mNumberBuffers)
         )
 
-        let isFloat = (asbd.mFormatFlags & kAudioFormatFlagIsFloat) != 0
-        let bits = Int(asbd.mBitsPerChannel)
+        let isFloat = (asbd.pointee.mFormatFlags & kAudioFormatFlagIsFloat) != 0
+        let bits = Int(asbd.pointee.mBitsPerChannel)
         let bytesPerSample = max(bits / 8, 1)
 
         var sumSquares = 0.0
@@ -157,10 +164,10 @@ final class AudioMonitor: NSObject, SCStreamOutput, SCStreamDelegate {
 
         for buffer in entries {
             guard let data = buffer.mData else { continue }
-            let count = buffer.mDataByteSize / bytesPerSample
+            let count = Int(buffer.mDataByteSize) / bytesPerSample
 
             if isFloat && bits == 32 {
-                let pointer = data.assumingMemoryBound(to: Float.self)
+                let pointer = UnsafeRawPointer(data).assumingMemoryBound(to: Float.self)
                 for i in 0..<count {
                     let value = Double(pointer[i])
                     sumSquares += value * value
@@ -168,7 +175,7 @@ final class AudioMonitor: NSObject, SCStreamOutput, SCStreamDelegate {
                     samples += 1
                 }
             } else if bits == 16 {
-                let pointer = data.assumingMemoryBound(to: Int16.self)
+                let pointer = UnsafeRawPointer(data).assumingMemoryBound(to: Int16.self)
                 for i in 0..<count {
                     let value = Double(pointer[i]) / 32768.0
                     sumSquares += value * value
@@ -176,7 +183,7 @@ final class AudioMonitor: NSObject, SCStreamOutput, SCStreamDelegate {
                     samples += 1
                 }
             } else if bits == 32 {
-                let pointer = data.assumingMemoryBound(to: Int32.self)
+                let pointer = UnsafeRawPointer(data).assumingMemoryBound(to: Int32.self)
                 for i in 0..<count {
                     let value = Double(pointer[i]) / 2_147_483_648.0
                     sumSquares += value * value
@@ -184,7 +191,7 @@ final class AudioMonitor: NSObject, SCStreamOutput, SCStreamDelegate {
                     samples += 1
                 }
             } else if bits == 8 {
-                let pointer = data.assumingMemoryBound(to: Int8.self)
+                let pointer = UnsafeRawPointer(data).assumingMemoryBound(to: Int8.self)
                 for i in 0..<count {
                     let value = Double(pointer[i]) / 128.0
                     sumSquares += value * value
@@ -198,8 +205,8 @@ final class AudioMonitor: NSObject, SCStreamOutput, SCStreamDelegate {
 
         let format = String(
             format: "%d Hz, %d ch, %s%d",
-            Int(asbd.mSampleRate),
-            Int(asbd.mChannelsPerFrame),
+            Int(asbd.pointee.mSampleRate),
+            Int(asbd.pointee.mChannelsPerFrame),
             isFloat ? "float" : "int",
             bits
         )
