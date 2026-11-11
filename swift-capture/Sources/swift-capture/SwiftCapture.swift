@@ -99,9 +99,11 @@ struct SwiftCapture {
         configuration.sampleRate = 48_000
         configuration.channelCount = 2
         configuration.excludesCurrentProcessAudio = true
-        // SCK always requires a video size; keep it at 1x1 since we only consume audio.
-        configuration.width = 1
-        configuration.height = 1
+        // SCK always requires a video size; we only consume audio, but a 1x1
+        // size makes `startCapture` fail (CG error 1003, "The stream is nil."),
+        // so we use a small 640x360 frame instead.
+        configuration.width = 640
+        configuration.height = 360
 
         let monitor = AudioMonitor()
         let stream = SCStream(filter: filter, configuration: configuration, delegate: monitor)
