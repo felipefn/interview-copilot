@@ -1,4 +1,4 @@
-"""Command-line entry point for the answers REPL and audio modes."""
+"""Command-line entry point for interview practice and knowledge preparation."""
 
 from __future__ import annotations
 
@@ -85,6 +85,10 @@ def run(settings: Settings) -> int:
 
 def main() -> None:
     """Console-script entry point (``uv run interview-copilot``)."""
+    if sys.argv[1:2] == ["rag"]:
+        from .rag.cli import run_rag
+
+        raise SystemExit(run_rag(sys.argv[2:]))
     if sys.argv[1:2] == ["transcribe-system"]:
         from .transcription.cli import run_transcription
 

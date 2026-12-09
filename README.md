@@ -250,6 +250,57 @@ a geração e ignora novos pedidos até a sugestão em andamento terminar.
 cada etapa da requisição. Pressione Ctrl+C para cancelar a geração em andamento
 e encerrar a captura.
 
+## Preparar a base de conhecimento local
+
+Os perfis em `knowledge/profiles/` definem o nível C1, as especialidades,
+os diretórios permitidos e as instruções de resposta de cada vaga. As instruções
+ficam disponíveis para a integração futura com a geração de respostas.
+
+| Perfil | Vaga | Bases permitidas em `knowledge/` |
+|---|---|---|
+| `mobile` | Senior Mobile Engineer | `technical/mobile`, `technical/shared`, `professional` |
+| `ai` | Applied AI Engineer | `technical/ai`, `technical/shared`, `professional` |
+| `hybrid` | Mobile & AI Software Engineer | `technical/mobile`, `technical/ai`, `technical/shared`, `professional` |
+
+Na raiz do projeto, rode a ingestão para ver os totais por categoria:
+
+```bash
+uv run interview-copilot rag ingest
+uv run interview-copilot rag ingest --profile mobile
+uv run interview-copilot rag ingest --profile ai
+uv run interview-copilot rag ingest --profile hybrid
+uv run interview-copilot rag ingest --profile hybrid --chunk-size 900 --overlap 120
+```
+
+A ingestão lê arquivos `.md` e `.markdown` em UTF-8, inclusive em subpastas.
+A opção sem perfil processa a união das bases uma vez. Cada chunk registra
+todos os perfis compatíveis com o documento, mesmo quando a ingestão usa um
+perfil específico. O CLI mostra as estatísticas e `ingest_knowledge` em
+`interview_copilot.rag.ingestion` disponibiliza os registros em memória.
+
+Tamanho e overlap são medidos em caracteres. Os padrões são 1.200 e 150,
+respectivamente. Os chunks preservam as seções e mantêm inteiros os blocos de
+código delimitados no nível do documento ou indentados, inclusive quando
+ultrapassam o tamanho-alvo. Cada chunk
+tem um ID determinístico, texto, caminho relativo a `knowledge/`, título,
+seção, categoria, fonte, versão quando disponível e perfis compatíveis.
+
+Para informar título, fonte e versão, adicione um cabeçalho TOML opcional
+no início do arquivo Markdown:
+
+```toml
++++
+title = "Teste de integração no Flutter"
+source = "Nota interna de engenharia"
+version = "1.0"
++++
+```
+
+Por padrão, o título vem do primeiro H1 ou do nome do arquivo. O caminho
+relativo identifica a fonte quando o cabeçalho não informa uma. A base
+`professional` contém um modelo em branco para registrar experiências
+confirmadas do candidato.
+
 ## Próximos passos
 
 - Etapa 2: validar o fluxo `live` em uma conversa real.

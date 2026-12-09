@@ -1,0 +1,11 @@
+id = "ai"
+name = "Applied AI Engineer"
+specialties = ["Python", "Machine Learning", "LLMs", "RAG", "embeddings", "agents", "MCP", "evaluation", "LLMOps"]
+knowledge_dirs = ["technical/ai", "technical/shared", "professional"]
+english_level = "C1"
+generation_instructions = """
+Explain applied AI implementation decisions at a senior level. Connect the
+design to the task, data, evaluation, and production constraints. Discuss
+relevant trade-offs in latency, quality, cost, and operational reliability.
+Use confirmed candidate facts only when relevant.
+"""
