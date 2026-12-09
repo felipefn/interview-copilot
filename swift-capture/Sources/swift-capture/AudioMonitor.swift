@@ -1,3 +1,4 @@
+import AVFoundation
 import CoreAudioTypes
 import CoreMedia
 import Foundation
@@ -84,7 +85,7 @@ final class AudioMonitor: NSObject, SCStreamOutput, SCStreamDelegate {
         await withTaskCancellationHandler {
             await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
                 lock.lock()
-                if isStopped {
+                if isStopped || Task.isCancelled {
                     lock.unlock()
                     continuation.resume()
                     return
@@ -96,7 +97,6 @@ final class AudioMonitor: NSObject, SCStreamOutput, SCStreamDelegate {
             lock.lock()
             let handler = stoppedHandler
             stoppedHandler = nil
-            isStopped = true
             lock.unlock()
             handler?()
         }
@@ -109,119 +109,121 @@ final class AudioMonitor: NSObject, SCStreamOutput, SCStreamDelegate {
         return isStopped
     }
 
+    func setFormat(_ format: String) {
+        lock.lock()
+        formatDescription = format
+        lock.unlock()
+    }
+
+    /// Measures the planar Float32 PCM rendered by the HAL input unit.
+    func recordSystemAudio(_ pcm: AVAudioPCMBuffer) {
+        guard let channels = pcm.floatChannelData else { return }
+        let frames = Int(pcm.frameLength)
+        let channelCount = Int(pcm.format.channelCount)
+        var sumSquares = 0.0
+        var peak = 0.0
+        for channel in 0..<channelCount {
+            let data = channels[channel]
+            for frame in 0..<frames {
+                let value = Double(data[frame])
+                sumSquares += value * value
+                peak = max(peak, abs(value))
+            }
+        }
+        recordBuffer(samples: frames * channelCount, sumSquares: sumSquares, peak: peak)
+    }
+
+    private func recordBuffer(samples: Int = 0, sumSquares: Double = 0, peak: Double = 0, format: String? = nil) {
+        lock.lock()
+        windowBuffers += 1
+        windowSamples += samples
+        windowSumSquares += sumSquares
+        windowPeak = max(windowPeak, peak)
+        totalBuffers += 1
+        totalSamples += samples
+        totalSumSquares += sumSquares
+        totalPeak = max(totalPeak, peak)
+        if let format { formatDescription = format }
+        lock.unlock()
+    }
+
     // MARK: - SCStreamOutput
 
     func stream(_ stream: SCStream, didOutput sampleBuffer: CMSampleBuffer, ofType type: SCStreamOutputType) {
         guard type == .audio else { return }
 
-        guard
-            let cmFormat = CMSampleBufferGetFormatDescription(sampleBuffer),
-            CMFormatDescriptionGetMediaSubType(cmFormat) == kAudioFormatLinearPCM,
-            let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(cmFormat),
-            let dataBuffer = CMSampleBufferGetDataBuffer(sampleBuffer)
-        else {
+        var sumSquares = 0.0
+        var samples = 0
+        var peak = 0.0
+        guard let description = CMSampleBufferGetFormatDescription(sampleBuffer) else {
+            recordBuffer(format: "no format description")
             return
         }
-
-        var rawData: UnsafeMutablePointer<CChar>?
-        guard
-            CMBlockBufferGetDataPointer(
-                dataBuffer,
-                atOffset: 0,
-                lengthAtOffsetOut: nil,
-                totalLengthOut: nil,
-                dataPointerOut: &rawData
-            ) == noErr,
-            let dataPtr = rawData
-        else {
+        let subtype = CMFormatDescriptionGetMediaSubType(description)
+        guard subtype == kAudioFormatLinearPCM,
+              let asbd = CMAudioFormatDescriptionGetStreamBasicDescription(description) else {
+            recordBuffer(format: String(format: "unrecognized (0x%08X)", subtype))
             return
         }
-
-        // The CMBlockBuffer of an audio sample buffer stores the AudioBufferList
-        // inline at the start of its data. The `AudioBufferList` struct is
-        // `{ UInt32 mNumberBuffers; AudioBuffer mBuffers[1]; }`, and the flexible
-        // `mBuffers` array starts at `sizeof(AudioBufferList) - sizeof(AudioBuffer)`
-        // (the 4-byte `mNumberBuffers` plus padding to the 8-byte alignment of
-        // `AudioBuffer`). This toolchain has no `assumingMemoryBound` on typed
-        // pointers, so the rebinding goes through the raw pointer.
-        let dataBase = UnsafeRawPointer(dataPtr)
-        let listBase = dataBase.assumingMemoryBound(to: AudioBufferList.self)
-        let bufferStart = dataBase
-            .advanced(by: MemoryLayout<AudioBufferList>.size - MemoryLayout<AudioBuffer>.size)
-            .assumingMemoryBound(to: AudioBuffer.self)
-        let entries = UnsafeBufferPointer<AudioBuffer>(
-            start: bufferStart,
-            count: Int(listBase.pointee.mNumberBuffers)
-        )
 
         let isFloat = (asbd.pointee.mFormatFlags & kAudioFormatFlagIsFloat) != 0
         let bits = Int(asbd.pointee.mBitsPerChannel)
         let bytesPerSample = max(bits / 8, 1)
 
-        var sumSquares = 0.0
-        var samples = 0
-        var peak = 0.0
+        do {
+            try sampleBuffer.withAudioBufferList(
+                flags: .audioBufferListAssure16ByteAlignment
+            ) { audioBufferList, _ in
+                for buffer in audioBufferList {
+                    guard let data = buffer.mData else { continue }
+                    let count = Int(buffer.mDataByteSize) / bytesPerSample
 
-        for buffer in entries {
-            guard let data = buffer.mData else { continue }
-            let count = Int(buffer.mDataByteSize) / bytesPerSample
-
-            if isFloat && bits == 32 {
-                let pointer = UnsafeRawPointer(data).assumingMemoryBound(to: Float.self)
-                for i in 0..<count {
-                    let value = Double(pointer[i])
-                    sumSquares += value * value
-                    if abs(value) > peak { peak = abs(value) }
-                    samples += 1
-                }
-            } else if bits == 16 {
-                let pointer = UnsafeRawPointer(data).assumingMemoryBound(to: Int16.self)
-                for i in 0..<count {
-                    let value = Double(pointer[i]) / 32768.0
-                    sumSquares += value * value
-                    if abs(value) > peak { peak = abs(value) }
-                    samples += 1
-                }
-            } else if bits == 32 {
-                let pointer = UnsafeRawPointer(data).assumingMemoryBound(to: Int32.self)
-                for i in 0..<count {
-                    let value = Double(pointer[i]) / 2_147_483_648.0
-                    sumSquares += value * value
-                    if abs(value) > peak { peak = abs(value) }
-                    samples += 1
-                }
-            } else if bits == 8 {
-                let pointer = UnsafeRawPointer(data).assumingMemoryBound(to: Int8.self)
-                for i in 0..<count {
-                    let value = Double(pointer[i]) / 128.0
-                    sumSquares += value * value
-                    if abs(value) > peak { peak = abs(value) }
-                    samples += 1
+                    if isFloat && bits == 32 {
+                        let pointer = UnsafeRawPointer(data).assumingMemoryBound(to: Float.self)
+                        for i in 0..<count {
+                            let value = Double(pointer[i])
+                            sumSquares += value * value
+                            if abs(value) > peak { peak = abs(value) }
+                            samples += 1
+                        }
+                    } else if bits == 16 {
+                        let pointer = UnsafeRawPointer(data).assumingMemoryBound(to: Int16.self)
+                        for i in 0..<count {
+                            let value = Double(pointer[i]) / 32768.0
+                            sumSquares += value * value
+                            if abs(value) > peak { peak = abs(value) }
+                            samples += 1
+                        }
+                    } else if bits == 32 {
+                        let pointer = UnsafeRawPointer(data).assumingMemoryBound(to: Int32.self)
+                        for i in 0..<count {
+                            let value = Double(pointer[i]) / 2_147_483_648.0
+                            sumSquares += value * value
+                            if abs(value) > peak { peak = abs(value) }
+                            samples += 1
+                        }
+                    } else if bits == 8 {
+                        let pointer = UnsafeRawPointer(data).assumingMemoryBound(to: Int8.self)
+                        for i in 0..<count {
+                            let value = Double(pointer[i]) / 128.0
+                            sumSquares += value * value
+                            if abs(value) > peak { peak = abs(value) }
+                            samples += 1
+                        }
+                    }
+                    // Unrecognized sample format: the buffer is still counted below,
+                    // but no energy is accumulated for it.
                 }
             }
-            // Unrecognized sample format: the buffer is still counted below,
-            // but no energy is accumulated for it.
+        } catch {
+            recordBuffer(format: "data unavailable (\(error.localizedDescription))")
+            return
         }
 
-        let format = String(
-            format: "%d Hz, %d ch, %s%d",
-            Int(asbd.pointee.mSampleRate),
-            Int(asbd.pointee.mChannelsPerFrame),
-            isFloat ? "float" : "int",
-            bits
-        )
+        let encoding = isFloat ? "float" : "int"
+        let format = "\(Int(asbd.pointee.mSampleRate)) Hz, \(asbd.pointee.mChannelsPerFrame) ch, \(encoding)\(bits)"
 
-        lock.lock()
-        windowBuffers += 1
-        windowSamples += samples
-        windowSumSquares += sumSquares
-        if peak > windowPeak { windowPeak = peak }
-        totalBuffers += 1
-        totalSamples += samples
-        totalSumSquares += sumSquares
-        if peak > totalPeak { totalPeak = peak }
-        if format != formatDescription { formatDescription = format }
-        lock.unlock()
+        recordBuffer(samples: samples, sumSquares: sumSquares, peak: peak, format: format)
     }
 
     // MARK: - SCStreamDelegate

@@ -9,11 +9,11 @@ curtas de resposta em inglês simples (A2-B1)**, geradas 100% localmente.
 | Etapa | Escopo | Status |
 |-------|--------|--------|
 | 1 | Núcleo de geração de respostas (terminal → LM Studio/Qwen, streaming) | ✅ atual |
-| 2 | Captura de microfone + transcrição com Whisper (local) | ⏳ planejada |
+| 2 | Captura de áudio e transcrição local com SpeechAnalyzer | 🚧 transcrição no CLI em validação |
 | 3 | Interface gráfica macOS | ⏳ planejada |
 
-Nenhuma etapa usa serviços pagos ou nuvem: todo o processamento roda no seu
-Mac via **LM Studio** (http://127.0.0.1:1234/v1).
+A geração de respostas roda no **LM Studio** local (http://127.0.0.1:1234/v1).
+A transcrição roda no Mac com os modelos de fala do macOS.
 
 ## Como executar (etapa 1)
 
@@ -79,9 +79,8 @@ src/interview_copilot/
 
 **Decisões de arquitetura**
 
-- O REPL depende apenas do protocolo `QuestionSource` e do `LLMClient` —
-  na etapa 2, uma fonte `microfone → Whisper` entra no lugar do teclado sem
-  tocar no resto do pipeline.
+- O REPL depende apenas do protocolo `QuestionSource` e do `LLMClient`.
+  O CLI Swift de áudio roda separadamente.
 - Os erros do SDK `openai` são traduzidos para `LLMError`/`LLMConnectionError`/
   `LLMTimeoutError`/`LLMHttpError`, com mensagens e dicas acionáveis
   ("inicie o LM Studio", "carregue o modelo", etc.).
@@ -91,10 +90,58 @@ src/interview_copilot/
   números: as respostas são **gerais e neutras**, para o candidato adaptar à
   sua experiência real.
 
-## Próximos passos (fora do escopo desta etapa)
+## Validar a captura de áudio no macOS
 
-- Etapa 2: `sounddevice`/CoreAudio para captura + `faster-whisper` local
-  (detecção de fim de fala; a estrutura `audio/` + `transcription/` já está
-  pronta).
+Em macOS 14.2 ou posterior, monitore o áudio de saída do sistema com Core Audio
+Process Taps e HAL Audio Unit. Autorize a gravação de áudio do sistema quando
+o macOS solicitar.
+
+```bash
+swift run --package-path swift-capture swift-capture capture-system
+```
+
+Reproduza áudio em um aplicativo. O som continua na saída normal, e o CLI mostra
+`buffers`, `samples`, `rms`, `peak` e `format` a cada segundo. Pressione Ctrl+C
+para encerrar e ver o total de buffers e amostras.
+
+Para monitorar um único aplicativo via ScreenCaptureKit, autorize a gravação de
+tela e áudio do sistema para o terminal nas configurações de privacidade do macOS
+e reinicie o terminal.
+
+```bash
+swift run --package-path swift-capture swift-capture list-apps
+swift run --package-path swift-capture swift-capture capture <bundleID>
+```
+
+Substitua `<bundleID>` pelo identificador listado e reproduza áudio no aplicativo.
+Durante a reprodução, espere `samples` acima de zero e atividade em `rms` e
+`peak`. `rms=n/a` indica que nenhuma amostra pôde ser medida naquele segundo.
+Use Ctrl+C para encerrar. A ferramenta exibe métricas no terminal, sem gravar
+arquivos nem capturar o microfone.
+
+## Transcrever áudio do sistema em tempo real
+
+Use macOS 26 ou posterior em um Mac compatível com `SpeechTranscriber`.
+Compile com o SDK do macOS 26 ou posterior. Se o modelo do idioma ainda não
+estiver instalado, o macOS baixa os recursos via `AssetInventory` antes de
+iniciar a captura. A transcrição ocorre no dispositivo.
+
+```bash
+swift run --package-path swift-capture swift-capture transcribe-system --language en-US
+```
+
+Autorize a gravação de áudio do sistema se solicitado e reproduza uma fala em
+inglês. O CLI exibe hipóteses como `[partial]` e trechos consolidados como
+`[final]`. Pressione Ctrl+C para interromper a captura e receber os resultados
+finais pendentes.
+
+`SystemAudioTap.swift` e `SystemTranscription.swift` foram adaptados do
+[Cicada](https://github.com/wquguru/cicada), de wquguru e colaboradores, sob a
+[licença Apache 2.0](LICENSES/Apache-2.0.txt).
+Inclua uma cópia da licença ao redistribuir o código adaptado ou o binário.
+
+## Próximos passos
+
+- Etapa 2: validar a transcrição em tempo real e integrar os trechos finais ao REPL.
 - Etapa 3: interface macOS (por exemplo, SwiftUI) mostrando a pergunta
   transcrita e a sugestão.

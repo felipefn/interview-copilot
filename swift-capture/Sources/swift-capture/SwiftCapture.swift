@@ -1,3 +1,4 @@
+import AVFoundation
 import Dispatch
 import Foundation
 import ScreenCaptureKit
@@ -5,7 +6,7 @@ import ScreenCaptureKit
 @main
 struct SwiftCapture {
     static let usage = """
-        swift-capture — capture an application's output audio on macOS (ScreenCaptureKit)
+        swift-capture — monitor output audio on macOS
 
         Usage:
           swift-capture <command> [options]
@@ -20,6 +21,14 @@ struct SwiftCapture {
                                   buffers received and the RMS level. Stops on Ctrl+C.
                                   Nothing is written to disk.
                                   (requires Screen Recording permission)
+
+          capture-system          Monitor stereo system audio with Core Audio Process Taps.
+                                  Prints buffers, samples, RMS, peak, and format each second.
+                                  (requires macOS 14.2+ and System Audio Recording permission)
+
+          transcribe-system --language <locale>
+                                  Print partial and final on-device transcriptions of system audio.
+                                  (requires macOS 26+ and System Audio Recording permission)
         """
 
     static func main() async {
@@ -34,6 +43,10 @@ struct SwiftCapture {
             await listApps()
         case "capture":
             await capture(Array(args.dropFirst()))
+        case "capture-system":
+            await captureSystem(Array(args.dropFirst()))
+        case "transcribe-system":
+            await transcribeSystem(Array(args.dropFirst()))
         default:
             stderr("Unknown command: \(command)\n")
             print(usage)
@@ -142,43 +155,110 @@ struct SwiftCapture {
 
         // 4. Run until the user presses Ctrl+C or the stream stops on its own
         //    (e.g. the target app quits), then release resources.
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask { await waitForSignal() }
-            group.addTask { await monitor.waitUntilStopped() }
-            group.addTask {
-                while !Task.isCancelled {
-                    try? await Task.sleep(nanoseconds: 1_000_000_000)
-                    if Task.isCancelled { break }
-                    let stats = monitor.snapshotAndReset()
-                    let elapsed = Int(Date().timeIntervalSince(startTime))
-                    let rms = stats.sampleCount > 0 ? sqrt(stats.sumSquares / Double(stats.sampleCount)) : 0
-                    let db = rms > 0 ? 20 * log10(rms) : -120
-                    let rmsText = rms > 0 ? String(format: "%.4f (%.1f dBFS)", rms, db) : "0.0000 (silent)"
-                    print(String(
-                        format: "[t+%03ds] buffers=%d  rms=%@  peak=%.4f  format=%@",
-                        Int32(elapsed),
-                        Int32(stats.buffers),
-                        rmsText,
-                        stats.peak,
-                        stats.format
-                    ))
+        await withInterruptHandler { interrupt in
+            await withTaskGroup(of: Void.self) { group in
+                group.addTask { await waitForSignal(interrupt) }
+                group.addTask { await monitor.waitUntilStopped() }
+                group.addTask { await reportAudio(monitor, since: startTime) }
+                _ = await group.next()
+                group.cancelAll()
+            }
+
+            if !monitor.hasStopped {
+                await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                    stream.stopCapture { _ in continuation.resume() }
                 }
             }
+            printCaptureSummary(monitor, since: startTime)
+        }
+    }
 
-            // Finish as soon as either "stop" condition fires, then cancel the rest.
-            _ = await group.next()
-            group.cancelAll()
-            for await _ in group {}
+    static func captureSystem(_ args: [String]) async {
+        guard args.isEmpty else {
+            stderr("Usage: swift-capture capture-system\n")
+            exit(64)
+        }
+        guard #available(macOS 14.2, *) else {
+            stderr("capture-system requires macOS 14.2 or later.\n")
+            exit(1)
         }
 
-        // 5. Explicitly stop the stream if it is still running
-        //    (skipped if it already stopped on its own, e.g. the target app quit).
-        if !monitor.hasStopped {
-            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                stream.stopCapture { _ in continuation.resume() }
+        let monitor = AudioMonitor()
+        let tap = SystemAudioTap(onAudio: monitor.recordSystemAudio)
+        do {
+            try await withInterruptHandler { interrupt in
+                let format = try tap.start()
+                monitor.setFormat("\(Int(format.sampleRate)) Hz, \(format.channelCount) ch, float32 planar")
+                let startTime = Date()
+
+                print("Capturing stereo system audio with Core Audio Process Taps.")
+                print("One line per second below; press Ctrl+C to stop.")
+                await withTaskGroup(of: Void.self) { group in
+                    group.addTask { await waitForSignal(interrupt) }
+                    group.addTask { await reportAudio(monitor, since: startTime) }
+                    _ = await group.next()
+                    group.cancelAll()
+                }
+                tap.stop()
+                printCaptureSummary(monitor, since: startTime)
             }
+        } catch {
+            stderr("Failed to start system audio capture: \(error.localizedDescription)\n")
+            stderr("Check System Settings → Privacy & Security → Screen & System Audio Recording for system audio access.\n")
+            exit(1)
+        }
+    }
+
+    static func transcribeSystem(_ args: [String]) async {
+        guard args.count == 2, args[0] == "--language", !args[1].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            stderr("Usage: swift-capture transcribe-system --language <locale> (for example, en-US)\n")
+            exit(64)
+        }
+        guard #available(macOS 26, *) else {
+            stderr("transcribe-system requires macOS 26 or later.\n")
+            exit(1)
         }
 
+        do {
+            let session = try await SystemTranscription.prepare(language: args[1])
+            try await withInterruptHandler { interrupt in
+                try await session.run { await waitForSignal(interrupt) }
+            }
+        } catch {
+            stderr("System audio transcription failed: \(error.localizedDescription)\n")
+            exit(1)
+        }
+    }
+
+    // MARK: - Helpers
+
+    private static func reportAudio(_ monitor: AudioMonitor, since startTime: Date) async {
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            if Task.isCancelled { break }
+            let stats = monitor.snapshotAndReset()
+            let elapsed = Int(Date().timeIntervalSince(startTime))
+            let rms = stats.sampleCount > 0 ? sqrt(stats.sumSquares / Double(stats.sampleCount)) : 0
+            let db = rms > 0 ? 20 * log10(rms) : -120
+            let rmsText: String
+            if stats.sampleCount == 0 {
+                rmsText = "n/a"
+            } else {
+                rmsText = rms > 0 ? String(format: "%.4f (%.1f dBFS)", rms, db) : "0.0000 (silent)"
+            }
+            print(String(
+                format: "[t+%03ds] buffers=%d  samples=%lld  rms=%@  peak=%.4f  format=%@",
+                Int32(elapsed),
+                Int32(stats.buffers),
+                Int64(stats.sampleCount),
+                rmsText,
+                stats.peak,
+                stats.format
+            ))
+        }
+    }
+
+    private static func printCaptureSummary(_ monitor: AudioMonitor, since startTime: Date) {
         let totals = monitor.totals()
         let duration = Date().timeIntervalSince(startTime)
         print(String(
@@ -189,38 +269,29 @@ struct SwiftCapture {
         ))
     }
 
-    // MARK: - Helpers
-
-    /// Blocks until the process receives SIGINT (Ctrl+C).
-    ///
-    /// It is cancellation-aware: if the surrounding task is cancelled first
-    /// (because the stream stopped on its own), it returns immediately so the
-    /// task group can terminate. `OnceResumer` guarantees the continuation is
-    /// resumed exactly once no matter which path wins the race.
-    private static func waitForSignal() async {
-        // Ignore the default disposition; the dispatch source below owns the handling.
-        signal(SIGINT, SIG_IGN)
-
+    private static func withInterruptHandler(_ body: (OnceResumer) async throws -> Void) async rethrows {
+        let previousHandler = signal(SIGINT, SIG_IGN)
         let source = DispatchSource.makeSignalSource(signal: SIGINT, queue: DispatchQueue.global())
-        let resumer = OnceResumer()
-
+        let interrupt = OnceResumer()
         source.setEventHandler {
-            guard resumer.fire() else { return }
+            guard interrupt.fire() else { return }
             stderr("\nReceived Ctrl+C — stopping capture...\n")
         }
+        source.activate()
+        defer {
+            source.cancel()
+            signal(SIGINT, previousHandler)
+        }
+        try await body(interrupt)
+    }
 
+    private static func waitForSignal(_ interrupt: OnceResumer) async {
         await withTaskCancellationHandler {
             await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                resumer.install { continuation.resume() }
-                source.resume()
-                // `source` is retained by its event handler, so a small retain
-                // cycle survives until process exit. That is fine for a CLI: the
-                // process exits seconds after the continuation resumes, and the
-                // `onCancel` path breaks the cycle with `source.cancel()`.
+                interrupt.install { continuation.resume() }
             }
         } onCancel: {
-            source.cancel()
-            resumer.fire()
+            interrupt.fire()
         }
     }
 
