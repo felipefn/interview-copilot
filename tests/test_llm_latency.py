@@ -10,7 +10,7 @@ from unittest.mock import patch
 import httpx2
 
 from interview_copilot.config import Settings
-from interview_copilot.llm.benchmark import QUESTIONS, run_benchmark
+from interview_copilot.llm.benchmark import QUESTIONS, TECHNICAL_QUESTIONS, run_benchmark
 from interview_copilot.llm.client import LLMClient, LLMError, LLMHttpError
 from interview_copilot.llm.prompts import SYSTEM_PROMPT
 from interview_copilot.llm.streaming import ChatStream, StreamMetrics
@@ -18,6 +18,10 @@ from interview_copilot.llm.streaming import ChatStream, StreamMetrics
 
 def sse(*events):
     return "".join(f"event: {event['type']}\r\ndata: {json.dumps(event)}\r\n\r\n" for event in events)
+
+
+def openai_sse(*chunks):
+    return "".join(f"data: {json.dumps(chunk)}\r\n\r\n" for chunk in chunks) + "data: [DONE]\r\n\r\n"
 
 
 class ConfigTests(unittest.TestCase):
@@ -28,10 +32,20 @@ class ConfigTests(unittest.TestCase):
             with patch.dict(os.environ, {}, clear=True):
                 settings = Settings.from_env(path)
                 self.assertEqual((settings.model, settings.temperature, settings.max_tokens), ("other", 0.2, 120))
-                self.assertEqual(Settings.from_env(path.with_name("missing.toml")).max_tokens, 192)
+                self.assertEqual(settings.backend, "native")
+                self.assertEqual(Settings.from_env(path.with_name("missing.toml")).max_tokens, 384)
             with patch.dict(os.environ, {"IC_LMSTUDIO_MODEL": "override", "IC_MAX_TOKENS": "90"}, clear=True):
                 settings = Settings.from_env(path)
                 self.assertEqual((settings.model, settings.temperature, settings.max_tokens), ("override", 0.2, 90))
+
+    def test_selects_openai_backend_from_environment(self):
+        with patch.dict(os.environ, {"IC_LMSTUDIO_BACKEND": "openai"}, clear=True):
+            self.assertEqual(Settings.from_env().backend, "openai")
+
+    def test_project_uses_384_tokens_by_default(self):
+        path = Path(__file__).resolve().parents[1] / "pyproject.toml"
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(Settings.from_env(path).max_tokens, 384)
 
 
 class StreamTimingTests(unittest.TestCase):
@@ -111,8 +125,78 @@ class NativeChatCompatibilityTests(unittest.TestCase):
                 self.assertEqual("IC_DISABLE_THINKING" in raised.exception.hint, show_hint)
 
 
+class OpenAIChatCompatibilityTests(unittest.IsolatedAsyncioTestCase):
+    def test_uses_loaded_lm_studio_instance_and_sends_qwen_template_option(self):
+        settings = Settings("http://localhost:1234/v1", "qwen3.5-9b-mlx", "lm-studio", 0.4, 192, 5, 120, 0, True, "openai")
+        client = LLMClient(settings)
+        self.addCleanup(client.close)
+        paths = []
+
+        def respond(request):
+            paths.append(request.url.path)
+            if request.url.path == "/api/v1/models":
+                return httpx2.Response(200, json={"models": [{"key": settings.model, "loaded_instances": [{"id": "warm"}]}]})
+            self.assertEqual(request.method, "POST")
+            self.assertEqual(json.loads(request.content), {
+                "model": "warm",
+                "messages": [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": "Question?"}],
+                "temperature": 0.4,
+                "max_tokens": 192,
+                "stream": True,
+                "stream_options": {"include_usage": True},
+                "chat_template_kwargs": {"enable_thinking": False},
+            })
+            return httpx2.Response(200, text=openai_sse(
+                {"model": "warm", "choices": [{"delta": {"role": "assistant"}}]},
+                {"choices": [{"delta": {"reasoning_content": "Private reasoning"}}]},
+                {"choices": [{"delta": {"content": "I would listen first."}}]},
+                {"choices": [], "usage": {"completion_tokens_details": {"reasoning_tokens": 3}}},
+            ))
+
+        stats = StreamMetrics()
+        with patch("interview_copilot.llm.client.httpx2.HTTPTransport", return_value=httpx2.MockTransport(respond)):
+            self.assertEqual(client.warm_model(), "warm")
+            self.assertEqual(list(client.stream_suggestion("Question?", stats)), ["I would listen first."])
+        self.assertEqual(paths, ["/api/v1/models", "/v1/chat/completions"])
+        self.assertEqual(stats.model_instance, "warm")
+        self.assertEqual(stats.reasoning_tokens, 3)
+        self.assertLessEqual(stats.headers, stats.sse)
+        self.assertLessEqual(stats.sse, stats.reasoning)
+        self.assertLessEqual(stats.reasoning, stats.visible)
+        self.assertLessEqual(stats.visible, stats.total)
+
+    async def test_async_stream_can_leave_thinking_to_the_model_configuration(self):
+        settings = Settings("http://localhost:1234/api/v1/", "qwen3.5-9b-mlx", "lm-studio", 0.4, 192, 5, 120, 0, False, "openai")
+        client = LLMClient(settings)
+        self.addAsyncCleanup(client.aclose)
+
+        def respond(request):
+            self.assertEqual(request.url.path, "/v1/chat/completions")
+            body = json.loads(request.content)
+            self.assertNotIn("chat_template_kwargs", body)
+            self.assertNotIn("reasoning", body)
+            return httpx2.Response(200, text=openai_sse(
+                {"choices": [{"delta": {"content": "I would listen first."}}]},
+                {"choices": [], "usage": {"completion_tokens_details": {"reasoning_tokens": 0}}},
+            ))
+
+        stats = StreamMetrics()
+        with patch("interview_copilot.llm.client.httpx2.AsyncHTTPTransport", return_value=httpx2.MockTransport(respond)):
+            pieces = [piece async for piece in client.stream_context_suggestion("Question?", stats)]
+        self.assertEqual(pieces, ["I would listen first."])
+        self.assertIsNone(stats.reasoning)
+        self.assertEqual(stats.reasoning_tokens, 0)
+        self.assertLessEqual(stats.visible, stats.total)
+
+
 class BenchmarkTests(unittest.TestCase):
     def test_loads_once_and_measures_five_generations_without_reasoning(self):
+        self._check_run([], QUESTIONS)
+
+    def test_technical_benchmark_runs_the_five_flutter_and_git_questions(self):
+        self._check_run(["--technical"], TECHNICAL_QUESTIONS)
+
+    def _check_run(self, args, expected_questions):
         settings = Settings("http://localhost:1234/v1", "model", "lm-studio", 0.2, 150, 5, 120, 0, True)
         client = LLMClient(settings)
         requests = []
@@ -138,10 +222,10 @@ class BenchmarkTests(unittest.TestCase):
             patch("interview_copilot.llm.benchmark.LLMClient", return_value=client),
             redirect_stdout(output),
         ):
-            self.assertEqual(run_benchmark([]), 0)
+            self.assertEqual(run_benchmark(args), 0)
         self.assertTrue(http.is_closed)
         self.assertEqual([path for path, _ in requests], ["/api/v1/models", "/api/v1/models/load"] + ["/api/v1/chat"] * 5)
-        self.assertEqual([body["input"] for _, body in requests[2:]], list(QUESTIONS))
+        self.assertEqual([body["input"] for _, body in requests[2:]], list(expected_questions))
         for _, body in requests[2:]:
             self.assertEqual(body["model"], "model-warm")
             self.assertEqual(body["reasoning"], "off")

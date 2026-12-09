@@ -9,11 +9,12 @@ IC_LMSTUDIO_BASE_URL   OpenAI-compatible base URL  (default http://127.0.0.1:123
 IC_LMSTUDIO_MODEL      Model id loaded in LM Studio (default qwen/qwen3.8-27b)
 IC_LMSTUDIO_API_KEY    API key (LM Studio ignores it; default "lm-studio")
 IC_TEMPERATURE         Sampling temperature           (default 0.4)
-IC_MAX_TOKENS          Max tokens per completion      (default 192)
+IC_MAX_TOKENS          Max tokens per completion      (default 384)
 IC_TIMEOUT_CONNECT     Seconds to open a connection   (default 5.0)
 IC_TIMEOUT_READ        Seconds of idle between tokens (default 120.0)
 IC_MAX_RETRIES         Retries for transport errors   (default 1)
 IC_DISABLE_THINKING    Ask Qwen to skip "thinking"    (default 1 / on)
+IC_LMSTUDIO_BACKEND    native or openai               (default native)
 """
 
 from __future__ import annotations
@@ -82,6 +83,11 @@ class Settings:
     read_timeout: float
     max_retries: int
     disable_thinking: bool
+    backend: str = "native"
+
+    def __post_init__(self) -> None:
+        if self.backend not in ("native", "openai"):
+            raise ValueError("IC_LMSTUDIO_BACKEND must be 'native' or 'openai'.")
 
     @classmethod
     def from_env(cls, config_path: Path = Path("pyproject.toml")) -> Settings:
@@ -96,9 +102,10 @@ class Settings:
             model=_env_str("IC_LMSTUDIO_MODEL", config.get("model", "qwen/qwen3.8-27b")),
             api_key=_env_str("IC_LMSTUDIO_API_KEY", "lm-studio"),
             temperature=_env_float("IC_TEMPERATURE", float(config.get("temperature", 0.4))),
-            max_tokens=_env_int("IC_MAX_TOKENS", int(config.get("max_tokens", 192))),
+            max_tokens=_env_int("IC_MAX_TOKENS", int(config.get("max_tokens", 384))),
             connect_timeout=_env_float("IC_TIMEOUT_CONNECT", 5.0),
             read_timeout=_env_float("IC_TIMEOUT_READ", 120.0),
             max_retries=_env_int("IC_MAX_RETRIES", 1),
             disable_thinking=_env_bool("IC_DISABLE_THINKING", True),
+            backend=_env_str("IC_LMSTUDIO_BACKEND", "native"),
         )

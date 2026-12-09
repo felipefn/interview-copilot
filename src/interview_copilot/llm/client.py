@@ -156,10 +156,11 @@ class LLMClient:
         error) with a user-friendly message; these are safe to print as-is.
         """
         metrics = metrics or StreamMetrics()
-        stream = ChatStream(metrics)
+        openai_compatible = self._settings.backend == "openai"
+        stream = ChatStream(metrics, openai_compatible=openai_compatible)
         try:
             request = self._request(prompts.build_messages(question))
-            with self._http.stream("POST", "chat", json=request) as response:
+            with self._http.stream("POST", self._chat_endpoint(), json=request) as response:
                 metrics.mark("headers")
                 if not response.is_success:
                     response.read()
@@ -169,7 +170,8 @@ class LLMClient:
                         yield piece
                     if metrics.total is not None:
                         return
-            raise LLMError("LM Studio closed the SSE stream before sending chat.end.")
+            ending = "[DONE]" if openai_compatible else "chat.end"
+            raise LLMError(f"LM Studio closed the SSE stream before sending {ending}.")
         except (httpx2.HTTPError, ValueError, KeyError) as error:
             raise self._native_error(error) from error
 
@@ -178,10 +180,11 @@ class LLMClient:
     ) -> AsyncGenerator[str, None]:
         """Stream a suggestion without blocking capture and close the connection on cancellation."""
         metrics = metrics or StreamMetrics()
-        stream = ChatStream(metrics)
+        openai_compatible = self._settings.backend == "openai"
+        stream = ChatStream(metrics, openai_compatible=openai_compatible)
         try:
             request = self._request(prompts.build_context_messages(transcript))
-            async with self._async_http.stream("POST", "chat", json=request) as response:
+            async with self._async_http.stream("POST", self._chat_endpoint(), json=request) as response:
                 metrics.mark("headers")
                 if not response.is_success:
                     await response.aread()
@@ -191,7 +194,8 @@ class LLMClient:
                         yield piece
                     if metrics.total is not None:
                         return
-            raise LLMError("LM Studio closed the SSE stream before sending chat.end.")
+            ending = "[DONE]" if openai_compatible else "chat.end"
+            raise LLMError(f"LM Studio closed the SSE stream before sending {ending}.")
         except (httpx2.HTTPError, ValueError, KeyError) as error:
             raise self._native_error(error) from error
 
@@ -216,12 +220,19 @@ class LLMClient:
 
     def _http_options(self) -> dict[str, Any]:
         s = self._settings
-        root = s.base_url.rstrip("/").removesuffix("/api/v1").removesuffix("/v1")
         return {
-            "base_url": f"{root}/api/v1/",
+            "base_url": f"{self._server_root()}/api/v1/",
             "headers": {"Authorization": f"Bearer {s.api_key}"},
             "timeout": self._client_options()["timeout"],
         }
+
+    def _server_root(self) -> str:
+        return self._settings.base_url.rstrip("/").removesuffix("/api/v1").removesuffix("/v1")
+
+    def _chat_endpoint(self) -> str:
+        if self._settings.backend == "openai":
+            return f"{self._server_root()}/v1/chat/completions"
+        return "chat"
 
     def _check_response(self, response: httpx2.Response) -> None:
         if response.is_success:
@@ -239,6 +250,7 @@ class LLMClient:
         hint = ""
         if (
             response.status_code == 400
+            and self._settings.backend == "native"
             and self._settings.disable_thinking
             and re.search(r"\breasoning\b", detail_text, re.IGNORECASE)
         ):
@@ -269,11 +281,16 @@ class LLMClient:
     def _request(self, messages: Sequence[prompts.Message]) -> dict[str, Any]:
         s = self._settings
         request: dict[str, Any] = {
-            "model": self._benchmark_instance or s.model,
-            "system_prompt": messages[0]["content"], "input": messages[1]["content"],
-            "temperature": s.temperature, "max_output_tokens": s.max_tokens,
-            "stream": True, "store": False,
+            "model": self._benchmark_instance or s.model, "temperature": s.temperature, "stream": True,
         }
+        if s.backend == "openai":
+            request.update(messages=messages, max_tokens=s.max_tokens, stream_options={"include_usage": True})
+            if s.disable_thinking:
+                request["chat_template_kwargs"] = {"enable_thinking": False}
+            return request
+        request.update(
+            system_prompt=messages[0]["content"], input=messages[1]["content"], max_output_tokens=s.max_tokens, store=False,
+        )
         if s.disable_thinking:
             request["reasoning"] = "off"
         return request

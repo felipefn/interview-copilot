@@ -1,7 +1,7 @@
 [project]
 name = "interview-copilot"
 version = "0.1.0"
-description = "Local interview copilot: short, simple-English answer suggestions for English job interviews (LM Studio + Qwen, 100% offline)."
+description = "Local interview copilot with senior software engineering answer suggestions in professional English (LM Studio + Qwen)."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -15,7 +15,7 @@ interview-copilot = "interview_copilot:main"
 [tool.interview-copilot]
 model = "qwen/qwen3.8-27b"
 temperature = 0.4
-max_tokens = 192
+max_tokens = 384
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]

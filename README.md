@@ -2,7 +2,7 @@
 
 Aplicativo macOS (em construção) para entrevistas de emprego em inglês:
 captura o áudio da entrevista, transcreve as perguntas e mostra **sugestões
-curtas de resposta em inglês simples (A2-B1)**, geradas 100% localmente.
+de resposta em inglês profissional (C1)**, geradas 100% localmente.
 
 ## Etapas
 
@@ -41,7 +41,7 @@ Na raiz do projeto, ajuste os valores em `pyproject.toml`:
 [tool.interview-copilot]
 model = "qwen/qwen3.8-27b"
 temperature = 0.4
-max_tokens = 192
+max_tokens = 384
 ```
 
 As variáveis de ambiente continuam disponíveis e têm precedência.
@@ -52,11 +52,12 @@ As variáveis de ambiente continuam disponíveis e têm precedência.
 | `IC_LMSTUDIO_MODEL` | `qwen/qwen3.8-27b` | Modelo carregado no LM Studio |
 | `IC_LMSTUDIO_API_KEY` | `lm-studio` | Ignorado pelo LM Studio local |
 | `IC_TEMPERATURE` | `0.4` | Temperatura de amostragem |
-| `IC_MAX_TOKENS` | `192` | Limite de tokens por geração |
+| `IC_MAX_TOKENS` | `384` | Limite de tokens por geração |
 | `IC_TIMEOUT_CONNECT` | `5.0` | Tempo máx. (s) para abrir a conexão |
 | `IC_TIMEOUT_READ` | `120.0` | Tempo máx. (s) de silêncio entre tokens |
 | `IC_MAX_RETRIES` | `1` | Tentativas extras de conexão |
-| `IC_DISABLE_THINKING` | `1` | Envia `reasoning: "off"`. Com `0`, usa o padrão do modelo no servidor |
+| `IC_LMSTUDIO_BACKEND` | `native` | `native` usa `/api/v1/chat` e `openai` usa `/v1/chat/completions` |
+| `IC_DISABLE_THINKING` | `1` | Pede thinking desligado ao backend. Com `0`, usa o template e a configuração do modelo no servidor |
 
 Exemplo com outro modelo:
 
@@ -72,6 +73,13 @@ Com o servidor local do LM Studio em execução, rode:
 uv run interview-copilot benchmark
 ```
 
+Esse comando usa as cinco perguntas comportamentais. Para usar as cinco
+perguntas técnicas sobre Flutter e Git, rode:
+
+```bash
+uv run interview-copilot benchmark --technical
+```
+
 O benchmark usa a mesma API e configuração que o modo `live`. Ele reutiliza
 uma instância carregada do modelo ou carrega uma vez antes de medir. Em seguida,
 envia cinco perguntas fixas e imprime os tempos de cada execução e suas medianas.
@@ -80,15 +88,48 @@ de áudio e Swift.
 
 Cada tempo é acumulado desde o início da requisição: headers HTTP, primeiro
 evento SSE completo, primeiro fragmento de reasoning, primeiro conteúdo visível
-e evento final `chat.end`. `n/a` indica que a etapa não foi observada. As medianas
+e evento final (`chat.end` no nativo, `[DONE]` no OpenAI-compatible). `n/a`
+indica que a etapa não foi observada. As medianas
 exibem a quantidade de amostras disponíveis. Quando o servidor informa a
 contagem de tokens de reasoning, ela também aparece no relatório.
 
-No LM Studio 0.4.30, o CLI usa `POST /api/v1/chat` com `reasoning: "off"` para
-pedir a desativação do thinking no Qwen. Os eventos `reasoning.delta` entram
-apenas na medição, e o texto visível é exibido conforme chega. Para comparar
-com a configuração padrão do modelo, rode `IC_DISABLE_THINKING=0 uv run
-interview-copilot benchmark`. [API de chat do LM Studio](https://lmstudio.ai/docs/developer/rest/chat)
+O backend nativo envia `reasoning: "off"` para modelos que expõem esse controle,
+como o Qwen3.8-27B do catálogo. O raciocínio entra apenas na medição, e o texto
+visível é exibido conforme chega. [API nativa](https://lmstudio.ai/docs/developer/rest/chat)
+
+### Qwen3.5-9B-MLX no LM Studio 0.4.30+2
+
+O template do 9B usa um bloco `<think>` já fechado quando `enable_thinking`
+é `false`. O modelo instalado sem metadados de reasoning rejeita `reasoning:
+"off"` na API nativa. O backend OpenAI-compatible permite testar o parâmetro
+de template recomendado pela Qwen, que o LM Studio pode ignorar para essa
+variante. [Qwen3.5-9B](https://huggingface.co/Qwen/Qwen3.5-9B#instruct-or-non-thinking-mode) · [Relato de compatibilidade](https://github.com/lmstudio-ai/lmstudio-bug-tracker/issues/1990)
+
+```bash
+IC_LMSTUDIO_BACKEND=openai IC_LMSTUDIO_MODEL=qwen3.5-9b-mlx \
+  IC_DISABLE_THINKING=1 uv run interview-copilot benchmark
+```
+
+Para forçar o modo sem thinking no modelo, no LM Studio abra **My Models**
+(⌘3), selecione o 9B e abra a engrenagem. Em **Prompt Template**, selecione
+**Jinja** no template personalizado e acrescente esta linha no início do
+template atual. Salve a alteração e recarregue o modelo. [Configuração do template no LM Studio](https://lmstudio.ai/docs/app/advanced/prompt-template)
+
+```jinja
+{%- set enable_thinking = false %}
+```
+
+Depois, rode com a API nativa e deixe o template do 9B controlar o thinking:
+
+```bash
+IC_LMSTUDIO_BACKEND=native IC_LMSTUDIO_MODEL=qwen3.5-9b-mlx \
+  IC_DISABLE_THINKING=0 uv run interview-copilot benchmark
+```
+
+Confira se há conteúdo visível e se o primeiro reasoning aparece como `n/a`.
+Quando o servidor disponibiliza a contagem, confira também se os tokens de
+reasoning são zero. `lms log stream` permite inspecionar o prompt formatado no
+servidor. [Chat Completions do LM Studio](https://lmstudio.ai/docs/developer/openai-compat/chat-completions)
 
 ## Estrutura do código
 
@@ -98,7 +139,7 @@ src/interview_copilot/
 ├── config.py            # Settings (env vars → dataclass imutável)
 ├── llm/
 │   ├── client.py        # Cliente OpenAI (LM Studio) + erros amigáveis
-│   └── prompts.py       # System prompt: inglês A2-B1, 2–4 frases, sem fatos inventados
+│   └── prompts.py       # System prompt para respostas de nível sênior em inglês C1
 ├── sources/
 │   ├── base.py          # Protocolo QuestionSource (ponto de extensão)
 │   └── terminal.py      # Fonte atual: teclado
@@ -115,9 +156,9 @@ src/interview_copilot/
   ("inicie o LM Studio", "carregue o modelo", etc.).
 - Timeouts por componente (conexão ~5 s, leitura = silêncio máximo entre
   tokens ~120 s) — uma resposta longa não é erro; um servidor morto é.
-- O prompt proíbe explicitamente inventar empregos, empresas, projetos e
-  números: as respostas são **gerais e neutras**, para o candidato adaptar à
-  sua experiência real.
+- O prompt orienta respostas técnicas de 100 a 180 palavras e comportamentais
+  de 60 a 100, ajustadas à pergunta. Ele usa os fatos fornecidos sobre o
+  candidato e trata exemplos ilustrativos como hipotéticos.
 
 ## Validar a captura de áudio no macOS
 

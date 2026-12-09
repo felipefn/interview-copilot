@@ -42,8 +42,9 @@ def seconds(value: float | None) -> str:
 
 
 class ChatStream:
-    def __init__(self, metrics: StreamMetrics) -> None:
+    def __init__(self, metrics: StreamMetrics, *, openai_compatible: bool = False) -> None:
         self.metrics = metrics
+        self._openai_compatible = openai_compatible
         self._data: list[str] = []
         self._pending = ""
         self._thinking = False
@@ -57,7 +58,12 @@ class ChatStream:
         self.metrics.mark("sse")
         data = "\n".join(self._data)
         self._data.clear()
+        if self._openai_compatible and data == "[DONE]":
+            self.metrics.mark("total")
+            return ""
         event = json.loads(data)
+        if self._openai_compatible:
+            return self._openai_event(event)
         kind = event["type"]
         match kind:
             case "chat.start":
@@ -68,16 +74,38 @@ class ChatStream:
                 if event["content"]:
                     self.metrics.mark("reasoning")
             case "message.delta":
-                text = self._visible_text(event["content"])
-                if text.strip():
-                    self.metrics.mark("visible")
-                return text
+                return self._message_text(event["content"])
             case "error":
                 raise ValueError(event["error"]["message"])
             case "chat.end":
                 self.metrics.mark("total")
                 self.metrics.reasoning_tokens = event.get("result", {}).get("stats", {}).get("reasoning_output_tokens")
         return ""
+
+    def _openai_event(self, event: dict) -> str:
+        if error := event.get("error"):
+            raise ValueError(error.get("message", "Chat completion failed") if isinstance(error, dict) else str(error))
+
+        if self.metrics.model_instance is None and (model := event.get("model")):
+            self.metrics.model_instance = model
+        if usage := event.get("usage"):
+            details = usage.get("completion_tokens_details") or {}
+            if (count := details.get("reasoning_tokens", usage.get("reasoning_tokens"))) is not None:
+                self.metrics.reasoning_tokens = count
+
+        choices = event.get("choices") or []
+        if not choices:
+            return ""
+        delta = choices[0].get("delta") or {}
+        if delta.get("reasoning_content") or delta.get("reasoning"):
+            self.metrics.mark("reasoning")
+        return self._message_text(delta.get("content") or "")
+
+    def _message_text(self, text: str) -> str:
+        visible = self._visible_text(text)
+        if visible.strip():
+            self.metrics.mark("visible")
+        return visible
 
     def _visible_text(self, text: str) -> str:
         """Also hide inline thinking tags when a model emits them in message deltas."""

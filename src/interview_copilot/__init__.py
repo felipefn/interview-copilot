@@ -1,6 +1,6 @@
 """Interview Copilot — local AI copilot for English job interviews.
 
-Stage 1: response-generation core (terminal in, streamed A2-B1 suggestions out).
+Streams interview answer suggestions in professional English (C1).
 """
 
 from .main import main

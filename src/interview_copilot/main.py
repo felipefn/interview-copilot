@@ -21,8 +21,8 @@ BANNER = """\
 """
 
 HELP = """\
-Type an interview question in English and press Enter; a suggested answer
-(A2-B1, 2-4 sentences) is typed out as it is generated.
+Type an interview question in English and press Enter. A suggested answer in
+professional English (C1) appears as it is generated.
 
 Commands:
   help   show this help
