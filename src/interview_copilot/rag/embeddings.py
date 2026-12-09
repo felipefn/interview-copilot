@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 from math import isfinite
 from typing import Protocol
 
@@ -19,6 +20,14 @@ class EmbeddingUnavailableError(EmbeddingError):
     """The embedding service or configured model cannot be used right now."""
 
 
+class QueryEmbeddingDimensionError(EmbeddingError):
+    """A valid query vector has a different dimension from the index."""
+
+    def __init__(self, expected: int, actual: int) -> None:
+        self.actual = actual
+        super().__init__(f"Query embedding must have {expected} dimensions to match the document embeddings (got {actual})")
+
+
 class EmbeddingProvider(Protocol):
     def embed_documents(self, texts: Sequence[str]) -> Sequence[Sequence[float]]:
         """Embed documents with one vector per text, in input order."""
@@ -29,6 +38,31 @@ class EmbeddingProvider(Protocol):
         ...
 
 
+@dataclass(frozen=True, slots=True)
+class EmbeddingConfiguration:
+    """Settings that identify an embedding space and its input formatting."""
+
+    model: str
+    endpoint: str
+    document_prefix: str = ""
+    query_prefix: str = ""
+
+    @classmethod
+    def for_lm_studio(cls, settings: Settings) -> EmbeddingConfiguration:
+        base_url = settings.base_url.rstrip("/")
+        if base_url.endswith("/api/v1"):
+            base_url = base_url.removesuffix("/api/v1")
+        else:
+            base_url = base_url.removesuffix("/v1")
+        uses_nomic = "nomic-embed" in settings.embedding_model.casefold()
+        return cls(
+            settings.embedding_model,
+            f"{base_url}/v1/embeddings",
+            "search_document: " if uses_nomic else "",
+            "search_query: " if uses_nomic else "",
+        )
+
+
 class LMStudioEmbeddingProvider:
     """Batch retrieval embeddings through the configured LM Studio server."""
 
@@ -37,15 +71,11 @@ class LMStudioEmbeddingProvider:
         if type(batch_size) is not int or batch_size < 1:
             raise ValueError("Embedding batch size must be a positive integer (IC_EMBEDDING_BATCH_SIZE).")
         self._batch_size = batch_size
-        self._model = settings.embedding_model
+        self._configuration = EmbeddingConfiguration.for_lm_studio(settings)
+        self._model = self._configuration.model
         self._dimension: int | None = None
-        base_url = settings.base_url.rstrip("/")
-        if base_url.endswith("/api/v1"):
-            base_url = base_url.removesuffix("/api/v1")
-        else:
-            base_url = base_url.removesuffix("/v1")
         self._http = httpx2.Client(
-            base_url=f"{base_url}/v1/",
+            base_url=self._configuration.endpoint.removesuffix("embeddings"),
             headers={"Authorization": f"Bearer {settings.api_key}"},
             timeout=httpx2.Timeout(
                 connect=settings.connect_timeout, read=settings.read_timeout,
@@ -58,17 +88,16 @@ class LMStudioEmbeddingProvider:
         self._http.close()
 
     def embed_documents(self, texts: Sequence[str]) -> Sequence[Sequence[float]]:
-        return self._embed(texts, "search_document:")
+        return self._embed(texts, self._configuration.document_prefix)
 
     def embed_query(self, text: str) -> Sequence[float]:
-        return self._embed((text,), "search_query:")[0]
+        return self._embed((text,), self._configuration.query_prefix)[0]
 
     def _embed(self, texts: Sequence[str], prefix: str) -> list[list[float]]:
         embeddings: list[list[float]] = []
         dimension = self._dimension
-        task_prefix = f"{prefix} " if "nomic-embed" in self._model.casefold() else ""
         for start in range(0, len(texts), self._batch_size):
-            batch = [f"{task_prefix}{text}" for text in texts[start:start + self._batch_size]]
+            batch = [f"{prefix}{text}" for text in texts[start:start + self._batch_size]]
             ordered = self._request_batch(batch)
             for vector in ordered:
                 if dimension is None:

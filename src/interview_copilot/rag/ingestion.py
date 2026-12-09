@@ -28,6 +28,9 @@ class Chunk(Document):
     content: str
     section: str
 
+    def embedding_text(self) -> str:
+        return "\n\n".join(part for part in (self.title, self.section, self.content) if part.strip())
+
 
 @dataclass(frozen=True, slots=True)
 class IngestionResult:

@@ -302,6 +302,7 @@ class SemanticSearchCLITests(unittest.TestCase):
 
         with (
             chdir(workspace),
+            patch.dict(os.environ, {"IC_RAG_INDEX_PATH": str(workspace / "index.sqlite3")}),
             patch.object(sys, "argv", argv),
             patch("interview_copilot.rag.embeddings.LMStudioEmbeddingProvider", return_value=provider),
             redirect_stdout(output),

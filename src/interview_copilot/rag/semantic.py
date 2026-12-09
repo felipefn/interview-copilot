@@ -10,7 +10,7 @@ from time import perf_counter
 import numpy as np
 from numpy.typing import NDArray
 
-from .embeddings import EmbeddingError, EmbeddingProvider
+from .embeddings import EmbeddingError, EmbeddingProvider, QueryEmbeddingDimensionError
 from .ingestion import Chunk
 from .retrieval import DEFAULT_TOP_K, SearchHit, SearchResults
 
@@ -25,11 +25,15 @@ class SemanticSearchResults(SearchResults):
 class SemanticRetriever:
     """Embed each chunk once and reuse the normalized vectors across profile searches."""
 
-    def __init__(self, chunks: Iterable[Chunk], provider: EmbeddingProvider) -> None:
+    def __init__(
+        self,
+        chunks: Iterable[Chunk],
+        provider: EmbeddingProvider,
+        *,
+        document_embeddings: Sequence[Sequence[float]] | None = None,
+    ) -> None:
         self._provider = provider
-        self._chunks = tuple(
-            chunk for chunk in chunks if any(part.strip() for part in (chunk.title, chunk.section, chunk.content))
-        )
+        self._chunks = tuple(chunk for chunk in chunks if chunk.embedding_text())
         self._members: dict[str, list[int]] = defaultdict(list)
         for index, chunk in enumerate(self._chunks):
             for profile in set(chunk.profiles):
@@ -39,11 +43,9 @@ class SemanticRetriever:
             self._vectors = np.empty((0, 0), dtype=np.float64)
             return
 
-        texts = [
-            "\n\n".join(part for part in (chunk.title, chunk.section, chunk.content) if part.strip())
-            for chunk in self._chunks
-        ]
-        vectors = _embedding_array(provider.embed_documents(texts), "Document embeddings")
+        if document_embeddings is None:
+            document_embeddings = provider.embed_documents([chunk.embedding_text() for chunk in self._chunks])
+        vectors = _embedding_array(document_embeddings, "Document embeddings")
         if vectors.ndim != 2 or vectors.shape[0] != len(self._chunks):
             raise EmbeddingError(f"Expected {len(self._chunks)} document embedding vectors")
         self._vectors = _normalize_rows(vectors, "Document embeddings")
@@ -71,9 +73,11 @@ class SemanticRetriever:
 
         dimensions = self._vectors.shape[1]
         query_vector = _embedding_array(query_embedding, "Query embedding")
-        if query_vector.shape != (dimensions,):
-            raise EmbeddingError(f"Query embedding must have {dimensions} dimensions to match the document embeddings")
+        if query_vector.ndim != 1:
+            raise EmbeddingError("Query embedding must be a one-dimensional vector")
         query_unit = _normalize_rows(query_vector[np.newaxis, :], "Query embedding")[0]
+        if len(query_unit) != dimensions:
+            raise QueryEmbeddingDimensionError(dimensions, len(query_unit))
 
         similarity_started = perf_counter()
         eligible_vectors = self._vectors if members is None else self._vectors[members, :]

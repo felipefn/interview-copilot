@@ -3,18 +3,19 @@
 from __future__ import annotations
 
 import argparse
+import sqlite3
 from collections import Counter
-from collections.abc import Sequence
 from contextlib import closing
 from pathlib import Path
 from time import perf_counter
 from typing import TYPE_CHECKING
 
 from .chunking import DEFAULT_CHUNK_SIZE, DEFAULT_OVERLAP
-from .embeddings import EmbeddingError
+from .embeddings import EmbeddingConfiguration, EmbeddingError, EmbeddingUnavailableError, QueryEmbeddingDimensionError
 from .hybrid import HybridHit, HybridOptions, HybridRetriever, HybridSearchResults
-from .ingestion import Chunk, ingest_knowledge
-from .retrieval import DEFAULT_TOP_K, BM25Retriever, SearchResults
+from .index import SQLiteIndexStore
+from .ingestion import IngestionResult, ingest_knowledge
+from .retrieval import DEFAULT_TOP_K, BM25Retriever, Retriever, SearchResults
 
 if TYPE_CHECKING:
     from .semantic import SemanticSearchResults
@@ -29,6 +30,11 @@ def run_rag(args: list[str]) -> int:
                         help=f"Target chunk size in characters (default: {DEFAULT_CHUNK_SIZE}).")
     ingest.add_argument("--overlap", type=int, default=DEFAULT_OVERLAP, metavar="CHARS",
                         help=f"Maximum overlap in characters (default: {DEFAULT_OVERLAP}).")
+    index = commands.add_parser("index", help="Update or inspect the shared SQLite knowledge index.")
+    index.add_argument("--profile", metavar="ID", help="Update the categories for the mobile, ai, or hybrid profile.")
+    index_mode = index.add_mutually_exclusive_group()
+    index_mode.add_argument("--rebuild", action="store_true", help="Regenerate all embeddings in the selected scope.")
+    index_mode.add_argument("--status", action="store_true", help="Show the current state of the shared index.")
     search = commands.add_parser("search", help="Rank Markdown chunks using lexical, semantic, or hybrid search.")
     search.add_argument("query", help="Words or technical identifiers to search for.")
     search.add_argument("--profile", metavar="ID", help="Use the mobile, ai, or hybrid profile (default: all profiles).")
@@ -58,8 +64,14 @@ def run_rag(args: list[str]) -> int:
             if hybrid_options is None and options.fallback_bm25:
                 raise ValueError("--fallback-bm25 requires --strategy hybrid")
             return _run_search(options.query, options.profile, options.top_k, options.strategy, hybrid_options)
-        except (EmbeddingError, OSError, ValueError) as error:
+        except (EmbeddingError, OSError, ValueError, sqlite3.Error) as error:
             search.exit(1, f"{search.prog}: {error}\n")
+
+    if options.command == "index":
+        try:
+            return _run_index(options.profile, rebuild=options.rebuild, status_only=options.status)
+        except (EmbeddingError, OSError, ValueError, sqlite3.Error) as error:
+            index.exit(1, f"{index.prog}: {error}\n")
 
     try:
         result = ingest_knowledge(Path("knowledge"), profile=options.profile,
@@ -77,6 +89,37 @@ def run_rag(args: list[str]) -> int:
     return 0
 
 
+def _run_index(profile: str | None, *, rebuild: bool, status_only: bool) -> int:
+    from ..config import Settings
+    from .embeddings import LMStudioEmbeddingProvider
+
+    store = SQLiteIndexStore.from_env()
+    if not status_only:
+        started = perf_counter()
+        corpus = ingest_knowledge(Path("knowledge"), profile=profile)
+        settings = Settings.from_env()
+        configuration = EmbeddingConfiguration.for_lm_studio(settings)
+        with closing(LMStudioEmbeddingProvider(settings)) as provider:
+            update = store.update(corpus, provider, configuration, scoped=profile is not None, rebuild=rebuild)
+        print(f"Profile: {profile or 'all'}")
+        print(f"Embedding model: {configuration.model}")
+        print(f"New chunks: {update.new}")
+        print(f"Changed chunks: {update.changed}")
+        print(f"Reused chunks: {update.reused}")
+        print(f"Removed chunks: {update.removed}")
+        print(f"Embeddings generated: {update.generated}")
+        print(f"Indexing time: {(perf_counter() - started) * 1000:.3f} ms")
+
+    status = store.status()
+    print(f"Index path: {store.path}")
+    print(f"Total documents: {status.documents}")
+    print(f"Total chunks: {status.chunks}")
+    print(f"Stored embeddings: {status.embeddings}")
+    print(f"Indexed models: {', '.join(status.models) or '(none)'}")
+    print(f"Index size: {status.size_bytes} bytes")
+    return 0
+
+
 def _run_search(
     query: str, profile: str | None, top_k: int, strategy: str, hybrid_options: HybridOptions | None = None,
 ) -> int:
@@ -86,24 +129,21 @@ def _run_search(
     timings: tuple[tuple[str, float | None], ...] = ()
     results: SearchResults
     fallback_reason = None
-    if hybrid_options is not None:
-        hybrid_results, index_ms = _search_hybrid(corpus.chunks, query, profile, top_k, hybrid_options)
-        timings = (
-            ("Index build", index_ms), ("BM25", hybrid_results.bm25_ms),
-            ("Semantic search", hybrid_results.semantic_ms), ("RRF fusion", hybrid_results.rrf_ms),
-        )
-        results = hybrid_results
-        elapsed_ms = hybrid_results.query_ms
-        fallback_reason = hybrid_results.fallback_reason
-    elif strategy == "semantic":
-        semantic_results, index_ms = _search_semantic(corpus.chunks, query, profile, top_k)
-        timings = (
-            ("Index build", index_ms),
-            ("Query embedding", semantic_results.query_embedding_ms),
-            ("Similarity", semantic_results.similarity_ms),
-        )
-        results = semantic_results
-        elapsed_ms = semantic_results.query_ms
+    if strategy in ("semantic", "hybrid"):
+        embedded_results, index_ms = _search_embedded(corpus, query, profile, top_k, hybrid_options)
+        results = embedded_results
+        elapsed_ms = embedded_results.query_ms
+        if isinstance(embedded_results, HybridSearchResults):
+            timings = (
+                ("Index build", index_ms), ("BM25", embedded_results.bm25_ms),
+                ("Semantic search", embedded_results.semantic_ms), ("RRF fusion", embedded_results.rrf_ms),
+            )
+            fallback_reason = embedded_results.fallback_reason
+        else:
+            timings = (
+                ("Index build", index_ms), ("Query embedding", embedded_results.query_embedding_ms),
+                ("Similarity", embedded_results.similarity_ms),
+            )
     else:
         retriever = BM25Retriever(corpus.chunks)
         started = perf_counter()
@@ -145,34 +185,47 @@ def _run_search(
     return 0
 
 
-def _search_semantic(
-    chunks: Sequence[Chunk], query: str, profile: str | None, top_k: int,
-) -> tuple[SemanticSearchResults, float]:
+def _search_embedded(
+    corpus: IngestionResult, query: str, profile: str | None, top_k: int, options: HybridOptions | None,
+) -> tuple[SemanticSearchResults | HybridSearchResults, float]:
     from ..config import Settings
     from .embeddings import LMStudioEmbeddingProvider
     from .semantic import SemanticRetriever, SemanticSearchResults
 
-    if not chunks or not query.strip():
-        return SemanticSearchResults((), len(chunks), 0.0, 0.0, 0.0), 0.0
+    if not query.strip():
+        if options is not None:
+            return HybridSearchResults((), len(corpus.chunks), None, None, None, 0.0), 0.0
+        return SemanticSearchResults((), len(corpus.chunks), 0.0, 0.0, 0.0), 0.0
 
-    with closing(LMStudioEmbeddingProvider(Settings.from_env())) as provider:
-        started = perf_counter()
-        retriever = SemanticRetriever(chunks, provider)
-        index_ms = (perf_counter() - started) * 1000
-        return retriever.search(query, profile=profile, top_k=top_k), index_ms
-
-
-def _search_hybrid(
-    chunks: Sequence[Chunk], query: str, profile: str | None, top_k: int, options: HybridOptions,
-) -> tuple[HybridSearchResults, float]:
-    from ..config import Settings
-    from .embeddings import LMStudioEmbeddingProvider
-
-    if not chunks or not query.strip():
-        return HybridSearchResults((), len(chunks), None, None, None, 0.0), 0.0
-
-    with closing(LMStudioEmbeddingProvider(Settings.from_env())) as provider:
-        started = perf_counter()
-        retriever = HybridRetriever.from_chunks(chunks, provider, options)
-        index_ms = (perf_counter() - started) * 1000
-        return retriever.search(query, profile=profile, top_k=top_k), index_ms
+    settings = Settings.from_env()
+    store = SQLiteIndexStore.from_env()
+    configuration = EmbeddingConfiguration.for_lm_studio(settings)
+    expected_dimension = None
+    started = perf_counter()
+    bm25 = BM25Retriever(corpus.chunks) if options is not None else None
+    index_ms = (perf_counter() - started) * 1000
+    with closing(LMStudioEmbeddingProvider(settings)) as provider:
+        while True:
+            started = perf_counter()
+            semantic: Retriever | EmbeddingUnavailableError
+            try:
+                update = store.update(
+                    corpus, provider, configuration, scoped=profile is not None, expected_dimension=expected_dimension,
+                )
+                semantic = SemanticRetriever(corpus.chunks, provider, document_embeddings=update.embeddings)
+            except EmbeddingUnavailableError as error:
+                if options is None or not options.fallback_bm25:
+                    raise
+                semantic = error
+            index_ms += (perf_counter() - started) * 1000
+            try:
+                if options is not None and bm25 is not None:
+                    hybrid = HybridRetriever(bm25, semantic, options)
+                    return hybrid.search(query, profile=profile, top_k=top_k), index_ms
+                assert isinstance(semantic, SemanticRetriever)
+                return semantic.search(query, profile=profile, top_k=top_k), index_ms
+            except QueryEmbeddingDimensionError as error:
+                # The server may have replaced a model under the same ID since indexing.
+                if expected_dimension is not None:
+                    raise
+                expected_dimension = error.actual

@@ -1,8 +1,10 @@
 import io
+import os
 import sys
+import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
-from types import SimpleNamespace
+from pathlib import Path
 from unittest.mock import patch
 
 import httpx2
@@ -11,7 +13,7 @@ from interview_copilot.config import Settings
 from interview_copilot.main import main
 from interview_copilot.rag.embeddings import EmbeddingError, EmbeddingUnavailableError, LMStudioEmbeddingProvider
 from interview_copilot.rag.hybrid import HybridOptions, HybridRetriever, RankingEntry
-from interview_copilot.rag.ingestion import Chunk
+from interview_copilot.rag.ingestion import Chunk, Document, IngestionResult
 from interview_copilot.rag.retrieval import BM25Retriever, Retriever, SearchHit, SearchResults
 
 
@@ -196,6 +198,8 @@ class HybridEmbeddingTests(unittest.TestCase):
 class HybridCLITests(unittest.TestCase):
     def test_hybrid_cli_reports_timings_ranks_and_fallback(self):
         chunk = make_chunk("flutter")
+        document = Document(chunk.path, chunk.title, chunk.category, chunk.source, chunk.version, chunk.profiles)
+        corpus = IngestionResult((document,), (chunk,), ("shared",))
         for fallback in (False, True):
             with self.subTest(fallback=fallback):
                 provider = MockEmbeddings(((1.0, 0.0),), index_error=EmbeddingUnavailableError("mock offline") if fallback else None)
@@ -204,8 +208,10 @@ class HybridCLITests(unittest.TestCase):
                     argv.append("--fallback-bm25")
                 output = io.StringIO()
                 with (
+                    tempfile.TemporaryDirectory() as workdir,
+                    patch.dict(os.environ, {"IC_RAG_INDEX_PATH": str(Path(workdir) / "index.sqlite3")}),
                     patch.object(sys, "argv", argv),
-                    patch("interview_copilot.rag.cli.ingest_knowledge", return_value=SimpleNamespace(chunks=(chunk,))),
+                    patch("interview_copilot.rag.cli.ingest_knowledge", return_value=corpus),
                     patch("interview_copilot.rag.embeddings.LMStudioEmbeddingProvider", return_value=provider),
                     redirect_stdout(output), redirect_stderr(io.StringIO()),
                 ):

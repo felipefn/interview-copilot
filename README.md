@@ -60,6 +60,7 @@ As variáveis de ambiente continuam disponíveis e têm precedência.
 | `IC_DISABLE_THINKING` | `1` | Pede thinking desligado ao backend. Com `0`, usa o template e a configuração do modelo no servidor |
 | `IC_EMBEDDING_MODEL` | `text-embedding-nomic-embed-text-v1.5` | Modelo de embeddings no LM Studio |
 | `IC_EMBEDDING_BATCH_SIZE` | `16` | Número máximo de documentos por lote de embeddings |
+| `IC_RAG_INDEX_PATH` | `.cache/rag/index.sqlite3` | Caminho do índice SQLite compartilhado pelos perfis |
 
 Exemplo com outro modelo:
 
@@ -343,13 +344,11 @@ semântica, o provider usa a URL e o token já configurados para o LM Studio, co
 `search_document:` e `search_query:`. Outros identificadores recebem o texto
 diretamente. [API do LM Studio](https://lmstudio.ai/docs/developer/openai-compat/embeddings) · [Modelo Nomic](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5)
 
-O índice gera os embeddings dos chunks em lotes e os normaliza com NumPy na
-construção. Cada consulta gera apenas o próprio vetor, filtra os chunks pelo
-perfil e calcula a similaridade de cosseno. O CLI mede separadamente a construção
-do índice, o embedding da consulta, o cálculo da similaridade e a busca total
-depois da construção. Cada execução do CLI monta um índice em memória.
-Chamadas a `SemanticRetriever.search()` na mesma instância compartilham os
-vetores dos documentos, inclusive ao alternar entre perfis.
+O índice gera os embeddings dos chunks em lotes e os armazena em SQLite. A
+busca carrega e normaliza os vetores com NumPy, filtra os chunks pelo perfil e
+calcula a similaridade de cosseno. Com o índice atualizado, apenas o vetor da
+consulta é gerado. O CLI mede separadamente a preparação do índice, o embedding
+da consulta, o cálculo da similaridade e a busca total após a preparação.
 
 ### Combinar busca lexical e semântica
 
@@ -370,6 +369,29 @@ posição e score originais em cada ranking em que apareceu.
 
 Use `--fallback-bm25` para permitir busca lexical quando o serviço de embeddings
 estiver indisponível. O relatório informa a causa e exibe o score BM25 nesse caso.
+
+### Atualizar o índice SQLite
+
+```bash
+uv run interview-copilot rag index
+uv run interview-copilot rag index --profile mobile
+uv run interview-copilot rag index --status
+uv run interview-copilot rag index --rebuild
+```
+
+O SQLite armazena metadados e vetores binários float32 em um arquivo compartilhado
+por todos os perfis. As buscas semântica e híbrida sincronizam automaticamente
+as categorias consultadas. Em atualizações incrementais, o índice reutiliza
+vetores com o mesmo texto efetivo e configuração de embeddings. Alterações
+apenas de fonte ou versão aparecem como chunks alterados com zero embeddings
+gerados. Mudanças em título, seção ou corpo que afetem o texto enviado podem
+gerar novos vetores.
+
+`--profile` limita a atualização às categorias do perfil. `--rebuild` regenera
+os vetores do escopo selecionado. Com `--status`, o CLI mostra a quantidade de
+documentos, chunks e embeddings, os modelos armazenados e o tamanho do banco
+sem conectar ao LM Studio. Se uma atualização falhar, a transação preserva os
+dados anteriormente indexados.
 
 ## Próximos passos
 

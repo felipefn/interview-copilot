@@ -11,3 +11,6 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Local RAG index and SQLite sidecar files
+/.cache/rag/
