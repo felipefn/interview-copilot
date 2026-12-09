@@ -58,6 +58,8 @@ As variáveis de ambiente continuam disponíveis e têm precedência.
 | `IC_MAX_RETRIES` | `1` | Tentativas extras de conexão |
 | `IC_LMSTUDIO_BACKEND` | `native` | `native` usa `/api/v1/chat` e `openai` usa `/v1/chat/completions` |
 | `IC_DISABLE_THINKING` | `1` | Pede thinking desligado ao backend. Com `0`, usa o template e a configuração do modelo no servidor |
+| `IC_EMBEDDING_MODEL` | `text-embedding-nomic-embed-text-v1.5` | Modelo de embeddings no LM Studio |
+| `IC_EMBEDDING_BATCH_SIZE` | `16` | Número máximo de documentos por lote de embeddings |
 
 Exemplo com outro modelo:
 
@@ -325,6 +327,29 @@ da construção do índice em memória.
 
 `BM25Retriever` implementa a interface `Retriever` em
 `interview_copilot.rag.retrieval` e retorna os chunks completos com seus scores.
+
+### Buscar por similaridade semântica
+
+Com o servidor local do LM Studio ativo e o modelo de embeddings disponível,
+execute a partir da raiz do projeto:
+
+```bash
+uv run interview-copilot rag search "How do I handle concurrent asynchronous operations?" --profile mobile --strategy semantic --top-k 5
+```
+
+`--strategy bm25` seleciona a busca lexical e continua sendo o padrão. Na busca
+semântica, o provider usa a URL e o token já configurados para o LM Studio, com
+`POST /v1/embeddings`. Identificadores que contêm `nomic-embed` recebem os prefixos
+`search_document:` e `search_query:`. Outros identificadores recebem o texto
+diretamente. [API do LM Studio](https://lmstudio.ai/docs/developer/openai-compat/embeddings) · [Modelo Nomic](https://huggingface.co/nomic-ai/nomic-embed-text-v1.5)
+
+O índice gera os embeddings dos chunks em lotes e os normaliza com NumPy na
+construção. Cada consulta gera apenas o próprio vetor, filtra os chunks pelo
+perfil e calcula a similaridade de cosseno. O CLI mede separadamente a construção
+do índice, o embedding da consulta, o cálculo da similaridade e a busca total
+depois da construção. Cada execução do CLI monta um índice em memória.
+Chamadas a `SemanticRetriever.search()` na mesma instância compartilham os
+vetores dos documentos, inclusive ao alternar entre perfis.
 
 ## Próximos passos
 

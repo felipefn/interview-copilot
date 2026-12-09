@@ -15,6 +15,8 @@ IC_TIMEOUT_READ        Seconds of idle between tokens (default 120.0)
 IC_MAX_RETRIES         Retries for transport errors   (default 1)
 IC_DISABLE_THINKING    Ask Qwen to skip "thinking"    (default 1 / on)
 IC_LMSTUDIO_BACKEND    native or openai               (default native)
+IC_EMBEDDING_MODEL     Model for semantic search      (default text-embedding-nomic-embed-text-v1.5)
+IC_EMBEDDING_BATCH_SIZE  Documents per request        (default 16)
 """
 
 from __future__ import annotations
@@ -26,6 +28,8 @@ from pathlib import Path
 
 _TRUTHY = {"1", "true", "yes", "on"}
 _FALSY = {"0", "false", "no", "off"}
+DEFAULT_EMBEDDING_MODEL = "text-embedding-nomic-embed-text-v1.5"
+DEFAULT_EMBEDDING_BATCH_SIZE = 16
 
 
 def _env_str(name: str, default: str) -> str:
@@ -84,6 +88,8 @@ class Settings:
     max_retries: int
     disable_thinking: bool
     backend: str = "native"
+    embedding_model: str = DEFAULT_EMBEDDING_MODEL
+    embedding_batch_size: int = DEFAULT_EMBEDDING_BATCH_SIZE
 
     def __post_init__(self) -> None:
         if self.backend not in ("native", "openai"):
@@ -108,4 +114,6 @@ class Settings:
             max_retries=_env_int("IC_MAX_RETRIES", 1),
             disable_thinking=_env_bool("IC_DISABLE_THINKING", True),
             backend=_env_str("IC_LMSTUDIO_BACKEND", "native"),
+            embedding_model=_env_str("IC_EMBEDDING_MODEL", DEFAULT_EMBEDDING_MODEL),
+            embedding_batch_size=_env_int("IC_EMBEDDING_BATCH_SIZE", DEFAULT_EMBEDDING_BATCH_SIZE),
         )
