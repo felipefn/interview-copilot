@@ -11,7 +11,8 @@ import httpx2
 
 from interview_copilot.config import Settings
 from interview_copilot.llm.benchmark import QUESTIONS, run_benchmark
-from interview_copilot.llm.client import LLMClient, LLMError
+from interview_copilot.llm.client import LLMClient, LLMError, LLMHttpError
+from interview_copilot.llm.prompts import SYSTEM_PROMPT
 from interview_copilot.llm.streaming import ChatStream, StreamMetrics
 
 
@@ -65,6 +66,49 @@ class StreamTimingTests(unittest.TestCase):
         self.addCleanup(client.close)
         with self.assertRaisesRegex(LLMError, "before sending chat.end"):
             list(client.stream_suggestion("Question?"))
+
+
+class NativeChatCompatibilityTests(unittest.TestCase):
+    def setUp(self):
+        settings = Settings("http://localhost:1234/v1", "model", "lm-studio", 0.2, 150, 5, 120, 0, True)
+        self.client = LLMClient(settings)
+        self.addCleanup(self.client.close)
+
+    def test_sends_only_fields_supported_by_native_chat(self):
+        def respond(request):
+            self.assertEqual(request.method, "POST")
+            self.assertEqual(request.url.path, "/api/v1/chat")
+            self.assertEqual(json.loads(request.content), {
+                "model": "model",
+                "system_prompt": SYSTEM_PROMPT,
+                "input": "Question?",
+                "temperature": 0.2,
+                "max_output_tokens": 150,
+                "stream": True,
+                "store": False,
+                "reasoning": "off",
+            })
+            return httpx2.Response(200, text=sse({"type": "chat.end"}))
+
+        with patch("interview_copilot.llm.client.httpx2.HTTPTransport", return_value=httpx2.MockTransport(respond)):
+            self.assertEqual(list(self.client.stream_suggestion("Question?")), [])
+
+    def test_http_400_hint_is_specific_to_reasoning(self):
+        for detail, show_hint in (
+            ("Unrecognized key(s) in object: 'ttl'", False),
+            ({"message": "Temperature must be at most 1."}, False),
+            ({"message": "This model does not support reasoning=off."}, True),
+        ):
+            with self.subTest(detail=detail):
+                def respond(_request):
+                    return httpx2.Response(400, json={"error": detail})
+
+                with patch("interview_copilot.llm.client.httpx2.HTTPTransport", return_value=httpx2.MockTransport(respond)):
+                    with self.assertRaises(LLMHttpError) as raised:
+                        list(self.client.stream_suggestion("Question?"))
+                    self.client.close()
+                self.assertEqual(raised.exception.status_code, 400)
+                self.assertEqual("IC_DISABLE_THINKING" in raised.exception.hint, show_hint)
 
 
 class BenchmarkTests(unittest.TestCase):

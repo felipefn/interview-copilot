@@ -9,6 +9,7 @@ pipeline.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import AsyncGenerator, Iterator, Sequence
 from functools import cached_property
 from typing import Any
@@ -231,11 +232,16 @@ class LLMClient:
                 detail = detail.get("message", "")
         except (ValueError, KeyError, TypeError):
             detail = ""
+        detail_text = " ".join(str(detail).split()) if detail else ""
         message = f"LM Studio returned HTTP {response.status_code}"
-        if detail:
-            message += ": " + " ".join(str(detail).split())[:200]
+        if detail_text:
+            message += ": " + detail_text[:200]
         hint = ""
-        if response.status_code == 400 and self._settings.disable_thinking:
+        if (
+            response.status_code == 400
+            and self._settings.disable_thinking
+            and re.search(r"\breasoning\b", detail_text, re.IGNORECASE)
+        ):
             hint = "If this model does not support reasoning=off, set IC_DISABLE_THINKING=0 to use its default."
         elif response.status_code == 401:
             hint = "Check IC_LMSTUDIO_API_KEY against the token configured in LM Studio."
@@ -266,7 +272,7 @@ class LLMClient:
             "model": self._benchmark_instance or s.model,
             "system_prompt": messages[0]["content"], "input": messages[1]["content"],
             "temperature": s.temperature, "max_output_tokens": s.max_tokens,
-            "stream": True, "store": False, "ttl": 3600,
+            "stream": True, "store": False,
         }
         if s.disable_thinking:
             request["reasoning"] = "off"
