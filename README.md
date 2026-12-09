@@ -301,6 +301,31 @@ relativo identifica a fonte quando o cabeçalho não informa uma. A base
 `professional` contém um modelo em branco para registrar experiências
 confirmadas do candidato.
 
+### Buscar na base com BM25
+
+Rode na raiz do projeto:
+
+```bash
+uv run interview-copilot rag search "Flutter platform channel" --profile mobile --top-k 5
+uv run interview-copilot rag search "retrieval grounding" --profile ai
+uv run interview-copilot rag search "Git rebase" --profile hybrid
+```
+
+O índice usa título, seção e conteúdo de cada chunk. A tokenização ignora
+diferenças de maiúsculas e preserva identificadores como `MethodChannel`,
+`invokeMethod`, `bloc_concurrency` e `asyncio`. Componentes de identificadores
+também são indexados para que `method channel` encontre `MethodChannel`. O BM25
+calcula a frequência documental dos termos e o comprimento médio sobre os
+chunks elegíveis para o perfil. Empates seguem a ordem por caminho e ID do chunk.
+
+Sem `--profile`, a busca abrange toda a base. `--top-k` aceita um inteiro positivo
+e tem padrão 5. O CLI mostra o número de chunks elegíveis, o score, os metadados
+e o conteúdo de cada resultado. A latência mede a consulta depois da ingestão e
+da construção do índice em memória.
+
+`BM25Retriever` implementa a interface `Retriever` em
+`interview_copilot.rag.retrieval` e retorna os chunks completos com seus scores.
+
 ## Próximos passos
 
 - Etapa 2: validar o fluxo `live` em uma conversa real.
