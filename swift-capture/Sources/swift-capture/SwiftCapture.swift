@@ -26,8 +26,9 @@ struct SwiftCapture {
                                   Prints buffers, samples, RMS, peak, and format each second.
                                   (requires macOS 14.2+ and System Audio Recording permission)
 
-          transcribe-system --language <locale>
+          transcribe-system --language <locale> [--json]
                                   Print partial and final on-device transcriptions of system audio.
+                                  Use --json for JSON Lines on stdout.
                                   (requires macOS 26+ and System Audio Recording permission)
         """
 
@@ -210,8 +211,12 @@ struct SwiftCapture {
     }
 
     static func transcribeSystem(_ args: [String]) async {
-        guard args.count == 2, args[0] == "--language", !args[1].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            stderr("Usage: swift-capture transcribe-system --language <locale> (for example, en-US)\n")
+        var options = args
+        let jsonOption = options.firstIndex(of: "--json")
+        if let jsonOption { options.remove(at: jsonOption) }
+        guard options.count == 2, options[0] == "--language", !options[1].hasPrefix("--"),
+              !options[1].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            stderr("Usage: swift-capture transcribe-system --language <locale> [--json] (for example, en-US)\n")
             exit(64)
         }
         guard #available(macOS 26, *) else {
@@ -220,9 +225,9 @@ struct SwiftCapture {
         }
 
         do {
-            let session = try await SystemTranscription.prepare(language: args[1])
+            let session = try await SystemTranscription.prepare(language: options[1])
             try await withInterruptHandler { interrupt in
-                try await session.run { await waitForSignal(interrupt) }
+                try await session.run(json: jsonOption != nil) { await waitForSignal(interrupt) }
             }
         } catch {
             stderr("System audio transcription failed: \(error.localizedDescription)\n")

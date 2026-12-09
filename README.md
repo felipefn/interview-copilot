@@ -135,6 +135,26 @@ inglês. O CLI exibe hipóteses como `[partial]` e trechos consolidados como
 `[final]`. Pressione Ctrl+C para interromper a captura e receber os resultados
 finais pendentes.
 
+Para conferir a comunicação Swift → Python, compile o executável e rode o modo
+de visualização dos eventos a partir da raiz do projeto:
+
+```bash
+swift build --package-path swift-capture
+uv run interview-copilot transcribe-system --language en-US
+```
+
+O Python usa `swift-capture/.build/debug/swift-capture` por padrão. Use
+`--swift-binary /caminho/para/swift-capture` para escolher outro executável.
+Cada linha exibida é um evento recebido. O texto de cada revisão substitui o
+anterior no estado do segmento, e o modo de visualização opera separadamente
+do REPL de respostas.
+
+O Swift também aceita `transcribe-system --language en-US --json` diretamente.
+Nesse modo, `stdout` entrega um objeto JSON por linha em UTF-8. `type` é
+`partial` ou `final`, `segment_id` identifica o trecho na sessão, `text` contém
+a revisão completa e `timestamp_ms` marca o início do trecho no áudio. Os
+diagnósticos saem em `stderr`.
+
 `SystemAudioTap.swift` e `SystemTranscription.swift` foram adaptados do
 [Cicada](https://github.com/wquguru/cicada), de wquguru e colaboradores, sob a
 [licença Apache 2.0](LICENSES/Apache-2.0.txt).

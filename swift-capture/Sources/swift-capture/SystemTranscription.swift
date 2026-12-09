@@ -5,6 +5,7 @@
 // See LICENSES/Apache-2.0.txt for the license text.
 
 import AVFoundation
+import CoreMedia
 import Foundation
 import Speech
 
@@ -50,7 +51,7 @@ struct SystemTranscription {
         return SystemTranscription(transcriber: transcriber, analyzer: analyzer, format: format, language: language)
     }
 
-    func run(untilInterrupted waitForInterrupt: @escaping @Sendable () async -> Void) async throws {
+    func run(json: Bool, untilInterrupted waitForInterrupt: @escaping @Sendable () async -> Void) async throws {
         let (buffers, input) = AsyncThrowingStream.makeStream(of: CapturedAudio.self, bufferingPolicy: .bufferingOldest(128))
         let tap = SystemAudioTap { pcm in
             guard pcm.frameLength > 0 else { return }
@@ -91,9 +92,12 @@ struct SystemTranscription {
                 return .finished
             }
             group.addTask {
+                var jsonOutput = JSONTranscriptionOutput()
                 for try await result in transcriber.results {
                     let text = String(result.text.characters).trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !text.isEmpty {
+                    if json {
+                        try jsonOutput.write(text: text, range: result.range, isFinal: result.isFinal)
+                    } else if !text.isEmpty {
                         let label = result.isFinal ? "final" : "partial"
                         FileHandle.standardOutput.write(Data("[\(label)] \(text)\n".utf8))
                     }
@@ -126,6 +130,50 @@ struct SystemTranscription {
     private enum Event {
         case interrupted
         case finished
+    }
+}
+
+private struct JSONTranscriptionOutput {
+    private struct Event: Encodable {
+        let type: String
+        let segmentID: String
+        let text: String
+        let timestampMS: Int64
+
+        enum CodingKeys: String, CodingKey {
+            case type, text
+            case segmentID = "segment_id"
+            case timestampMS = "timestamp_ms"
+        }
+    }
+
+    private let encoder = JSONEncoder()
+    private var nextID = 1
+    private var partials: [(id: String, range: CMTimeRange)] = []
+
+    mutating func write(text: String, range: CMTimeRange, isFinal: Bool) throws {
+        let match = partials.firstIndex { $0.range.start == range.start }
+            ?? partials.firstIndex { $0.range.start < range.end && range.start < $0.range.end }
+        let id: String
+        if let match {
+            id = partials[match].id
+            if isFinal {
+                partials.remove(at: match)
+            } else {
+                partials[match].range = range
+            }
+        } else {
+            id = String(nextID)
+            nextID += 1
+            if !isFinal { partials.append((id, range)) }
+        }
+
+        let timestampMS = CMTimeConvertScale(range.start, timescale: 1000, method: .roundTowardZero).value
+        let event = Event(type: isFinal ? "final" : "partial", segmentID: id, text: text, timestampMS: max(0, timestampMS))
+        var line = try encoder.encode(event)
+        line.append(0x0A)
+        // FileHandle writes directly to stdout, so the line is available immediately through a pipe.
+        FileHandle.standardOutput.write(line)
     }
 }
 

@@ -1,17 +1,15 @@
-"""Command-line entry point: a REPL that turns questions into suggestions.
-
-Stage 1 pipeline:  terminal  →  LLM client (streaming)  →  terminal.
-Stage 2 will replace/augment the terminal source with
-microphone → Whisper, reusing the same ``QuestionSource`` protocol.
-"""
+"""Command-line entry point for the answers REPL and transcription preview."""
 
 from __future__ import annotations
 
 import sys
+from typing import TYPE_CHECKING
 
 from .config import Settings
-from .llm.client import LLMClient, LLMError
 from .sources.terminal import TerminalQuestionSource
+
+if TYPE_CHECKING:
+    from .llm.client import LLMError
 
 _COMMANDS = {"quit", "exit", "q"}
 
@@ -40,6 +38,8 @@ def _print_error(error: LLMError) -> None:
 
 def run(settings: Settings) -> int:
     """Run the REPL until the user quits; return a process exit code."""
+    from .llm.client import LLMClient, LLMError
+
     client = LLMClient(settings)
     source = TerminalQuestionSource()
 
@@ -82,4 +82,8 @@ def run(settings: Settings) -> int:
 
 def main() -> None:
     """Console-script entry point (``uv run interview-copilot``)."""
+    if sys.argv[1:2] == ["transcribe-system"]:
+        from .transcription.cli import run_transcription
+
+        raise SystemExit(run_transcription(sys.argv[2:]))
     raise SystemExit(run(Settings.from_env()))
