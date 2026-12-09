@@ -1,4 +1,4 @@
-"""Command-line entry point for the answers REPL and transcription preview."""
+"""Command-line entry point for the answers REPL and audio modes."""
 
 from __future__ import annotations
 
@@ -39,6 +39,7 @@ def _print_error(error: LLMError) -> None:
 def run(settings: Settings) -> int:
     """Run the REPL until the user quits; return a process exit code."""
     from .llm.client import LLMClient, LLMError
+    from .llm.streaming import StreamMetrics
 
     client = LLMClient(settings)
     source = TerminalQuestionSource()
@@ -67,9 +68,10 @@ def run(settings: Settings) -> int:
 
         print("Suggestion: ", end="", flush=True)
         try:
-            for piece in client.stream_suggestion(question):
+            metrics = StreamMetrics()
+            for piece in client.stream_suggestion(question, metrics):
                 print(piece, end="", flush=True)
-            print()
+            print(f"\n[timing] {metrics.summary()}", flush=True)
         except LLMError as error:
             print()
             _print_error(error)
@@ -77,6 +79,7 @@ def run(settings: Settings) -> int:
             print("\n(interrupted — try again)\n")
 
     print("Good luck with your interviews!")
+    client.close()
     return 0
 
 
@@ -86,4 +89,12 @@ def main() -> None:
         from .transcription.cli import run_transcription
 
         raise SystemExit(run_transcription(sys.argv[2:]))
+    if sys.argv[1:2] == ["live"]:
+        from .live import run_live
+
+        raise SystemExit(run_live(sys.argv[2:]))
+    if sys.argv[1:2] == ["benchmark"]:
+        from .llm.benchmark import run_benchmark
+
+        raise SystemExit(run_benchmark(sys.argv[2:]))
     raise SystemExit(run(Settings.from_env()))

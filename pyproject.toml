@@ -12,6 +12,11 @@ dependencies = [
 [project.scripts]
 interview-copilot = "interview_copilot:main"
 
+[tool.interview-copilot]
+model = "qwen/qwen3.8-27b"
+temperature = 0.4
+max_tokens = 192
+
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]
 build-backend = "uv_build"

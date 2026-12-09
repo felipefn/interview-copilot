@@ -1,4 +1,4 @@
-"""Thin, error-tolerant wrapper around the LM Studio OpenAI-compatible API.
+"""Streaming wrapper around the LM Studio API.
 
 The rest of the app depends on this module (and on the small ``LLMError``
 hierarchy below), never on the ``openai`` package directly, so the concrete
@@ -9,7 +9,8 @@ pipeline.
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import AsyncGenerator, Iterator, Sequence
+from functools import cached_property
 from typing import Any
 
 import httpx2
@@ -18,6 +19,7 @@ from openai import OpenAI
 
 from ..config import Settings
 from . import prompts
+from .streaming import ChatStream, StreamMetrics
 
 
 class LLMError(RuntimeError):
@@ -115,51 +117,160 @@ class LLMClient:
 
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
-        self._client = OpenAI(
-            base_url=settings.base_url,
-            api_key=settings.api_key,
-            max_retries=settings.max_retries,
-            timeout=httpx2.Timeout(
-                connect=settings.connect_timeout,
-                read=settings.read_timeout,  # max idle time *between* tokens
-                write=settings.connect_timeout,
-                pool=settings.connect_timeout,
-            ),
+        self._benchmark_instance: str | None = None
+
+    @cached_property
+    def _client(self) -> OpenAI:
+        return OpenAI(**self._client_options())
+
+    @cached_property
+    def _http(self) -> httpx2.Client:
+        return httpx2.Client(
+            **self._http_options(), transport=httpx2.HTTPTransport(retries=self._settings.max_retries),
         )
+
+    @cached_property
+    def _async_http(self) -> httpx2.AsyncClient:
+        return httpx2.AsyncClient(
+            **self._http_options(), transport=httpx2.AsyncHTTPTransport(retries=self._settings.max_retries),
+        )
+
+    def close(self) -> None:
+        for name in ("_http", "_client"):
+            if (client := self.__dict__.pop(name, None)) is not None:
+                client.close()
+
+    async def aclose(self) -> None:
+        if (client := self.__dict__.pop("_async_http", None)) is not None:
+            await client.aclose()
 
     @property
     def settings(self) -> Settings:
         return self._settings
 
-    def stream_suggestion(self, question: str) -> Iterator[str]:
+    def stream_suggestion(self, question: str, metrics: StreamMetrics | None = None) -> Iterator[str]:
         """Yield the suggested answer for ``question`` as text chunks.
 
         Raises an :class:`LLMError` subclass (connection, timeout or HTTP
         error) with a user-friendly message; these are safe to print as-is.
         """
+        metrics = metrics or StreamMetrics()
+        stream = ChatStream(metrics)
+        try:
+            request = self._request(prompts.build_messages(question))
+            with self._http.stream("POST", "chat", json=request) as response:
+                metrics.mark("headers")
+                if not response.is_success:
+                    response.read()
+                    self._check_response(response)
+                for line in response.iter_lines():
+                    if piece := stream.feed(line):
+                        yield piece
+                    if metrics.total is not None:
+                        return
+            raise LLMError("LM Studio closed the SSE stream before sending chat.end.")
+        except (httpx2.HTTPError, ValueError, KeyError) as error:
+            raise self._native_error(error) from error
+
+    async def stream_context_suggestion(
+        self, transcript: str, metrics: StreamMetrics | None = None,
+    ) -> AsyncGenerator[str, None]:
+        """Stream a suggestion without blocking capture and close the connection on cancellation."""
+        metrics = metrics or StreamMetrics()
+        stream = ChatStream(metrics)
+        try:
+            request = self._request(prompts.build_context_messages(transcript))
+            async with self._async_http.stream("POST", "chat", json=request) as response:
+                metrics.mark("headers")
+                if not response.is_success:
+                    await response.aread()
+                    self._check_response(response)
+                async for line in response.aiter_lines():
+                    if piece := stream.feed(line):
+                        yield piece
+                    if metrics.total is not None:
+                        return
+            raise LLMError("LM Studio closed the SSE stream before sending chat.end.")
+        except (httpx2.HTTPError, ValueError, KeyError) as error:
+            raise self._native_error(error) from error
+
+    def warm_model(self) -> str:
+        """Use an existing loaded instance or load the configured model once before measuring."""
+        model = self._settings.model
+        try:
+            response = self._http.get("models")
+            self._check_response(response)
+            for entry in response.json()["models"]:
+                for instance in entry["loaded_instances"]:
+                    if model in (entry["key"], instance["id"]):
+                        self._benchmark_instance = instance["id"]
+                        return instance["id"]
+
+            response = self._http.post("models/load", json={"model": model})
+            self._check_response(response)
+            self._benchmark_instance = response.json()["instance_id"]
+            return self._benchmark_instance
+        except (httpx2.HTTPError, ValueError, KeyError) as error:
+            raise self._native_error(error) from error
+
+    def _http_options(self) -> dict[str, Any]:
+        s = self._settings
+        root = s.base_url.rstrip("/").removesuffix("/api/v1").removesuffix("/v1")
+        return {
+            "base_url": f"{root}/api/v1/",
+            "headers": {"Authorization": f"Bearer {s.api_key}"},
+            "timeout": self._client_options()["timeout"],
+        }
+
+    def _check_response(self, response: httpx2.Response) -> None:
+        if response.is_success:
+            return
+        try:
+            detail = response.json()["error"]
+            if isinstance(detail, dict):
+                detail = detail.get("message", "")
+        except (ValueError, KeyError, TypeError):
+            detail = ""
+        message = f"LM Studio returned HTTP {response.status_code}"
+        if detail:
+            message += ": " + " ".join(str(detail).split())[:200]
+        hint = ""
+        if response.status_code == 400 and self._settings.disable_thinking:
+            hint = "If this model does not support reasoning=off, set IC_DISABLE_THINKING=0 to use its default."
+        elif response.status_code == 401:
+            hint = "Check IC_LMSTUDIO_API_KEY against the token configured in LM Studio."
+        raise LLMHttpError(message, status_code=response.status_code, hint=hint)
+
+    def _native_error(self, error: Exception) -> LLMError:
+        url = self._settings.base_url
+        if isinstance(error, httpx2.TimeoutException):
+            return LLMTimeoutError(f"LM Studio at {url} took too long to respond.")
+        if isinstance(error, httpx2.ConnectError):
+            return LLMConnectionError(f"Could not connect to LM Studio at {url}.", hint="Start the local LM Studio server.")
+        return LLMError(f"LM Studio stream failed: {error}")
+
+    def _client_options(self) -> dict[str, Any]:
+        s = self._settings
+        return {
+            "base_url": s.base_url,
+            "api_key": s.api_key,
+            "max_retries": s.max_retries,
+            "timeout": httpx2.Timeout(
+                connect=s.connect_timeout, read=s.read_timeout, write=s.connect_timeout, pool=s.connect_timeout,
+            ),
+        }
+
+    def _request(self, messages: Sequence[prompts.Message]) -> dict[str, Any]:
         s = self._settings
         request: dict[str, Any] = {
-            "model": s.model,
-            "messages": prompts.build_messages(question),
-            "temperature": s.temperature,
-            "max_tokens": s.max_tokens,
-            "stream": True,
+            "model": self._benchmark_instance or s.model,
+            "system_prompt": messages[0]["content"], "input": messages[1]["content"],
+            "temperature": s.temperature, "max_output_tokens": s.max_tokens,
+            "stream": True, "store": False, "ttl": 3600,
         }
         if s.disable_thinking:
-            # LM Studio exposes this to Qwen3 chat templates; it keeps the
-            # model's internal "thinking" short instead of letting it eat
-            # the whole token budget before the visible answer starts.
-            request["extra_body"] = {"chat_template_kwargs": {"enable_thinking": False}}
-        try:
-            stream = self._client.chat.completions.create(**request)
-            for chunk in stream:
-                if not chunk.choices:
-                    continue
-                piece = chunk.choices[0].delta.content
-                if piece:
-                    yield piece
-        except Exception as exc:  # translate any SDK/transport failure
-            raise _translate_error(exc, s) from exc
+            request["reasoning"] = "off"
+        return request
 
     def check_model(self) -> tuple[bool, str]:
         """Cheap startup probe: is the configured model actually loaded?

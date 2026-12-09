@@ -9,7 +9,7 @@ IC_LMSTUDIO_BASE_URL   OpenAI-compatible base URL  (default http://127.0.0.1:123
 IC_LMSTUDIO_MODEL      Model id loaded in LM Studio (default qwen/qwen3.8-27b)
 IC_LMSTUDIO_API_KEY    API key (LM Studio ignores it; default "lm-studio")
 IC_TEMPERATURE         Sampling temperature           (default 0.4)
-IC_MAX_TOKENS          Max tokens per completion      (default 1024)
+IC_MAX_TOKENS          Max tokens per completion      (default 192)
 IC_TIMEOUT_CONNECT     Seconds to open a connection   (default 5.0)
 IC_TIMEOUT_READ        Seconds of idle between tokens (default 120.0)
 IC_MAX_RETRIES         Retries for transport errors   (default 1)
@@ -19,7 +19,9 @@ IC_DISABLE_THINKING    Ask Qwen to skip "thinking"    (default 1 / on)
 from __future__ import annotations
 
 import os
+import tomllib
 from dataclasses import dataclass
+from pathlib import Path
 
 _TRUTHY = {"1", "true", "yes", "on"}
 _FALSY = {"0", "false", "no", "off"}
@@ -82,14 +84,19 @@ class Settings:
     disable_thinking: bool
 
     @classmethod
-    def from_env(cls) -> Settings:
-        """Build settings from the process environment (with sane defaults)."""
+    def from_env(cls, config_path: Path = Path("pyproject.toml")) -> Settings:
+        """Read project settings, with environment variables taking precedence."""
+        try:
+            with config_path.open("rb") as file:
+                config = tomllib.load(file).get("tool", {}).get("interview-copilot", {})
+        except FileNotFoundError:
+            config = {}
         return cls(
             base_url=_env_str("IC_LMSTUDIO_BASE_URL", "http://127.0.0.1:1234/v1"),
-            model=_env_str("IC_LMSTUDIO_MODEL", "qwen/qwen3.8-27b"),
+            model=_env_str("IC_LMSTUDIO_MODEL", config.get("model", "qwen/qwen3.8-27b")),
             api_key=_env_str("IC_LMSTUDIO_API_KEY", "lm-studio"),
-            temperature=_env_float("IC_TEMPERATURE", 0.4),
-            max_tokens=_env_int("IC_MAX_TOKENS", 1024),
+            temperature=_env_float("IC_TEMPERATURE", float(config.get("temperature", 0.4))),
+            max_tokens=_env_int("IC_MAX_TOKENS", int(config.get("max_tokens", 192))),
             connect_timeout=_env_float("IC_TIMEOUT_CONNECT", 5.0),
             read_timeout=_env_float("IC_TIMEOUT_READ", 120.0),
             max_retries=_env_int("IC_MAX_RETRIES", 1),

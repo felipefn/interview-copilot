@@ -9,7 +9,7 @@ curtas de resposta em inglês simples (A2-B1)**, geradas 100% localmente.
 | Etapa | Escopo | Status |
 |-------|--------|--------|
 | 1 | Núcleo de geração de respostas (terminal → LM Studio/Qwen, streaming) | ✅ atual |
-| 2 | Captura de áudio e transcrição local com SpeechAnalyzer | 🚧 transcrição no CLI em validação |
+| 2 | Captura, transcrição local com SpeechAnalyzer e sugestões sob demanda | 🚧 MVP `live` no CLI |
 | 3 | Interface gráfica macOS | ⏳ planejada |
 
 A geração de respostas roda no **LM Studio** local (http://127.0.0.1:1234/v1).
@@ -33,33 +33,62 @@ uv run interview-copilot
 Depois de digitar a pergunta, a sugestão vai aparecendo na tela **em
 streaming**, frase a frase. `quit` (ou Ctrl+C / Ctrl+D) sai do programa.
 
-> ⚠️ **Latência:** o modelo Qwen3.8 "pensa" antes de responder. Já enviamos
-> `enable_thinking: false` para minimizar isso, mas espere ~15–25 s por
-> sugestão. Para respostas mais rápidas, desligue o "thinking" na própria
-> tela de configurações do modelo no LM Studio.
+## Configuração do modelo
 
-## Configuração (variáveis de ambiente)
+Na raiz do projeto, ajuste os valores em `pyproject.toml`:
 
-Todos os padrões funcionam com o setup padrão do LM Studio; nada precisa ser
-configurado para usar.
+```toml
+[tool.interview-copilot]
+model = "qwen/qwen3.8-27b"
+temperature = 0.4
+max_tokens = 192
+```
+
+As variáveis de ambiente continuam disponíveis e têm precedência.
 
 | Variável | Padrão | Descrição |
 |---|---|---|
-| `IC_LMSTUDIO_BASE_URL` | `http://127.0.0.1:1234/v1` | URL do servidor OpenAI-compatible |
+| `IC_LMSTUDIO_BASE_URL` | `http://127.0.0.1:1234/v1` | URL do servidor LM Studio |
 | `IC_LMSTUDIO_MODEL` | `qwen/qwen3.8-27b` | Modelo carregado no LM Studio |
 | `IC_LMSTUDIO_API_KEY` | `lm-studio` | Ignorado pelo LM Studio local |
 | `IC_TEMPERATURE` | `0.4` | Temperatura de amostragem |
-| `IC_MAX_TOKENS` | `1024` | Máx. de tokens (precisa ser folgado: o "thinking" do Qwen consome parte do orçamento) |
+| `IC_MAX_TOKENS` | `192` | Limite de tokens por geração |
 | `IC_TIMEOUT_CONNECT` | `5.0` | Tempo máx. (s) para abrir a conexão |
 | `IC_TIMEOUT_READ` | `120.0` | Tempo máx. (s) de silêncio entre tokens |
-| `IC_MAX_RETRIES` | `1` | Tentativas extras em falhas de transporte |
-| `IC_DISABLE_THINKING` | `1` | Pede ao Qwen para pular a fase de "pensamento" |
+| `IC_MAX_RETRIES` | `1` | Tentativas extras de conexão |
+| `IC_DISABLE_THINKING` | `1` | Envia `reasoning: "off"`. Com `0`, usa o padrão do modelo no servidor |
 
 Exemplo com outro modelo:
 
 ```bash
 IC_LMSTUDIO_MODEL=qwen/qwen3.5-32b uv run interview-copilot
 ```
+
+## Medir a latência do LM Studio
+
+Com o servidor local do LM Studio em execução, rode:
+
+```bash
+uv run interview-copilot benchmark
+```
+
+O benchmark usa a mesma API e configuração que o modo `live`. Ele reutiliza
+uma instância carregada do modelo ou carrega uma vez antes de medir. Em seguida,
+envia cinco perguntas fixas e imprime os tempos de cada execução e suas medianas.
+O modelo permanece residente entre as requisições. O benchmark dispensa captura
+de áudio e Swift.
+
+Cada tempo é acumulado desde o início da requisição: headers HTTP, primeiro
+evento SSE completo, primeiro fragmento de reasoning, primeiro conteúdo visível
+e evento final `chat.end`. `n/a` indica que a etapa não foi observada. As medianas
+exibem a quantidade de amostras disponíveis. Quando o servidor informa a
+contagem de tokens de reasoning, ela também aparece no relatório.
+
+No LM Studio 0.4.30, o CLI usa `POST /api/v1/chat` com `reasoning: "off"` para
+pedir a desativação do thinking no Qwen. Os eventos `reasoning.delta` entram
+apenas na medição, e o texto visível é exibido conforme chega. Para comparar
+com a configuração padrão do modelo, rode `IC_DISABLE_THINKING=0 uv run
+interview-copilot benchmark`. [API de chat do LM Studio](https://lmstudio.ai/docs/developer/rest/chat)
 
 ## Estrutura do código
 
@@ -160,8 +189,28 @@ diagnósticos saem em `stderr`.
 [licença Apache 2.0](LICENSES/Apache-2.0.txt).
 Inclua uma cópia da licença ao redistribuir o código adaptado ou o binário.
 
+## Receber sugestões durante a transcrição
+
+No macOS 26 ou posterior, inicie o servidor local do LM Studio e carregue o
+modelo configurado. A partir da raiz do projeto, compile o CLI Swift e execute:
+
+```bash
+swift build --package-path swift-capture
+uv run interview-copilot live --language en-US
+```
+
+Reproduza uma pergunta em inglês. O CLI mostra as transcrições finais. Pressione
+Enter em uma linha vazia para pedir uma resposta curta à pergunta mais recente.
+Cada pedido usa até 60 segundos de contexto, incluindo a hipótese parcial mais
+recente quando ela acompanha a fala atual. O CLI continua recebendo áudio durante
+a geração e ignora novos pedidos até a sugestão em andamento terminar.
+
+`[suggestion]` mostra a resposta em streaming. `[timing]` mostra os tempos de
+cada etapa da requisição. Pressione Ctrl+C para cancelar a geração em andamento
+e encerrar a captura.
+
 ## Próximos passos
 
-- Etapa 2: validar a transcrição em tempo real e integrar os trechos finais ao REPL.
+- Etapa 2: validar o fluxo `live` em uma conversa real.
 - Etapa 3: interface macOS (por exemplo, SwiftUI) mostrando a pergunta
   transcrita e a sugestão.
