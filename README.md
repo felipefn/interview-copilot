@@ -351,6 +351,26 @@ depois da construção. Cada execução do CLI monta um índice em memória.
 Chamadas a `SemanticRetriever.search()` na mesma instância compartilham os
 vetores dos documentos, inclusive ao alternar entre perfis.
 
+### Combinar busca lexical e semântica
+
+```bash
+uv run interview-copilot rag search "Flutter platform channel" --profile mobile --strategy hybrid --top-k 5
+```
+
+A busca híbrida filtra os dois rankings pelo perfil e usa Reciprocal Rank
+Fusion (RRF). Cada ocorrência contribui com `peso / (k + posição)`, contando
+posições a partir de 1. As contribuições são somadas pelo ID do chunk, e
+empates seguem caminho e ID. `--rrf-k` tem padrão 60. Os pesos positivos
+`--bm25-weight` e `--semantic-weight` têm padrão 1. `--candidates` tem padrão
+20 por estratégia e sobe até `--top-k` quando necessário.
+
+O relatório mostra os tempos de BM25, busca semântica, fusão e consulta total,
+separados da construção do índice. Cada resultado indica seu score RRF e sua
+posição e score originais em cada ranking em que apareceu.
+
+Use `--fallback-bm25` para permitir busca lexical quando o serviço de embeddings
+estiver indisponível. O relatório informa a causa e exibe o score BM25 nesse caso.
+
 ## Próximos passos
 
 - Etapa 2: validar o fluxo `live` em uma conversa real.

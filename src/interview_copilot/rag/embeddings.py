@@ -15,6 +15,10 @@ class EmbeddingError(RuntimeError):
     """The provider could not produce valid embeddings."""
 
 
+class EmbeddingUnavailableError(EmbeddingError):
+    """The embedding service or configured model cannot be used right now."""
+
+
 class EmbeddingProvider(Protocol):
     def embed_documents(self, texts: Sequence[str]) -> Sequence[Sequence[float]]:
         """Embed documents with one vector per text, in input order."""
@@ -89,9 +93,14 @@ class LMStudioEmbeddingProvider:
                     message += ": " + " ".join(detail.split())[:200]
             except (ValueError, KeyError, TypeError):
                 pass
+            status = error.response.status_code
+            if status in {401, 403, 404, 408, 429} or status >= 500:
+                raise EmbeddingUnavailableError(message) from error
             raise EmbeddingError(message) from error
         except httpx2.TimeoutException as error:
-            raise EmbeddingError("LM Studio embeddings request timed out.") from error
+            raise EmbeddingUnavailableError("LM Studio embeddings request timed out.") from error
+        except httpx2.TransportError as error:
+            raise EmbeddingUnavailableError(f"LM Studio embeddings request failed: {error}") from error
         except (httpx2.RequestError, httpx2.InvalidURL) as error:
             raise EmbeddingError(f"LM Studio embeddings request failed: {error}") from error
 
