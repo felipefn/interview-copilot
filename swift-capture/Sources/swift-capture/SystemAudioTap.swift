@@ -11,7 +11,10 @@ import Foundation
 
 @available(macOS 14.2, *)
 final class SystemAudioTap: @unchecked Sendable {
+    typealias RenderObserver = (AVAudioPCMBuffer?, AudioTimeStamp, UInt32, OSStatus) -> Void
     private let onAudio: (AVAudioPCMBuffer) -> Void
+    private let onRender: RenderObserver?
+    private let onUnitStart: (() -> Void)?
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggregateID = AudioObjectID(kAudioObjectUnknown)
     private var audioUnit: AudioUnit?
@@ -20,8 +23,11 @@ final class SystemAudioTap: @unchecked Sendable {
     private let control = NSLock()
     private var running = false
 
-    init(onAudio: @escaping (AVAudioPCMBuffer) -> Void) {
+    init(onRender: RenderObserver? = nil, onUnitStart: (() -> Void)? = nil,
+         onAudio: @escaping (AVAudioPCMBuffer) -> Void) {
         self.onAudio = onAudio
+        self.onRender = onRender
+        self.onUnitStart = onUnitStart
     }
 
     func start(source: AudioSource? = nil) throws -> AVAudioFormat {
@@ -197,17 +203,25 @@ final class SystemAudioTap: @unchecked Sendable {
         }
         renderBuffer = buffer
 
+        onUnitStart?()
         try Self.check(AudioOutputUnitStart(unit), "Start system audio capture")
         return format
     }
 
     private func render(flags: UnsafeMutablePointer<AudioUnitRenderActionFlags>,
                         timestamp: UnsafePointer<AudioTimeStamp>, bus: AudioUnitElement, frames: UInt32) -> OSStatus {
-        guard let unit = audioUnit, let buffer = renderBuffer else { return kAudioUnitErr_Uninitialized }
-        guard frames <= buffer.frameCapacity else { return kAudioUnitErr_TooManyFramesToProcess }
+        guard let unit = audioUnit, let buffer = renderBuffer else {
+            onRender?(nil, timestamp.pointee, frames, kAudioUnitErr_Uninitialized)
+            return kAudioUnitErr_Uninitialized
+        }
+        guard frames <= buffer.frameCapacity else {
+            onRender?(nil, timestamp.pointee, frames, kAudioUnitErr_TooManyFramesToProcess)
+            return kAudioUnitErr_TooManyFramesToProcess
+        }
 
         buffer.frameLength = frames
         let status = AudioUnitRender(unit, flags, timestamp, bus, frames, buffer.mutableAudioBufferList)
+        onRender?(status == noErr ? buffer : nil, timestamp.pointee, frames, status)
         if status == noErr { onAudio(buffer) }
         return status
     }

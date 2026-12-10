@@ -53,20 +53,27 @@ struct SystemTranscription {
 
     func run(json: Bool, sourceID: String = "system", untilInterrupted waitForInterrupt: @escaping @Sendable () async -> Void) async throws {
         let selected = sourceID == "system" ? nil : try AudioSource.discover().resolve(sourceID)
-        let (buffers, input) = AsyncThrowingStream.makeStream(of: CapturedAudio.self, bufferingPolicy: .bufferingOldest(128))
-        let tap = SystemAudioTap { pcm in
+        let trace = TranscriptionTrace.open()
+        let capacity = 128
+        let (buffers, input) = AsyncThrowingStream.makeStream(of: CapturedAudio.self, bufferingPolicy: .bufferingOldest(capacity))
+        let tap = SystemAudioTap(onRender: trace.map { $0.rendered }, onUnitStart: trace.map { $0.newHALEpoch }) { pcm in
             guard pcm.frameLength > 0 else { return }
             guard let copy = CapturedAudio(copying: pcm) else {
+                trace?.copiedFailed()
                 input.finish(throwing: TranscriptionError("Could not copy a captured audio buffer."))
                 return
             }
-            if case .dropped = input.yield(copy) {
+            let outcome = input.yield(copy)
+            trace?.offered(outcome, capacity: capacity)
+            if case .dropped = outcome {
                 input.finish(throwing: TranscriptionError("Transcription could not keep up with captured audio."))
             }
         }
         defer {
             tap.stop()
             input.finish()
+            trace?.sample()
+            trace?.write("capture.stopped")
         }
 
         let captureFormat: AVAudioFormat
@@ -76,12 +83,29 @@ struct SystemTranscription {
             SwiftCapture.stderr("Check System Settings → Privacy & Security → Screen & System Audio Recording for system audio access.\n")
             throw error
         }
-        let speechInput = try SpeechAudioSequence(buffers: buffers, from: captureFormat, to: format)
+        let speechInput = try SpeechAudioSequence(buffers: buffers, from: captureFormat, to: format, trace: trace)
+        let sampler = trace.map { trace in
+            Task {
+                while !Task.isCancelled {
+                    trace.sample()
+                    do { try await Task.sleep(for: .milliseconds(250)) }
+                    catch { break }
+                }
+            }
+        }
+        defer { sampler?.cancel() }
+        trace?.write("capture.started", [
+            "input_rate": captureFormat.sampleRate, "input_channels": captureFormat.channelCount,
+            "speech_rate": format.sampleRate, "speech_channels": format.channelCount,
+            "speech_format": format.commonFormat.rawValue, "converting": speechInput.converter != nil,
+            "queue_capacity": capacity,
+        ])
         SwiftCapture.stderr("Transcribing \(selected?.name ?? "system audio") in \(language). Press Ctrl+C to stop.\n")
 
         try await withThrowingTaskGroup(of: Event.self) { group in
             group.addTask {
                 await waitForInterrupt()
+                trace?.write("capture.interrupt")
                 return .interrupted
             }
             if let selected {
@@ -91,7 +115,10 @@ struct SystemTranscription {
                 }
             }
             group.addTask {
+                trace?.write("analyzer.started")
+                defer { trace?.write("analyzer.exited", ["cancelled": Task.isCancelled]) }
                 if let lastSample = try await analyzer.analyzeSequence(speechInput) {
+                    trace?.write("analyzer.input_ended")
                     try await analyzer.finalizeAndFinish(through: lastSample)
                 } else {
                     await analyzer.cancelAndFinishNow()
@@ -99,11 +126,17 @@ struct SystemTranscription {
                 return .finished
             }
             group.addTask {
+                trace?.write("results.started")
+                defer { trace?.write("results.exited", ["cancelled": Task.isCancelled]) }
                 var jsonOutput = JSONTranscriptionOutput()
                 for try await result in transcriber.results {
                     let text = String(result.text.characters).trimmingCharacters(in: .whitespacesAndNewlines)
+                    trace?.write("recognizer.result", [
+                        "final": result.isFinal, "empty": text.isEmpty,
+                        "audio_ms": CMTimeConvertScale(result.range.start, timescale: 1000, method: .roundTowardZero).value,
+                    ])
                     if json {
-                        try jsonOutput.write(text: text, range: result.range, isFinal: result.isFinal)
+                        try jsonOutput.write(text: text, range: result.range, isFinal: result.isFinal, trace: trace)
                     } else if !text.isEmpty {
                         let label = result.isFinal ? "final" : "partial"
                         FileHandle.standardOutput.write(Data("[\(label)] \(text)\n".utf8))
@@ -127,6 +160,7 @@ struct SystemTranscription {
                 }
                 group.cancelAll()
             } catch {
+                trace?.write("capture.failed")
                 tap.stop()
                 input.finish()
                 group.cancelAll()
@@ -134,6 +168,8 @@ struct SystemTranscription {
                 throw error
             }
         }
+        sampler?.cancel()
+        await sampler?.value
     }
 
     private enum Event {
@@ -143,6 +179,7 @@ struct SystemTranscription {
     }
 }
 
+@available(macOS 26, *)
 private struct JSONTranscriptionOutput {
     private struct Event: Encodable {
         let type: String
@@ -161,7 +198,7 @@ private struct JSONTranscriptionOutput {
     private var nextID = 1
     private var partials: [(id: String, range: CMTimeRange)] = []
 
-    mutating func write(text: String, range: CMTimeRange, isFinal: Bool) throws {
+    mutating func write(text: String, range: CMTimeRange, isFinal: Bool, trace: TranscriptionTrace?) throws {
         let match = partials.firstIndex { $0.range.start == range.start }
             ?? partials.firstIndex { $0.range.start < range.end && range.start < $0.range.end }
         let id: String
@@ -183,12 +220,18 @@ private struct JSONTranscriptionOutput {
         var line = try encoder.encode(event)
         line.append(0x0A)
         // FileHandle writes directly to stdout, so the line is available immediately through a pipe.
+        let beforeWrite = trace.map { _ in TranscriptionTrace.now() }
         FileHandle.standardOutput.write(line)
+        if let beforeWrite {
+            trace?.write("stdout.sent", [
+                "segment_id": id, "final": isFinal, "audio_ms": event.timestampMS, "write_start_ns": beforeWrite,
+            ])
+        }
     }
 }
 
 /// Owns the samples handed off by the callback. Its PCM buffer is never mutated after enqueueing.
-private struct CapturedAudio: @unchecked Sendable {
+struct CapturedAudio: @unchecked Sendable {
     let pcm: AVAudioPCMBuffer
 
     init?(copying source: AVAudioPCMBuffer) {
@@ -210,9 +253,12 @@ private struct CapturedAudio: @unchecked Sendable {
 private struct SpeechAudioSequence: AsyncSequence, Sendable {
     let buffers: AsyncThrowingStream<CapturedAudio, Error>
     let converter: AVAudioConverter?
+    let trace: TranscriptionTrace?
 
-    init(buffers: AsyncThrowingStream<CapturedAudio, Error>, from source: AVAudioFormat, to target: AVAudioFormat) throws {
+    init(buffers: AsyncThrowingStream<CapturedAudio, Error>, from source: AVAudioFormat, to target: AVAudioFormat,
+         trace: TranscriptionTrace?) throws {
         self.buffers = buffers
+        self.trace = trace
         if source == target {
             converter = nil
         } else {
@@ -225,25 +271,33 @@ private struct SpeechAudioSequence: AsyncSequence, Sendable {
     }
 
     func makeAsyncIterator() -> Iterator {
-        Iterator(input: buffers.makeAsyncIterator(), converter: converter)
+        Iterator(input: buffers.makeAsyncIterator(), converter: converter, trace: trace)
     }
 
     struct Iterator: AsyncIteratorProtocol {
         var input: AsyncThrowingStream<CapturedAudio, Error>.Iterator
         let converter: AVAudioConverter?
+        let trace: TranscriptionTrace?
 
         mutating func next() async throws -> AnalyzerInput? {
             while true {
                 let captured = try await input.next()
-                guard let converter else { return captured.map { AnalyzerInput(buffer: $0.pcm) } }
-                if let converted = try Self.convert(captured, with: converter) {
+                if captured != nil { trace?.pulled() }
+                guard let converter else {
+                    guard let captured else { return nil }
+                    trace?.forwarded(captured.pcm)
+                    return AnalyzerInput(buffer: captured.pcm)
+                }
+                if let converted = try Self.convert(captured, with: converter, trace: trace) {
+                    trace?.forwarded(converted)
                     return AnalyzerInput(buffer: converted)
                 }
                 if captured == nil { return nil }
             }
         }
 
-        private static func convert(_ captured: CapturedAudio?, with converter: AVAudioConverter) throws -> AVAudioPCMBuffer? {
+        private static func convert(_ captured: CapturedAudio?, with converter: AVAudioConverter,
+                                    trace: TranscriptionTrace?) throws -> AVAudioPCMBuffer? {
             let frames = captured?.pcm.frameLength ?? converter.primeInfo.trailingFrames
             let ratio = converter.outputFormat.sampleRate / converter.inputFormat.sampleRate
             let capacity = AVAudioFrameCount((Double(frames) * ratio).rounded(.up)) + 64
@@ -266,6 +320,7 @@ private struct SpeechAudioSequence: AsyncSequence, Sendable {
                 inputStatus.pointee = .haveData
                 return captured.pcm
             }
+            trace?.converted(status, frames: output.frameLength)
             if status == .error {
                 throw TranscriptionError("Audio conversion failed: \(error?.localizedDescription ?? "unknown error")")
             }

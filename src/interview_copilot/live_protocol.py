@@ -12,6 +12,7 @@ from typing import ClassVar, Literal, TextIO
 from uuid import uuid4
 
 from .transcription.source import AudioSourceInfo
+from .transcription.trace import transcription_trace, uptime_ns
 
 VERSION = 1
 MAX_COMMAND_BYTES = 16_384
@@ -267,6 +268,7 @@ class JsonSessionOutput:
         self._session_id = uuid4().hex
         self._seq = 0
         self._disconnected = False
+        self._transcription_trace = transcription_trace()
         self.on_disconnect: Callable[[], None] | None = None
 
     def emit(
@@ -278,8 +280,13 @@ class JsonSessionOutput:
         self._seq += 1
         event = Event(self._session_id, self._seq, payload, request_id, generation_id, segment_id)
         try:
+            trace = self._transcription_trace if isinstance(payload, Transcript) else None
+            write_start = uptime_ns() if trace is not None else 0
             self._stdout.write(event.to_json() + "\n")
             self._stdout.flush()
+            if trace is not None:
+                trace.write("live.stdout.sent", seq=self._seq, segment_id=segment_id or "",
+                            write_start_ns=write_start)
         except BrokenPipeError:
             self._disconnected = True
             if self.on_disconnect is not None:

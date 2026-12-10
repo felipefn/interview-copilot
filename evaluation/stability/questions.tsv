@@ -1,0 +1,60 @@
+basic	What is a Flutter widget?
+advanced	How would you keep a Flutter list responsive while loading thousands of images?
+behavioral	Tell me about a time you had to explain a technical trade-off to a stakeholder.
+compound	What is a dependency injection container, and how would you test code wired through one?
+statement	I have finished reading the architecture notes.
+active	How would you design a mobile cache that supports offline reads and background updates?
+basic	What is a Dart future?
+advanced	How would you design an idempotent API for retried payment requests?
+cancel	How would you diagnose intermittent jank caused by work on the Flutter UI isolate?
+compound	What is optimistic locking, and how would you recover when a write conflict occurs?
+behavioral	Describe how you would handle a disagreement on the direction of a migration.
+followup	How would you structure retries for transient errors?
+basic	What does the app lifecycle represent?
+advanced	How would you synchronize work across isolates without sharing mutable state?
+compound	How do event and method channels differ, and when would you use each?
+statement	We have another scenario prepared for the next part.
+cancel	How would you design state restoration for a multistep onboarding flow?
+advanced	How would you measure the difference between startup time and time to interactive?
+basic	What is a build context?
+behavioral	How would you handle a missed delivery commitment?
+active	How would you design reliable queued writes when the user can edit data offline?
+compound	What does backpressure mean, and how would you implement it in a stream?
+basic	What is the purpose of an integration test?
+statement	That concludes the previous topic.
+advanced	How would you investigate a memory increase after repeatedly opening a Flutter screen?
+compound	How do isolates differ from asynchronous tasks, and when would you choose one?
+followup	What is the role of a database index in a mobile application?
+cancel	How would you stage a risky dependency upgrade across several app modules?
+basic	What is a pull request?
+behavioral	How would you work with an engineer who disagrees with your code review feedback?
+advanced	How would you test native SDK behavior when the app returns from the background?
+compound	What is a circuit breaker, and how would you decide when the client should retry?
+statement	The team keeps this example in a separate repository.
+active	How would you plan an incremental migration from a native mobile screen to Flutter?
+basic	What is a platform channel?
+advanced	How would you structure cache invalidation for data that is edited on different devices?
+behavioral	What would you do if a production incident exposed a gap in your team's testing?
+compound	How does dependency inversion improve testability, and what trade-offs does it introduce?
+cancel	How would you design a safe rollout and rollback for a change to local storage?
+basic	What is unit testing?
+followup	How does a Git squash merge change the target branch history?
+statement	This section contains background information for the next exercise.
+advanced	How would you trace UI latency across a Flutter call into Kotlin and back?
+compound	How do you prevent duplicate updates, and how would you test the retry path?
+basic	What is code signing?
+active	How would you synchronize encrypted local records across multiple devices?
+behavioral	How would you mentor a developer who struggles to break down a complex task?
+advanced	How would you validate that a Flutter view is released after leaving the route?
+cancel	How would you protect a mobile app's local session data without slowing down startup?
+compound	What is the difference between mocks and fakes, and how do you choose between them?
+basic	What does dependency injection mean?
+advanced	How would you prioritize test coverage when replacing a legacy network client?
+statement	The release notes are ready to share with the team.
+followup	When would you move computation off the Flutter UI isolate?
+compound	How would you design a paged feed, and how would you handle refresh while loading a page?
+behavioral	How would you raise a reliability concern when a release date is already committed?
+active	How would you verify that navigation remains correct after a deep link restores application state?
+basic	What is the purpose of a code review?
+cancel	How would you design integration tests for failures between Swift and Flutter?
+advanced	How would you prove that a new caching strategy improves the user experience?

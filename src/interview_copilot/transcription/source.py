@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, Protocol
 
+from .trace import transcription_trace, uptime_ns
+
 
 class TranscriptionError(Exception):
     """The transcription process or its event stream failed."""
@@ -185,6 +187,9 @@ class SwiftTranscriptionSource:
 
         output = process.stdout
         assert output is not None
+        trace = transcription_trace()
+        if trace is not None:
+            trace.write("capture.child.started", child_pid=process.pid)
         stop_task = asyncio.create_task(self._stop_process(process))
         try:
             while True:
@@ -194,8 +199,13 @@ class SwiftTranscriptionSource:
                     raise TranscriptionError("Transcription event exceeds the subprocess line limit.") from error
                 if not line:
                     break
+                received = uptime_ns() if trace is not None else 0
                 event = parse_event(line)
-                if self.segments.apply(event):
+                accepted = self.segments.apply(event)
+                if trace is not None:
+                    trace.write("capture.stdout.received", received_ns=received, segment_id=event.segment_id,
+                                final=event.type == "final", audio_ms=event.timestamp_ms, accepted=accepted)
+                if accepted:
                     yield event
 
             code = await process.wait()
@@ -212,6 +222,8 @@ class SwiftTranscriptionSource:
                     pass
             finally:
                 await stop_task
+                if trace is not None and process.returncode is not None:
+                    trace.write("capture.child.exited", child_pid=process.pid, exit_code=process.returncode)
 
     async def _stop_process(self, process: asyncio.subprocess.Process) -> None:
         await self._stop_requested.wait()
