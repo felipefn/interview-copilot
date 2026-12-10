@@ -1,0 +1,79 @@
+# Terms used in knowledge/technical/mobile. Only distinctive aliases can change without cues.
+
+[[terms]]
+canonical = "BLoC"
+aliases = ["business logic component"]
+errors = ["block", "b lock", "b l o c"]
+cues = ["Cubit", "EventTransformer", "state management", "restartable", "bloc_concurrency"]
+blockers = ["voting bloc", "trading bloc", "code block", "block the", "block of", "block a", "concrete block", "building block", "block rendering", "would block", "can block"]
+
+[[terms]]
+canonical = "Cubit"
+errors = ["cube it", "q bit", "qubit"]
+cues = ["Flutter", "BLoC", "flutter_bloc", "state management", "state transitions", "emit"]
+blockers = ["quantum", "qubits", "entanglement", "dice", "cube it into", "cube it before"]
+
+[[terms]]
+canonical = "MethodChannel"
+contextual = false
+errors = ["method channel", "method chanel"]
+cues = ["Flutter", "Dart", "invokeMethod", "native plugin", "Pigeon", "platform channels", "event channel"]
+
+[[terms]]
+canonical = "EventChannel"
+contextual = false
+errors = ["event channel", "event chanel"]
+cues = ["Flutter", "Dart", "native plugin", "listener", "stream subscription", "MethodChannel", "method channel"]
+
+[[terms]]
+canonical = "invokeMethod"
+contextual = false
+errors = ["invoke method"]
+cues = ["Flutter", "MethodChannel", "platform channel", "codec"]
+
+[[terms]]
+canonical = "Pigeon"
+errors = ["pidgin", "pijon"]
+cues = ["Flutter", "Dart", "platform channel", "HostApi", "generated bindings", "MethodChannel"]
+blockers = ["pigeon bird", "pigeon flew", "feed the pigeon", "pidgin language", "trade language"]
+
+[[terms]]
+canonical = "EventTransformer"
+contextual = false
+errors = ["event transformer"]
+cues = ["BLoC", "Flutter", "restartable", "droppable", "sequential"]
+
+[[terms]]
+canonical = "bloc_concurrency"
+contextual = false
+errors = ["block concurrency", "bloc concurrency"]
+cues = ["Flutter", "BLoC", "Cubit", "EventTransformer", "droppable", "restartable"]
+
+[[terms]]
+canonical = "Flutter"
+errors = ["fluter", "fludder"]
+cues = ["Dart", "widget", "widgets", "platform channel", "BLoC", "Cubit", "hot reload"]
+blockers = ["heart flutter", "flutter in my chest", "wings", "butterfly"]
+
+[[terms]]
+canonical = "Dart"
+cues = ["Flutter", "Isolate.run", "widget", "Future", "StreamSubscription"]
+blockers = ["dart board", "dart at", "throw a dart", "dart across"]
+
+[[terms]]
+canonical = "WorkManager"
+contextual = false
+errors = ["work manager"]
+cues = ["Android", "Jetpack", "persistent work", "background task"]
+
+[[terms]]
+canonical = "SwiftUI"
+contextual = false
+aliases = ["swift u i"]
+errors = ["swift ui"]
+cues = ["iOS", "UIKit", "scene", "MainActor", "view lifecycle"]
+
+[[terms]]
+canonical = "SavedStateHandle"
+contextual = false
+aliases = ["saved state handle"]

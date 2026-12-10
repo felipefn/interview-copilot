@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 import sqlite3
 from collections.abc import AsyncGenerator, Callable, Iterator, Sequence
 from contextlib import ExitStack, aclosing, closing, contextmanager
@@ -14,6 +13,13 @@ from ..config import Settings
 from ..llm.client import LLMClient, LLMError
 from ..llm.prompts import Message
 from ..llm.streaming import StreamMetrics
+from ..question_understanding import (
+    DEFAULT_VOCABULARY,
+    InterpretedQuestion,
+    TechnicalVocabulary,
+    interpretation_lines,
+    is_follow_up,
+)
 from ..transcription.source import TranscriptionEvent
 from .answer import (
     AnswerRetrieval,
@@ -27,20 +33,19 @@ from .answer_prompt import CitationStream
 from .embeddings import EmbeddingError
 from .professional import CandidateProfile, retrieve_professional
 from .profiles import InterviewProfile, load_profiles
-from .retrieval import DEFAULT_TOP_K, tokenize
+from .retrieval import DEFAULT_TOP_K
 from .search import ingest_technical_knowledge, open_retrieval_session
 from .token_count import DEFAULT_ESTIMATE_BYTES_PER_TOKEN, TokenRuntime, token_runtime
 
 LIVE_TECHNICAL_BUDGET = 1500
-_FOLLOW_UP = re.compile(r"^(?:and|then|what about|how about)\b|\b(?:it|that|this|those|these|them)\b", re.I)
 
 
 def select_live_question(snapshot: Sequence[TranscriptionEvent]) -> tuple[str, tuple[Message, ...]]:
     audible = tuple(event for event in snapshot if event.text.strip())
     if not audible:
         raise ValueError("Waiting for recent speech.")
-    history = tuple({"role": "user", "content": event.text.strip()} for event in audible[:-1])
-    return audible[-1].text.strip(), history
+    history = tuple({"role": "user", "content": event.text} for event in audible[:-1])
+    return audible[-1].text, history
 
 
 @dataclass(frozen=True, slots=True)
@@ -51,13 +56,16 @@ class PreparedLiveAnswer:
     technical_ms: float | None
     professional_ms: float | None
     context_ms: float
+    interpretation: InterpretedQuestion | None = None
+    history_interpretation: InterpretedQuestion | None = None
+    understanding_ms: float | None = None
 
 
 class LiveAnswerSession:
     def __init__(
         self, settings: Settings, profile: InterviewProfile, runtime: TokenRuntime,
         technical: Callable[[str], AnswerRetrieval] | None, *, candidate: CandidateProfile | None = None,
-        job_description: str = "", top_k: int = DEFAULT_TOP_K,
+        job_description: str = "", top_k: int = DEFAULT_TOP_K, vocabulary: TechnicalVocabulary | None = None,
     ) -> None:
         self.settings = settings
         self.profile = profile
@@ -66,13 +74,26 @@ class LiveAnswerSession:
         self._candidate = candidate
         self._job_description = job_description
         self._top_k = top_k
+        self._vocabulary = vocabulary
 
     def prepare(self, snapshot: Sequence[TranscriptionEvent]) -> PreparedLiveAnswer:
         question, history = select_live_question(snapshot)
-        follow_up = (
-            f"{question}\n{history[-1]['content']}"
-            if history and len(tokenize(question)) <= 12 and _FOLLOW_UP.search(question) else None
-        )
+        started = perf_counter()
+        interpretation = history_interpretation = None
+        earlier = tuple(message["content"] for message in history)
+        if self._vocabulary is not None:
+            interpretation = self._vocabulary.interpret(question, earlier)
+            question = interpretation.interpreted
+        follow_up = None
+        if earlier and is_follow_up(question):
+            context_turn = earlier[-1]
+            if self._vocabulary is not None:
+                history_interpretation = self._vocabulary.interpret(context_turn, earlier[:-1])
+                context_turn = history_interpretation.interpreted
+                if context_turn != history_interpretation.original:
+                    history = (*history[:-1], history[-1] | {"technical_interpretation": context_turn})
+            follow_up = f"{question}\n{context_turn}"
+        understanding_ms = (perf_counter() - started) * 1000 if interpretation is not None else None
         technical_ms = professional_ms = None
         if self._technical is None:
             retrieval = AnswerRetrieval("disabled")
@@ -96,7 +117,10 @@ class LiveAnswerSession:
             reserve=self.settings.max_tokens, no_rag=self._technical is None, history=history,
             professional_records=professional_records,
         )
-        return PreparedLiveAnswer(question, retrieval, prompt, technical_ms, professional_ms, (perf_counter() - started) * 1000)
+        return PreparedLiveAnswer(
+            question, retrieval, prompt, technical_ms, professional_ms, (perf_counter() - started) * 1000,
+            interpretation, history_interpretation, understanding_ms,
+        )
 
     def _retrieve(self, question: str, follow_up: str | None) -> AnswerRetrieval:
         assert self._technical is not None
@@ -123,11 +147,13 @@ class LiveAnswerSession:
 def open_live_answer_session(
     root: Path, settings: Settings, *, profile: str, strategy: str | None, top_k: int, no_rag: bool,
     candidate_path: Path | None, job_path: Path | None,
+    vocabulary_dir: Path = DEFAULT_VOCABULARY, normalize: bool = True,
 ) -> Iterator[LiveAnswerSession]:
     profiles = load_profiles(root)
     if profile not in profiles:
         raise ValueError(f"Unknown interview profile {profile!r}")
     selected_profile = profiles[profile]
+    vocabulary = TechnicalVocabulary.load(vocabulary_dir, selected_profile) if normalize else None
     candidate, job_description = load_professional_inputs(settings, candidate_path, job_path)
 
     with ExitStack() as stack:
@@ -154,12 +180,18 @@ def open_live_answer_session(
             settings, window_cap=None, estimate_bytes_per_token=DEFAULT_ESTIMATE_BYTES_PER_TOKEN,
         ))
         yield LiveAnswerSession(replace(settings, model=runtime.model_id), selected_profile, runtime, technical,
-                                candidate=candidate, job_description=job_description, top_k=top_k)
+                                candidate=candidate, job_description=job_description, top_k=top_k, vocabulary=vocabulary)
 
 
 async def stream_live_answer(
     prepared: PreparedLiveAnswer, client: LLMClient, triggered_at: float, report: Callable[[str], None],
 ) -> AsyncGenerator[str, None]:
+    if prepared.interpretation is not None:
+        for line in interpretation_lines(prepared.interpretation):
+            report(line)
+    if prepared.history_interpretation is not None:
+        for line in interpretation_lines(prepared.history_interpretation, label="previous turn for retrieval"):
+            report(line)
     if prepared.retrieval.fallback_reason:
         reason = _display(" ".join(prepared.retrieval.fallback_reason.split()))
         report(f"[live] Technical retrieval ({prepared.retrieval.strategy}): {reason}")
@@ -201,6 +233,7 @@ async def stream_live_answer(
         f"  chunks retrieved={len(prepared.retrieval.hits)}  chunks used={len(entries)}"
         f"  professional records retrieved={professional.retrieved if professional else 0}"
         f"  professional records used={professional.used if professional else 0}"
+        + (f"  question understanding={_duration(prepared.understanding_ms)}" if prepared.understanding_ms is not None else "")
     )
 
 

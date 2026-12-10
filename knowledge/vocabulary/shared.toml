@@ -1,0 +1,47 @@
+# Vocabulary reusable across all profiles.
+
+[[terms]]
+canonical = "Git rebase"
+contextual = false
+canonical_case = false
+aliases = ["git re base"]
+errors = ["git re bass", "get rebase", "get re base", "get rebates"]
+cues = ["Git", "commit", "commits", "feature branch", "merge", "commit history", "pull request", "conflict"]
+blockers = ["discount", "refund", "tax rebate", "get rebates on", "bass guitar"]
+
+[[terms]]
+canonical = "CI/CD"
+aliases = ["continuous integration and continuous delivery"]
+errors = ["c i c d", "see eye see dee", "c i cd", "ci cd"]
+cues = ["pipeline", "deployment", "release", "build", "canary", "artifact", "automated tests"]
+
+[[terms]]
+canonical = "WebSocket"
+contextual = false
+aliases = ["web socket"]
+errors = ["web sock it"]
+cues = ["connection", "reconnect", "HTTP", "streaming", "socket", "server"]
+
+[[terms]]
+canonical = "REST"
+cues = ["HTTP", "API", "endpoint", "resource", "GET", "POST"]
+blockers = ["get some rest", "need to rest", "rest of", "take a rest", "rest break"]
+
+[[terms]]
+canonical = "PostgreSQL"
+contextual = false
+aliases = ["post g r e s q l", "postgres q l", "postgresql"]
+errors = ["post grass", "post sequel"]
+cues = ["database", "transaction", "SQL", "indexes", "query plan"]
+
+[[terms]]
+canonical = "OAuth"
+contextual = false
+aliases = ["o auth"]
+errors = ["oh auth"]
+cues = ["token", "authorization", "authentication", "PKCE", "access token"]
+
+[[terms]]
+canonical = "SOLID"
+cues = ["dependency inversion", "interface segregation", "Liskov", "software design", "single responsibility"]
+blockers = ["solid state", "solid object", "solid color", "solid food", "solid proof", "solid reason"]

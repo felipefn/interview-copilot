@@ -266,7 +266,70 @@ ou liberado seus recursos após o cancelamento.
 
 `[timing]` mostra separadamente retrieval técnico e profissional, construção
 do contexto, primeiro conteúdo visível, geração total e ponta a ponta desde
-Enter. O registro inclui o número de chunks recuperados e utilizados.
+o acionamento. O registro inclui o número de chunks recuperados e utilizados.
+
+### Detectar perguntas em uma simulação
+
+```bash
+uv run interview-copilot live --profile mobile --language en-US --auto-question --question-silence-ms 850
+uv run interview-copilot live --profile mobile --no-auto-question
+```
+
+O modo manual é o padrão. O detector experimental usa regras locais para
+perguntas em inglês, acompanha revisões por segmento e aguarda texto final
+antes de gerar. Sem ponto de interrogação, o detector pode confirmar um
+enunciado completo após 850 ms sem revisão de texto ou na chegada de outra
+fala independente. O intervalo usa a chegada dos eventos da transcrição
+como referência. Pausas sozinhas nunca confirmam um enunciado incompleto.
+
+O terminal registra a categoria e o motivo da detecção ou rejeição. A fala
+original continua disponível em `[final]`. A pergunta enviada ao pipeline
+pode reunir mais de um segmento, e a interpretação técnica continua sendo
+registrada separadamente quando houver correções. Se houver uma sugestão em
+andamento, a pergunta detectada mais recente fica disponível pelo Enter
+depois que a geração termina ou é cancelada com `/cancel`. Para encerrar
+a sessão, pressione Ctrl+C.
+
+Reproduza uma afirmação, uma pergunta e um follow-up em inglês no áudio do
+sistema. Para reproduzir as métricas do dataset rotulado sem captura nem
+modelo, execute:
+
+```bash
+uv run python tests/test_question_detection.py --report
+```
+
+### Interpretar termos técnicos na fala
+
+O modo `live` usa os vocabulários TOML de `knowledge/vocabulary/`. O perfil
+define os domínios permitidos. Um alias explícito pode fornecer a forma
+canônica. Para erros de transcrição ambíguos, o CLI procura uma pista técnica
+independente na fala atual ou nas duas falas anteriores, quando a pergunta
+retoma o contexto. Pistas conflitantes e alternativas igualmente sustentadas
+mantêm o original. O terminal mostra as versões original e interpretada e o
+motivo de cada sugestão aplicada ou descartada. O retrieval usa a versão
+interpretada com as correções sustentadas. O histórico mantém as falas
+originais, com uma interpretação separada quando ajuda a explicar uma
+pergunta complementar.
+
+Para ajustar o vocabulário, use `--vocabulary-dir` com os arquivos
+`mobile.toml`, `ai.toml` e `shared.toml`. Cada termo declara `canonical`,
+`aliases`, `errors`, `cues` e `blockers`. Use `aliases` para variantes
+inequívocas e `errors` para candidatos que exigem pistas. Campos opcionais
+`contextual = false` e `canonical_case = false` controlam a normalização
+do identificador canônico e a preservação da capitalização, respectivamente.
+`--no-normalization` preserva a transcrição como consulta e desativa o
+carregamento do vocabulário.
+
+```bash
+uv run interview-copilot understand "How does git re bass affect commits?" --profile mobile
+uv run interview-copilot understand "What about cube it?" --profile mobile \
+  --previous "The Flutter app uses state management."
+uv run interview-copilot live --profile ai --no-normalization
+```
+
+`understand` funciona localmente, sem iniciar a captura ou o LM Studio, e
+mostra o tempo da interpretação. As substituições usam variantes cadastradas
+e pistas textuais, portanto grafias imprevistas podem passar sem correção.
 
 ## Preparar a base de conhecimento local
 

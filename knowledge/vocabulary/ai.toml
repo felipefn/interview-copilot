@@ -1,0 +1,68 @@
+# Terms from the AI knowledge base, plus commonly misheard fine-tuning terminology.
+
+[[terms]]
+canonical = "RAG"
+aliases = ["retrieval augmented generation"]
+errors = ["r a g", "ragged generation"]
+cues = ["retrieval", "retriever", "embeddings", "vector search", "chunking", "corpus", "LLM", "grounding"]
+blockers = ["wipe", "cloth", "oil rag", "rag doll", "cleaning rag"]
+
+[[terms]]
+canonical = "LoRA"
+aliases = ["low rank adaptation"]
+errors = ["laura", "low rah", "lo ra", "l o r a"]
+cues = ["fine tuning", "finetuning", "adapter rank", "adapters", "trainable parameters", "model weights"]
+blockers = ["Laura said", "Laura asked", "colleague Laura", "LoRaWAN", "radio", "gateway", "radio modulation", "telemetry network"]
+
+[[terms]]
+canonical = "embeddings"
+contextual = false
+canonical_case = false
+errors = ["im beddings", "embed dings", "in beddings", "embed rings"]
+cues = ["vector", "vectors", "similarity", "semantic search", "cosine", "retrieval", "RAG"]
+blockers = ["mattress", "bed linen", "duvet", "sheets"]
+
+[[terms]]
+canonical = "MCP"
+aliases = ["model context protocol"]
+errors = ["m c p", "em see pee", "m c pee"]
+cues = ["tool calling", "tool server", "LLM", "agent", "tools", "prompts", "capability negotiation"]
+blockers = ["certification", "certified professional", "metacarpophalangeal", "joint"]
+
+[[terms]]
+canonical = "asyncio"
+contextual = false
+errors = ["async i o", "async io", "a sync io"]
+cues = ["Python", "coroutine", "TaskGroup", "event loop", "cancellation"]
+
+[[terms]]
+canonical = "TaskGroup"
+contextual = false
+errors = ["task group"]
+cues = ["asyncio", "Python", "coroutines", "structured concurrency", "CancelledError"]
+
+[[terms]]
+canonical = "BM25"
+contextual = false
+aliases = ["b m 25", "b m twenty five", "bm twenty five"]
+errors = ["beam 25", "beam twenty five"]
+cues = ["ranking", "retrieval", "lexical", "term frequency", "RRF"]
+
+[[terms]]
+canonical = "RRF"
+aliases = ["reciprocal rank fusion"]
+errors = ["r r f", "are are eff"]
+cues = ["BM25", "retrieval", "rank fusion", "dense retrieval", "hybrid search"]
+
+[[terms]]
+canonical = "KV cache"
+contextual = false
+aliases = ["key value cache", "k v cache"]
+errors = ["k v cash"]
+cues = ["decoder", "decoding", "LLM", "attention", "prefill", "tokens"]
+
+[[terms]]
+canonical = "NumPy"
+contextual = false
+errors = ["num pie", "numb pie"]
+cues = ["Python", "array", "arrays", "ndarray", "vector", "cosine"]

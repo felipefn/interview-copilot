@@ -89,6 +89,10 @@ def main() -> None:
         from .rag.cli import run_rag
 
         raise SystemExit(run_rag(sys.argv[2:]))
+    if sys.argv[1:2] == ["understand"]:
+        from .question_understanding import run_understand
+
+        raise SystemExit(run_understand(sys.argv[2:]))
     if sys.argv[1:2] == ["transcribe-system"]:
         from .transcription.cli import run_transcription
 
