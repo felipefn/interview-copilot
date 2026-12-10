@@ -57,8 +57,10 @@ blockers = ["heart flutter", "flutter in my chest", "wings", "butterfly"]
 
 [[terms]]
 canonical = "Dart"
+errors = ["dark"]
+contextual = true
 cues = ["Flutter", "Isolate.run", "widget", "Future", "StreamSubscription"]
-blockers = ["dart board", "dart at", "throw a dart", "dart across"]
+blockers = ["dart board", "dart at", "throw a dart", "dart across", "dark mode", "dark theme", "dark color"]
 
 [[terms]]
 canonical = "WorkManager"

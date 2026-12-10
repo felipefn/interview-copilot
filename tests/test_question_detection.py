@@ -236,7 +236,7 @@ class SessionTerminal:
 
 
 class AutomaticQuestionLiveTests(unittest.IsolatedAsyncioTestCase):
-    async def test_detects_busy_question_without_concurrency_and_honors_cancel_enter(self):
+    async def test_detects_busy_question_without_concurrency_and_advances_after_cancel(self):
         source, terminal = ScriptedSource(), SessionTerminal()
         requests = asyncio.Queue()
         stopped = asyncio.Event()
@@ -274,8 +274,6 @@ class AutomaticQuestionLiveTests(unittest.IsolatedAsyncioTestCase):
 
             os.write(writer, b"/cancel\n")
             await stopped.wait()
-            self.assertTrue(requests.empty())
-            os.write(writer, b"\n")
             second = await requests.get()
             self.assertEqual([event.segment_id for event in second], ["1", "2"])
             await terminal.find("Second answer.")

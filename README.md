@@ -286,9 +286,20 @@ O terminal registra a categoria e o motivo da detecção ou rejeição. A fala
 original continua disponível em `[final]`. A pergunta enviada ao pipeline
 pode reunir mais de um segmento, e a interpretação técnica continua sendo
 registrada separadamente quando houver correções. Se houver uma sugestão em
-andamento, a pergunta detectada mais recente fica disponível pelo Enter
-depois que a geração termina ou é cancelada com `/cancel`. Para encerrar
+andamento, a pergunta detectada mais recente fica pendente e inicia uma
+nova geração assim que a atual termina ou é cancelada com `/cancel`.
+O terminal informa se outra pergunta substitui a pendente. Para encerrar
 a sessão, pressione Ctrl+C.
+
+O modo live usa **Natural** como estilo padrão. Selecione **Talking Points**
+para praticar com três a cinco pontos ou **Detailed** para estudar a resposta.
+A seleção de evidências é feita antes de preencher o prompt e pode escolher
+zero fontes. Perguntas compostas podem consultar as partes da pergunta
+separadamente. [Avaliação comparativa](evaluation/adaptive/README.md)
+
+```bash
+uv run interview-copilot live --profile mobile --answer-style talking-points
+```
 
 Reproduza uma afirmação, uma pergunta e um follow-up em inglês no áudio do
 sistema. Para reproduzir as métricas do dataset rotulado sem captura nem

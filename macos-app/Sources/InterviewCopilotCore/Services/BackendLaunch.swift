@@ -45,7 +45,8 @@ struct BackendLaunch {
         }
 
         arguments += ["live", "--json", "--profile", configuration.profile.rawValue, "--language", "en-US",
-                      "--swift-binary", swiftCapture.path, configuration.autoQuestion ? "--auto-question" : "--no-auto-question"]
+                      "--swift-binary", swiftCapture.path, configuration.autoQuestion ? "--auto-question" : "--no-auto-question",
+                      "--answer-style", configuration.answerStyle.rawValue]
         if !configuration.rag { arguments.append("--no-rag") }
         if let candidate = configuration.candidate {
             arguments += ["--candidate", candidate.path]

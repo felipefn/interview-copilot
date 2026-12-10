@@ -23,6 +23,7 @@ from contextlib import (
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
+from .adaptive_question import AnswerStyle
 
 from .config import Settings
 from .conversation import ConversationContextManager
@@ -52,7 +53,9 @@ from .live_protocol import (
 from .live_terminal import LiveTerminal, TerminalSessionOutput
 from .llm.client import LLMClient, LLMError
 from .llm.streaming import StreamMetrics
-from .question_detection import DEFAULT_QUESTION_SILENCE_MS, DetectedQuestion, QuestionDecision, QuestionDetector
+from .question_detection import (
+    DEFAULT_QUESTION_SILENCE_MS, DetectedQuestion, QuestionDecision, QuestionDetector, contextual_manual_question,
+)
 from .transcription.source import SwiftTranscriptionSource, TranscriptionError, TranscriptionEvent, TranscriptionSource
 
 type TranscriptStream = Callable[[str, StreamMetrics], AsyncGenerator[str, None]]
@@ -89,13 +92,14 @@ class GenerationTrigger:
         stream: TranscriptStream | None,
         terminal: LiveTerminal,
         *, snapshot_stream: SnapshotStream | None = None, pipeline_stream: PipelineStream | None = None,
-        output: SessionOutput | None = None,
+        output: SessionOutput | None = None, on_idle: Callable[[], None] | None = None,
     ) -> None:
         self._context = context
         self._stream = stream
         self._snapshot_stream = snapshot_stream
         self._pipeline_stream = pipeline_stream
         self._output = output if output is not None else TerminalSessionOutput(terminal)
+        self._on_idle = on_idle
         self._task: asyncio.Task[None] | None = None
         self._generation: Generation | None = None
         self._next_generation = 1
@@ -125,6 +129,8 @@ class GenerationTrigger:
         self._next_generation += 1
         self._generation = generation
         self._task = asyncio.create_task(self._generate(snapshot, metrics, generation))
+        if self._on_idle is not None:
+            self._task.add_done_callback(lambda _: self._on_idle())
         self._emit(generation, AnswerStarted(origin, segment_ids or (generation.segment_id,)), with_segment=True)
         return True
 
@@ -228,7 +234,7 @@ async def run_live_session(
     pending_input = b""
     input_error: OSError | None = None
     silence_timer: asyncio.TimerHandle | None = None
-    waiting_question: tuple[DetectedQuestion, float] | None = None
+    waiting_question: DetectedQuestion | None = None
     exit_code = 0
 
     def cancel_timer() -> None:
@@ -250,6 +256,14 @@ async def run_live_session(
         if capturing:
             source.request_stop()
 
+    def submit_waiting_question() -> None:
+        nonlocal waiting_question
+        if stop_reason is not None or trigger is None or trigger.active or waiting_question is None:
+            return
+        question, waiting_question = waiting_question, None
+        trigger.request(question.snapshot(context.snapshot()), origin="automatic",
+                        segment_ids=tuple(event.segment_id for event in question.segments))
+
     def handle_decision(decision: QuestionDecision) -> None:
         nonlocal waiting_question
         assert trigger is not None
@@ -259,15 +273,13 @@ async def run_live_session(
             return
         segment_ids = tuple(event.segment_id for event in question.segments)
         deferred = trigger.active
+        replaced = tuple(event.segment_id for event in waiting_question.segments) if waiting_question else ()
+        waiting_question = question
         output.emit(
-            QuestionDetected(question.original, question.kind, decision.reason, segment_ids, deferred),
+            QuestionDetected(question.original, question.kind, decision.reason, segment_ids, deferred, replaced),
             segment_id=segment_ids[0],
         )
-        if deferred:
-            waiting_question = (question, loop.time())
-        else:
-            waiting_question = None
-            trigger.request(question.snapshot(context.snapshot()), origin="automatic", segment_ids=segment_ids)
+        submit_waiting_question()
 
     def on_silence() -> None:
         assert detector is not None
@@ -287,21 +299,19 @@ async def run_live_session(
     def request_manually(request_id: str | None = None) -> None:
         nonlocal waiting_question
         assert trigger is not None
-        if detector is None:
-            trigger.request(request_id=request_id)
-            return
         snapshot = context.snapshot()
-        question = detector.pending_question(loop.time())
+        question = detector.pending_question(loop.time()) if detector is not None else None
         if (
-            waiting_question is not None and loop.time() - waiting_question[1] <= context.WINDOW_SECONDS
-            and (question is None or question.segments[0].timestamp_ms < waiting_question[0].segments[0].timestamp_ms)
+            waiting_question is not None
+            and (question is None or question.segments[0].timestamp_ms < waiting_question.segments[0].timestamp_ms)
         ):
-            question = waiting_question[0]
+            question = waiting_question
+        question = question or contextual_manual_question(snapshot)
         segment_ids = ()
         if question is not None:
             snapshot = question.snapshot(snapshot)
             segment_ids = tuple(event.segment_id for event in question.segments)
-        if trigger.request(snapshot, request_id=request_id, segment_ids=segment_ids):
+        if trigger.request(snapshot, request_id=request_id, segment_ids=segment_ids) and detector is not None:
             detector.mark_submitted(snapshot)
             waiting_question = None
             schedule_silence()
@@ -380,6 +390,7 @@ async def run_live_session(
                     trigger = GenerationTrigger(
                         context, stream, terminal, snapshot_stream=snapshot_stream, output=output,
                         pipeline_stream=pipeline.stream if pipeline is not None else None,
+                        on_idle=submit_waiting_question if detector is not None else None,
                     )
                     resources.push_async_callback(trigger.close)
                     if pipeline is not None or protocol is not None:
@@ -467,7 +478,10 @@ def run_live(args: list[str]) -> int:
                         help="override the retrieval strategy for the selected profile")
     parser.add_argument("--candidate", type=Path, help="local TOML file of confirmed professional records")
     parser.add_argument("--job-description", type=Path, help="local file used to prioritize professional records")
-    parser.add_argument("--top-k", type=int, default=DEFAULT_TOP_K, help=f"maximum retrieved chunks (default: {DEFAULT_TOP_K})")
+    parser.add_argument("--top-k", type=int, default=DEFAULT_TOP_K,
+                        help=f"maximum evidence chunks and retrieval candidates per query (default: {DEFAULT_TOP_K})")
+    parser.add_argument("--answer-style", type=AnswerStyle, choices=list(AnswerStyle), default=AnswerStyle.NATURAL,
+                        help="style for live suggestions (default: natural)")
     parser.add_argument("--no-rag", action="store_true", help="skip technical retrieval while keeping the profile")
     parser.add_argument("--vocabulary-dir", type=Path, default=DEFAULT_VOCABULARY,
                         help="directory with the mobile, ai and shared vocabulary files")
@@ -496,14 +510,14 @@ def run_live(args: list[str]) -> int:
                     Path("knowledge"), Settings.from_env(), profile=options.profile, strategy=options.strategy,
                     top_k=options.top_k, no_rag=options.no_rag, candidate_path=options.candidate, job_path=options.job_description,
                     vocabulary_dir=options.vocabulary_dir, normalize=not options.no_normalization,
+                    style=options.answer_style,
                 )))
                 client = LLMClient(state.settings)
 
                 async def stream(snapshot: Snapshot, request: StreamMetrics, emit: Callable[[Payload], None]):
                     prepared = await _run_in_worker(pool, lambda: state.prepare(snapshot))
-                    interpretation = prepared.interpretation
-                    if interpretation is not None and interpretation.original != interpretation.interpreted:
-                        emit(QuestionNormalized(interpretation.interpreted))
+                    if prepared.question != snapshot[-1].text:
+                        emit(QuestionNormalized(prepared.question))
                     technical = prepared.prompt.technical
                     professional = prepared.prompt.professional
                     used = {entry.chunk.id for entry in technical.entries} if technical else set()
@@ -526,7 +540,7 @@ def run_live(args: list[str]) -> int:
                     def timing(values: LiveAnswerTiming) -> None:
                         emit(AnswerMetrics(
                             prepared.technical_ms, prepared.professional_ms, prepared.context_ms, values.first_visible_ms,
-                            values.generation_ms, values.end_to_end_ms, prepared.understanding_ms,
+                            values.generation_ms, values.end_to_end_ms, prepared.understanding_ms, values.cited_source_ids,
                         ))
 
                     async with aclosing(stream_live_answer(

@@ -37,11 +37,24 @@ _CONTINUATION = re.compile(
 )
 _WORD = re.compile(r"[\w]+(?:['’][\w]+)*")
 _LEAD_IN = re.compile(r"^(?:(?:so|okay|ok|well|now|um|uh)[,\s]+)+", re.I)
+_ENUMERATION = re.compile(
+    r"^(?:(?:question|number)\s+)?(?:one|two|three|four|five|first|second|third|fourth|fifth|\d+)"
+    r"(?:\s+question)?(?:[\s]*[,.):–-]\s*|\s+)|^next question(?:\s*[,.:–-]\s*|\s+)", re.I,
+)
+_RESUME_PREFACE = re.compile(
+    r"^(?:i (?:saw|read|noticed)\b.{0,100}\b(?:r[eé]sum[eé]|cv)\b|"
+    r"(?:on|in) your (?:r[eé]sum[eé]|cv)\b|your (?:r[eé]sum[eé]|cv)\b|"
+    r"you (?:mentioned|said)\b)", re.I,
+)
+_RHETORICAL = re.compile(
+    r"^(?:does that make sense|you know what i mean|who (?:cares|would have thought)|am i right)[?.!\s]*$", re.I,
+)
+_ADDITIONAL_INTENT = re.compile(r"^(?:and\s+)?(?:how |what challenges\b|what difficulties\b|why )", re.I)
 _WH_CONTRACTION = re.compile(r"^((?:(?:and|but)\s+)?(?:what|who|where|when|why|how))['’](s|re|d|ll)\b", re.I)
 _CONTRACTED_AUXILIARIES = {"s": "is", "re": "are", "d": "would", "ll": "will"}
 _DANGLING = set(
     "a an the to of in on at for from by with without into about between through as "
-    "and or but because if when where while than that whether my our your their its "
+    "and or but because if when where while than whether my our your their its "
     "is are was were be been being "
     "do does did have has had can could will would should might must use using "
     "explain describe design implement handle choose prefer compare versus vs".split()
@@ -59,7 +72,7 @@ _MISSING_PREDICATE = re.compile(
     r"(?:do|does|did|can|could|will|would|should|may|might|must)\s+"
     r"(?:i|you|we|they|he|she|it|this|that)(?:\s+please)?\W*$", re.I,
 )
-_UNFINISHED_REQUEST = re.compile(r"\babout a (?:time|situation|case)\W*$", re.I)
+_UNFINISHED_REQUEST = re.compile(r"\b(?:about a (?:time|situation|case)|(?:assuming|given|sure|so) that)\W*$", re.I)
 
 
 class QuestionState(Enum):
@@ -95,8 +108,28 @@ class QuestionDecision:
     question: DetectedQuestion | None = None
 
 
-def _classify(text: str, *, has_history: bool) -> tuple[str | None, bool]:
+def strip_question_enumeration(text: str) -> str:
     phrase = _LEAD_IN.sub("", text.strip())
+    suffix = _ENUMERATION.sub("", phrase, count=1)
+    if suffix != phrase and (_DIRECT.match(suffix) or _REQUEST.match(suffix) or _FOLLOW_UP.match(suffix)):
+        return suffix
+    return text
+
+
+def _classify(text: str, *, has_history: bool) -> tuple[str | None, bool]:
+    phrase = _LEAD_IN.sub("", strip_question_enumeration(text).strip())
+    if _RHETORICAL.fullmatch(phrase):
+        return None, False
+    if _RESUME_PREFACE.match(phrase):
+        # A résumé lead-in qualifies a later question. It is not a request by itself.
+        completion = False
+        for clause in re.split(
+            r"(?<=[.!?])\s+|,\s+(?=(?:(?:can|could|would) you|explain|tell me)\b)", phrase, flags=re.I,
+        )[1:]:
+            kind, complete = _classify(clause, has_history=has_history)
+            if kind is not None:
+                completion = complete
+        return "résumé question", completion
     phrase = _WH_CONTRACTION.sub(lambda match: f"{match[1]} {_CONTRACTED_AUXILIARIES[match[2].lower()]}", phrase)
     if has_history and _BARE.fullmatch(phrase):
         return "follow-up", True
@@ -134,6 +167,17 @@ def _classify(text: str, *, has_history: bool) -> tuple[str | None, bool]:
     if len(words) == 3 and words[0] in {"how", "why", "where", "when"} and words[1] in {"to", "do", "does", "did"}:
         return kind, False
     return kind, True
+
+
+def contextual_manual_question(recent: tuple[TranscriptionEvent, ...]) -> DetectedQuestion | None:
+    if len(recent) < 2:
+        return None
+    before, last = recent[-2:]
+    if not _RESUME_PREFACE.match(before.text.strip()) or _classify(before.text, has_history=True)[1]:
+        return None
+    if _classify(last.text, has_history=True)[1]:
+        return DetectedQuestion((before, last), "résumé question")
+    return None
 
 
 class QuestionDetector:
@@ -175,13 +219,21 @@ class QuestionDetector:
             if not event.text.strip():
                 return tuple(decisions)
             kind, _ = _classify(event.text, has_history=self._has_history)
+            contextual = bool(self._segments and _RESUME_PREFACE.match(next(iter(self._segments.values())).text.strip()))
+            continues_context = contextual and (
+                self.state is QuestionState.COLLECTING or _ADDITIONAL_INTENT.match(event.text.strip()) is not None
+            )
+            unfinished_list = (
+                self.state is QuestionState.COLLECTING
+                and re.search(r"\b(?:and|or|including)\W*$", self._pending_text(), flags=re.I) is not None
+            )
             continues_request = (
                 kind == "explanation request"
                 and _MISSING_PREDICATE.fullmatch(_LEAD_IN.sub("", self._pending_text().strip()))
                 and _REQUEST.match(event.text.strip()) is not None
             )
-            if self._segments and (
-                (kind is not None and not continues_request)
+            if self._segments and (not continues_context or len(self._segments) >= _MAX_SEGMENTS) and (
+                (kind is not None and not (continues_request or unfinished_list))
                 or len(self._segments) >= _MAX_SEGMENTS
                 or (
                     self.state in {QuestionState.WAITING_FOR_SILENCE, QuestionState.WAITING_FOR_FINAL}
@@ -220,7 +272,7 @@ class QuestionDetector:
             return (*decisions, QuestionDecision("revision removed the question opening"))
         self.state = QuestionState.WAITING_FOR_SILENCE if complete else QuestionState.COLLECTING
         last = next(reversed(self._segments.values()))
-        if complete and last.text.strip().endswith("?") and self._all_final():
+        if complete and last.text.strip().endswith("?") and self._all_final() and kind != "résumé question":
             return (*decisions, self._detect(kind, "complete wording and final question mark"))
         if text_changed or self.deadline is None:
             self.deadline = self._updated_at + self.silence
@@ -262,8 +314,9 @@ class QuestionDetector:
 
     def _pending_text(self) -> str:
         parts = [event.text.rstrip() for event in self._segments.values()]
+        separator = ". " if parts and _RESUME_PREFACE.match(parts[0].strip()) else " "
         parts[:-1] = [part.rstrip(".?!") for part in parts[:-1]]
-        return " ".join(parts)
+        return separator.join(parts)
 
     def _continuation_expired(self, now: float) -> bool:
         return now - self._updated_at > max(4.0, self.silence * 3)

@@ -17,6 +17,9 @@ struct SidebarView: View {
                         Picker("Model", selection: $model.configuration.model) {
                             ForEach(SessionConfiguration.Model.allCases) { Text($0.title).tag($0) }
                         }
+                        Picker("Answer style", selection: $model.configuration.answerStyle) {
+                            ForEach(SessionConfiguration.AnswerStyle.allCases) { Text($0.title).tag($0) }
+                        }
                         Toggle("Detect questions automatically", isOn: $model.configuration.autoQuestion)
                         Toggle("Use knowledge base (RAG)", isOn: $model.configuration.rag)
                         Toggle("Demo backend", isOn: $model.configuration.demo)

@@ -26,12 +26,25 @@ public struct SessionConfiguration: Sendable {
         public var title: String { self == .native ? "LM Studio native" : "OpenAI-compatible" }
     }
 
+    public enum AnswerStyle: String, CaseIterable, Identifiable, Sendable {
+        case natural, talkingPoints = "talking-points", detailed
+        public var id: String { rawValue }
+        public var title: String {
+            switch self {
+            case .natural: "Natural"
+            case .talkingPoints: "Talking Points"
+            case .detailed: "Detailed"
+            }
+        }
+    }
+
     public var profile: Profile = .mobile
     public var model: Model = .qwen9B
     public var api: API = .native
     public var endpoint = "http://127.0.0.1:1234/v1"
     public var autoQuestion = false
     public var rag = true
+    public var answerStyle: AnswerStyle = .natural
     public var demo = false
     public var project: URL?
     public var launcher: URL?

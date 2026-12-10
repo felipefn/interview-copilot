@@ -224,6 +224,7 @@ def pack_answer_prompt(
     professional_records: Sequence[ProfessionalRecord] | None = None,
     professional_budget: int = DEFAULT_PROFESSIONAL_BUDGET,
     estimate_bytes_per_token: float = DEFAULT_ESTIMATE_BYTES_PER_TOKEN,
+    live_instructions: str | None = None,
 ) -> PreparedAnswerPrompt:
     def pack(active: TokenRuntime) -> PreparedAnswerPrompt:
         recent = history
@@ -232,6 +233,7 @@ def pack_answer_prompt(
         while recent:
             messages = format_answer_messages(
                 question, profile, empty_technical, history=recent, professional_block=empty_professional,
+                live_instructions=live_instructions,
             )
             if active.counter.count_messages(messages) + reserve <= active.context_window:
                 break
@@ -241,10 +243,12 @@ def pack_answer_prompt(
             private_context = _pack_professional(
                 professional_records, question, profile, active, budget=professional_budget,
                 reserve=reserve, no_rag=no_rag, history=recent,
+                live_instructions=live_instructions,
             )
         messages, context, prompt_tokens = prepare_answer_prompt(
             question, profile, retrieval, active, budget=budget, reserve=reserve, no_rag=no_rag, history=recent,
             professional_block=private_context.block if private_context is not None else None,
+            live_instructions=live_instructions,
         )
         return PreparedAnswerPrompt(messages, context, private_context, prompt_tokens, active)
 
@@ -258,13 +262,15 @@ def pack_answer_prompt(
 def prepare_answer_prompt(
     question: str, profile: InterviewProfile, retrieval: AnswerRetrieval, runtime: TokenRuntime, *,
     budget: int, reserve: int, no_rag: bool, history: Sequence[Message] = (), professional_block: str | None = None,
+    live_instructions: str | None = None,
 ) -> tuple[tuple[Message, Message], EvidenceContext | None, int]:
     if reserve < 1:
         raise ValueError("output token reservation must be positive")
     limit = runtime.context_window - reserve
 
     def format_messages(block: str | None) -> tuple[Message, Message]:
-        return format_answer_messages(question, profile, block, history=history, professional_block=professional_block)
+        return format_answer_messages(question, profile, block, history=history, professional_block=professional_block,
+                                      live_instructions=live_instructions)
 
     if no_rag:
         messages = format_messages(None)
@@ -283,10 +289,12 @@ def prepare_answer_prompt(
 def _pack_professional(
     records: Sequence[ProfessionalRecord], question: str, profile: InterviewProfile, runtime: TokenRuntime, *,
     budget: int, reserve: int, no_rag: bool, history: Sequence[Message] = (),
+    live_instructions: str | None = None,
 ) -> ProfessionalContext:
     def fits_prompt(block: str) -> bool:
         messages = format_answer_messages(
             question, profile, None if no_rag else "", history=history, professional_block=block,
+            live_instructions=live_instructions,
         )
         return runtime.counter.count_messages(messages) + reserve <= runtime.context_window
 

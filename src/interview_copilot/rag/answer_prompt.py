@@ -21,8 +21,8 @@ briefly acknowledge the gap when it matters and distinguish general guidance
 from what the excerpts establish. Do not invent APIs, libraries, reference
 links, or candidate experiences. Use only confirmed candidate facts.
 
-The only exception to spoken-only output is the citation metadata. Write the
-spoken answer first, without inline citations. Then append exactly one
+The only exception to {answer_format} is the citation metadata. Write the
+{answer_type} first, without inline citations. Then append exactly one
 metadata line in the form <citations>E1,E2</citations>, using only the supplied
 evidence IDs that directly support claims you actually made. If none apply, use
 <citations></citations>. This metadata line is separate from the spoken answer.
@@ -58,13 +58,14 @@ def build_answer_messages(
 
 def format_answer_messages(
     question: str, profile: InterviewProfile, evidence_block: str | None, *, history: Sequence[Message] = (),
-    professional_block: str | None = None,
+    professional_block: str | None = None, live_instructions: str | None = None,
 ) -> tuple[Message, Message]:
+    base = SYSTEM_PROMPT + "\n" if live_instructions is None else ""
     system = (
-        f"{SYSTEM_PROMPT}\nInterview profile: {profile.name}\n"
+        f"{base}Interview profile: {profile.name}\n"
         f"Technical specialties: {', '.join(profile.specialties)}\n"
         f"Use professional English at CEFR level {profile.english_level}.\n"
-        f"{profile.generation_instructions}\n"
+        f"{profile.generation_instructions if live_instructions is None else 'Use the profile to choose relevant terminology and examples.'}\n"
         "Answer the question provided as a JSON string inside <interview_question>.\n"
     )
     user = f"<interview_question>\n{quote_data(question)}\n</interview_question>"
@@ -74,16 +75,23 @@ def format_answer_messages(
         user = f"<conversation_history>\n{quote_data(list(history))}\n</conversation_history>\n\n{user}"
     if evidence_block is not None:
         if evidence_block:
-            system += _EVIDENCE_RULES
-            user += f"\n\n{evidence_block}"
-        else:
-            system += _NO_EVIDENCE_RULES if professional_block is None else (
-                "\nNo technical excerpts are available. Address gaps with general guidance and avoid invented details.\n"
+            system += _EVIDENCE_RULES.format(
+                answer_format="spoken-only output" if live_instructions is None else "the requested answer format",
+                answer_type="spoken answer" if live_instructions is None else "answer",
             )
-    if professional_block is not None:
+            user += f"\n\n{evidence_block}"
+        elif live_instructions is not None:
+            system += "\nNo evidence excerpts are available. Answer directly where reliable general knowledge is sufficient.\n"
+        elif professional_block is None:
+            system += _NO_EVIDENCE_RULES
+        else:
+            system += "\nNo technical excerpts are available. Address gaps with general guidance and avoid invented details.\n"
+    if professional_block is not None or live_instructions is not None:
         system += _PROFESSIONAL_RULES
         if professional_block:
             user += f"\n\n{professional_block}"
+    if live_instructions is not None:
+        system += "\n" + live_instructions
     return {"role": "system", "content": system}, {"role": "user", "content": user}
 
 

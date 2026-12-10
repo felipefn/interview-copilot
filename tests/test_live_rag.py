@@ -230,13 +230,14 @@ class LiveRAGPreparationTests(unittest.TestCase):
         self.assertLessEqual(prepared.prompt.professional.tokens, 600)
 
     def test_retrieval_fallback_still_prepares_a_budgeted_answer(self):
-        result = AnswerRetrieval("bm25", (technical_hit("fallback", "Design a replayable outbox."),), "provider offline")
+        hit = technical_hit("offline-sync", "Offline sync can use a replayable outbox.")
+        result = AnswerRetrieval("bm25", (hit,), "provider offline")
         session = LiveAnswerSession(self.settings, self.profiles["hybrid"], self.runtime, lambda _: result)
         prepared = session.prepare((TranscriptionEvent("final", "1", "Design offline sync.", 200),))
         self.assertEqual(prepared.retrieval.strategy, "bm25")
         self.assertEqual(prepared.retrieval.fallback_reason, "provider offline")
         self.assertEqual(prepared.prompt.technical.budget, 1500)
-        self.assertIn("Design a replayable outbox.", prepared.prompt.messages[1]["content"])
+        self.assertIn("Offline sync can use a replayable outbox.", prepared.prompt.messages[1]["content"])
 
     def test_failed_retrieval_can_still_generate_a_conceptual_answer(self):
         def technical(query):
@@ -283,7 +284,7 @@ class LiveRAGStreamingTests(unittest.IsolatedAsyncioTestCase):
         settings = Settings("http://127.0.0.1:1234/v1", "test-model", "token", 0.4, 384, 5, 120, 0, False)
         profile = load_profiles(ROOT / "knowledge")["mobile"]
         runtime = TokenRuntime(EstimatedTokenCounter(), 8192, "test-model")
-        hit = technical_hit("outbox", "Persist work through a process restart.")
+        hit = technical_hit("flutter-offline-outbox", "Persist Flutter offline work through a process restart.")
         candidate = load_candidate(ROOT / "professional/examples/candidate-fictional.toml")
         session = LiveAnswerSession(
             settings, profile, runtime, lambda _: AnswerRetrieval("bm25", (hit,)), candidate=candidate,
@@ -301,9 +302,13 @@ class LiveRAGStreamingTests(unittest.IsolatedAsyncioTestCase):
         client = Mock()
         client.astream_messages.side_effect = chunks
         lines = []
+        timings = []
         with patch("interview_copilot.rag.live_answer.perf_counter", side_effect=(11.02, 11.06)):
-            pieces = [piece async for piece in stream_live_answer(prepared, client, 10.95, lines.append)]
+            pieces = [piece async for piece in stream_live_answer(
+                prepared, client, 10.95, lines.append, on_timing=timings.append,
+            )]
         self.assertEqual("".join(pieces), "Persist the intent.")
+        self.assertEqual(timings[0].cited_source_ids, (hit.chunk.id,))
         self.assertTrue(any("cited by model" in line and "outbox" in line for line in lines))
         timing = next(line for line in lines if line.startswith("[timing]"))
         for field in ("technical retrieval=", "professional retrieval=", "context=", "first visible=20.0 ms",

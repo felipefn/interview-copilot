@@ -46,6 +46,10 @@ os testes com `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
   do sistema. Use **Request** ou Cmd+Enter, ou ative previamente a detecção
   automática. Cancele a resposta pelo botão de parada ao lado de **Request**.
   **Stop Practice Session** encerra o backend e a captura.
+- Selecione **Natural**, **Talking Points** ou **Detailed** antes de iniciar.
+  Com detecção automática, a pergunta mais recente fica pendente durante
+  uma geração, com aviso quando substitui outra. Ela começa quando a
+  geração atual libera o backend.
 - Se o macOS solicitar acesso de áudio, use **System Settings → Privacy &
   Security → Screen & System Audio Recording**. Conceda acesso ao aplicativo
   ou ao processo que o macOS indicar e reinicie a sessão.

@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from time import perf_counter
 
+from ..adaptive_question import AnswerStyle, QuestionPlan, understand_question
 from ..config import Settings
 from ..llm.client import LLMClient, LLMError
 from ..llm.prompts import Message
@@ -21,6 +22,7 @@ from ..question_understanding import (
     is_follow_up,
 )
 from ..transcription.source import TranscriptionEvent
+from .adaptive import select_evidence, technical_queries
 from .answer import (
     AnswerRetrieval,
     PreparedAnswerPrompt,
@@ -66,6 +68,7 @@ class LiveAnswerSession:
         self, settings: Settings, profile: InterviewProfile, runtime: TokenRuntime,
         technical: Callable[[str], AnswerRetrieval] | None, *, candidate: CandidateProfile | None = None,
         job_description: str = "", top_k: int = DEFAULT_TOP_K, vocabulary: TechnicalVocabulary | None = None,
+        style: AnswerStyle = AnswerStyle.NATURAL,
     ) -> None:
         self.settings = settings
         self.profile = profile
@@ -75,6 +78,7 @@ class LiveAnswerSession:
         self._job_description = job_description
         self._top_k = top_k
         self._vocabulary = vocabulary
+        self._style = style
 
     def prepare(self, snapshot: Sequence[TranscriptionEvent]) -> PreparedLiveAnswer:
         question, history = select_live_question(snapshot)
@@ -84,6 +88,8 @@ class LiveAnswerSession:
         if self._vocabulary is not None:
             interpretation = self._vocabulary.interpret(question, earlier)
             question = interpretation.interpreted
+        plan = understand_question(question)
+        question = plan.question
         follow_up = None
         if earlier and is_follow_up(question):
             context_turn = earlier[-1]
@@ -93,13 +99,16 @@ class LiveAnswerSession:
                 if context_turn != history_interpretation.original:
                     history = (*history[:-1], history[-1] | {"technical_interpretation": context_turn})
             follow_up = f"{question}\n{context_turn}"
-        understanding_ms = (perf_counter() - started) * 1000 if interpretation is not None else None
+        understanding_ms = (perf_counter() - started) * 1000
         technical_ms = professional_ms = None
         if self._technical is None:
-            retrieval = AnswerRetrieval("disabled")
+            retrieval = evidence = AnswerRetrieval("disabled")
         else:
             started = perf_counter()
-            retrieval = self._retrieve(question, follow_up)
+            retrieval = self._retrieve(plan, follow_up)
+            evidence = replace(retrieval, hits=select_evidence(
+                retrieval.hits, plan, top_k=self._top_k, follow_up=follow_up,
+            ))
             technical_ms = (perf_counter() - started) * 1000
         professional_records = None
         if self._candidate is not None:
@@ -113,34 +122,38 @@ class LiveAnswerSession:
 
         started = perf_counter()
         prompt = pack_answer_prompt(
-            question, self.profile, retrieval, self.runtime, budget=LIVE_TECHNICAL_BUDGET,
+            question, self.profile, evidence, self.runtime, budget=LIVE_TECHNICAL_BUDGET,
             reserve=self.settings.max_tokens, no_rag=self._technical is None, history=history,
             professional_records=professional_records,
+            live_instructions=plan.instructions(
+                self._style, has_professional_evidence=bool(professional_records),
+            ),
         )
         return PreparedLiveAnswer(
             question, retrieval, prompt, technical_ms, professional_ms, (perf_counter() - started) * 1000,
             interpretation, history_interpretation, understanding_ms,
         )
 
-    def _retrieve(self, question: str, follow_up: str | None) -> AnswerRetrieval:
+    def _retrieve(self, plan: QuestionPlan, follow_up: str | None) -> AnswerRetrieval:
         assert self._technical is not None
         try:
-            primary = self._technical(question)
+            primary = self._technical(plan.question)
         except (EmbeddingError, OSError, sqlite3.Error) as error:
             return AnswerRetrieval("unavailable", fallback_reason=str(error))
-        if follow_up is None or primary.strategy == "unavailable":
+        if primary.strategy == "unavailable":
             return primary
-        try:
-            secondary = self._technical(follow_up)
-        except (EmbeddingError, OSError, sqlite3.Error) as error:
-            return replace(primary, fallback_reason=str(error))
-        half = (self._top_k + 1) // 2
-        ordered = (*primary.hits[:half], *secondary.hits, *primary.hits[half:])
-        distinct = {}
-        for hit in ordered:
-            distinct.setdefault(hit.chunk.id, hit)
-        return AnswerRetrieval(primary.strategy, tuple(distinct.values())[:self._top_k],
-                               primary.fallback_reason or secondary.fallback_reason)
+        reason = primary.fallback_reason
+        results = {hit.chunk.id: hit for hit in primary.hits}
+        for query in technical_queries(plan, follow_up)[1:]:
+            try:
+                secondary = self._technical(query)
+            except (EmbeddingError, OSError, sqlite3.Error) as error:
+                reason = reason or str(error)
+                continue
+            reason = reason or secondary.fallback_reason
+            for hit in secondary.hits:
+                results.setdefault(hit.chunk.id, hit)
+        return AnswerRetrieval(primary.strategy, tuple(results.values()), reason)
 
 
 @contextmanager
@@ -148,6 +161,7 @@ def open_live_answer_session(
     root: Path, settings: Settings, *, profile: str, strategy: str | None, top_k: int, no_rag: bool,
     candidate_path: Path | None, job_path: Path | None,
     vocabulary_dir: Path = DEFAULT_VOCABULARY, normalize: bool = True,
+    style: AnswerStyle = AnswerStyle.NATURAL,
 ) -> Iterator[LiveAnswerSession]:
     profiles = load_profiles(root)
     if profile not in profiles:
@@ -180,7 +194,8 @@ def open_live_answer_session(
             settings, window_cap=None, estimate_bytes_per_token=DEFAULT_ESTIMATE_BYTES_PER_TOKEN,
         ))
         yield LiveAnswerSession(replace(settings, model=runtime.model_id), selected_profile, runtime, technical,
-                                candidate=candidate, job_description=job_description, top_k=top_k, vocabulary=vocabulary)
+                                candidate=candidate, job_description=job_description, top_k=top_k, vocabulary=vocabulary,
+                                style=style)
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,6 +203,7 @@ class LiveAnswerTiming:
     first_visible_ms: float
     generation_ms: float
     end_to_end_ms: float
+    cited_source_ids: tuple[str, ...] = ()
 
 
 async def stream_live_answer(
@@ -232,7 +248,8 @@ async def stream_live_answer(
     total_ms = (metrics.total * 1000) if metrics.total is not None else (perf_counter() - metrics.started_at) * 1000
     end_to_end = (perf_counter() - triggered_at) * 1000
     if on_timing is not None:
-        on_timing(LiveAnswerTiming(first_visible, total_ms, end_to_end))
+        cited_sources = tuple(entry.chunk.id for entry in entries if entry.label in cited)
+        on_timing(LiveAnswerTiming(first_visible, total_ms, end_to_end, cited_sources))
     if report is None:
         return
     if cited:

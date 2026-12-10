@@ -47,6 +47,7 @@ public struct BackendEvent: Codable, Sendable {
         public let reason: String
         public let segmentIds: [String]
         public let deferred: Bool
+        public var replacesSegmentIds: [String]? = nil
     }
 
     public struct Generation: Codable, Sendable {
@@ -83,6 +84,7 @@ public struct BackendEvent: Codable, Sendable {
         public let generationMs: Double?
         public let endToEndMs: Double
         public let questionUnderstandingMs: Double?
+        public var citedSourceIds: [String]? = nil
     }
 
     public struct Failure: Codable, Sendable {

@@ -345,6 +345,36 @@ class LiveProtocolTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await task, 0)
         self.assertEqual(sum(event["type"] == "answer.started" for event in events.events), 1)
 
+    async def test_latest_pending_question_replaces_and_runs_after_completion(self):
+        source = QueuedSource()
+        finish = asyncio.Event()
+
+        async def stream(snapshot, timing, emit):
+            yield snapshot[-1].text
+            if snapshot[-1].segment_id == "1":
+                await finish.wait()
+
+        async with asyncio.timeout(3), live(source, stream=stream, detector=QuestionDetector()) as (writer, events, _, task):
+            os.write(writer, command("session.start", "start"))
+            await events.wait_for("session.started")
+            source.transcript("final", "1", "One, what is Flutter, and why is it used?", 100)
+            await events.wait_for("answer.delta")
+            source.transcript("final", "2", "What about widgets?", 200)
+            self.assertTrue((await events.wait_for("question.detected"))["payload"]["deferred"])
+            source.transcript("final", "3", "Two, what is Dart, and why does Flutter use it?", 300)
+            replacement = await events.wait_for("question.detected")
+            self.assertTrue(replacement["payload"]["deferred"])
+            self.assertEqual(replacement["payload"]["replaces_segment_ids"], ["2"])
+            finish.set()
+            one = await events.wait_for("answer.completed")
+            two = await events.wait_for("answer.started")
+            self.assertLess(one["seq"], two["seq"])
+            self.assertEqual(two["payload"]["segment_ids"], ["3"])
+            self.assertEqual(two["generation_id"], "g2")
+            await events.wait_for("answer.completed")
+            os.write(writer, command("session.stop", "stop"))
+            self.assertEqual(await task, 0)
+
     async def test_errors_are_sanitized_and_session_failure_has_ordered_shutdown(self):
         source = QueuedSource()
 

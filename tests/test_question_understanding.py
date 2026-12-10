@@ -140,7 +140,7 @@ class LiveUnderstandingTests(unittest.IsolatedAsyncioTestCase):
         prepared = session.prepare((TranscriptionEvent("final", "1", query, 100),))
         technical.assert_called_once_with(query)
         self.assertIsNone(prepared.interpretation)
-        self.assertIsNone(prepared.understanding_ms)
+        self.assertIsNotNone(prepared.understanding_ms)  # Local intent analysis is still available.
 
 
 if __name__ == "__main__":

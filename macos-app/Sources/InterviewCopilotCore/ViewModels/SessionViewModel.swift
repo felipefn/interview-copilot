@@ -33,6 +33,7 @@ public final class SessionViewModel {
     public private(set) var latestQuestion: Question?
     public private(set) var answerQuestion: Question?
     public private(set) var deferredQuestion: Question?
+    public private(set) var pendingQuestionReplaced = false
     public private(set) var response = ""
     public private(set) var retrieval: BackendEvent.Retrieval?
     public private(set) var metrics: BackendEvent.Metrics?
@@ -174,6 +175,7 @@ public final class SessionViewModel {
             let question = Question(original: detected.text, normalized: nil, segmentIds: detected.segmentIds)
             latestQuestion = question
             deferredQuestion = detected.deferred ? question : nil
+            pendingQuestionReplaced = detected.replacesSegmentIds?.isEmpty == false
         case .answerStarted(let answer):
             guard let id = event.generationId else { throw BackendProtocolError.invalidEvent }
             guard state == .listening, seenGenerations.insert(id).inserted else { return }
@@ -281,6 +283,7 @@ public final class SessionViewModel {
         latestQuestion = nil
         answerQuestion = nil
         deferredQuestion = nil
+        pendingQuestionReplaced = false
         response = ""
         retrieval = nil
         metrics = nil

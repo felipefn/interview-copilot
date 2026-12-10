@@ -149,6 +149,7 @@ class QuestionDetected:
     reason: str
     segment_ids: tuple[str, ...]
     deferred: bool
+    replaces_segment_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -213,6 +214,7 @@ class AnswerMetrics:
     generation_ms: float | None
     end_to_end_ms: float
     question_understanding_ms: float | None
+    cited_source_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

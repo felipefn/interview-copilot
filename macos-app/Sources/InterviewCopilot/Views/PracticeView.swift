@@ -209,11 +209,19 @@ private struct AnswerView: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         } label: {
-                            Label("Question", systemImage: "questionmark.bubble")
+                            Label(model.state == .generating ? "Processing question" :
+                                    (model.answerQuestion == nil ? "Detected question" : "Question"),
+                                  systemImage: "questionmark.bubble")
                         }
                     }
-                    if let deferred = model.deferredQuestion, model.answerQuestion != nil {
+                    if let deferred = model.deferredQuestion {
                         questionLine("Pending question", deferred.original)
+                    }
+                    if model.pendingQuestionReplaced {
+                        Text("A new question replaced the previous pending question.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .accessibilityAddTraits(.updatesFrequently)
                     }
                     if model.response.isEmpty {
                         Text(model.state == .generating ? "Waiting for the first token…" : "Request a suggestion when a question is available.")
@@ -221,7 +229,7 @@ private struct AnswerView: View {
                     } else {
                         Text(model.response)
                             .font(.system(size: model.textSize))
-                            .lineSpacing(4)
+                            .lineSpacing(6)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if let result = model.retrieval {
@@ -258,6 +266,11 @@ private struct AnswerView: View {
                                 .filter { !$0.isEmpty }.joined(separator: " · "))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
+                            if model.metrics?.citedSourceIds?.contains(source.chunkId) == true {
+                                Text("Cited by model · support unverified")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                         .accessibilityElement(children: .combine)
                     }

@@ -129,3 +129,26 @@ func waitUntil(_ name: String, timeout: Duration = .seconds(3), _ condition: () 
     await model.shutdown()
     #expect(model.state == .idle)
 }
+
+@Test @MainActor func pendingQuestionCanBeReplacedAndThenStartsWithNewGeneration() async throws {
+    let backend = FakeBackend()
+    let model = SessionViewModel { _ in backend }
+    model.start()
+    backend.ready()
+    backend.emit(.answerStarted(.init(origin: "automatic", segmentIds: ["one"])), generation: "g1")
+    backend.emit(.detected(.init(text: "What about widgets?", kind: "follow-up", reason: "fixture",
+                                segmentIds: ["pending"], deferred: true)), segment: "pending")
+    backend.emit(.detected(.init(text: "Two, what is Dart?", kind: "direct question", reason: "fixture",
+                                segmentIds: ["two"], deferred: true, replacesSegmentIds: ["pending"])), segment: "two")
+    try await waitUntil("replacement") { model.pendingQuestionReplaced }
+    #expect(model.state == .generating)
+    #expect(model.deferredQuestion?.segmentIds == ["two"])
+    backend.emit(.completed, generation: "g1")
+    backend.emit(.answerStarted(.init(origin: "automatic", segmentIds: ["two"])), generation: "g2")
+    backend.emit(.delta("Old delta"), generation: "g1")
+    backend.emit(.delta("Dart is a programming language."), generation: "g2")
+    try await waitUntil("second response") { model.response == "Dart is a programming language." }
+    #expect(model.deferredQuestion == nil)
+    #expect(model.answerQuestion?.original == "Two, what is Dart?")
+    await model.shutdown()
+}

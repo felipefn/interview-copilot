@@ -55,7 +55,9 @@ class TerminalSessionOutput:
                     f"[question] detected | {payload.kind} | {payload.reason} | {payload.text!r}"
                 )
                 if payload.deferred:
-                    self.diagnostic("[question] Generation active. Press Enter after it ends to request this question.")
+                    self.diagnostic("[question] Generation active. Latest question is queued.")
+                if payload.replaces_segment_ids:
+                    self.diagnostic("[question] New question replaced the previous pending question.")
             case AnswerDelta():
                 self._terminal.piece(payload.text)
             case AnswerCompleted() | AnswerCancelled() | Error() if generation_id is not None:

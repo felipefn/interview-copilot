@@ -47,12 +47,12 @@ no envelope quando aplicáveis. `session.stopped` é o último evento da sessão
 | `session.ready`, `session.starting` | Objeto vazio |
 | `session.started` | `profile`, `model`, estratégia configurada (`strategy`) e `auto_question` |
 | `transcription.partial`, `transcription.final` | `text`, `timestamp_ms` e `final`. O timestamp é o início do segmento no áudio |
-| `question.detected` | Pergunta original (`text`), `kind`, `reason`, `segment_ids` e `deferred` |
+| `question.detected` | Pergunta original (`text`), `kind`, `reason`, `segment_ids`, `deferred` e `replaces_segment_ids` quando disponível |
 | `question.normalized` | `text` com a interpretação utilizada quando a normalização altera a pergunta |
 | `answer.started` | `origin` (`manual` ou `automatic`) e `segment_ids` da pergunta |
 | `retrieval.completed` | Estratégia efetiva (`strategy`), `fallback`, `chunks_retrieved`, `chunks_used`, `professional_records_retrieved`, `professional_records_used` e `sources` quando disponível |
 | `answer.delta` | `text` incremental. Concatene os deltas da mesma geração na ordem recebida, preservando espaços e quebras de linha |
-| `answer.metrics` | `technical_retrieval_ms`, `professional_retrieval_ms`, `context_ms`, `first_visible_ms`, `generation_ms`, `end_to_end_ms` e `question_understanding_ms`. Medidas indisponíveis são `null` |
+| `answer.metrics` | `technical_retrieval_ms`, `professional_retrieval_ms`, `context_ms`, `first_visible_ms`, `generation_ms`, `end_to_end_ms`, `question_understanding_ms` e `cited_source_ids` quando disponível. Medidas indisponíveis são `null` |
 | `answer.completed` | Objeto vazio |
 | `answer.cancelled` | `reason` (`requested` ou `session_stopped`) e o `cancel_request_id`, quando houver |
 | `error` | `code`, `message` e `fatal` |
@@ -68,13 +68,17 @@ Uma geração tem um `answer.started` e um único desfecho, que pode ser
 Uma geração manual mantém o `request_id` do pedido original em todos os seus
 eventos. Uma geração automática não tem `request_id`. O comando de cancelamento
 é correlacionado pelo campo `payload.cancel_request_id`. Durante uma geração,
-`question.detected` com `deferred: true` indica uma nova pergunta disponível
-para solicitação manual depois que a geração terminar.
+`question.detected` com `deferred: true` indica uma pergunta pendente. Ela
+inicia uma nova geração quando a geração anterior encerra, inclusive após
+cancelamento. Se outra pergunta substituir a pendente antes desse momento,
+`replaces_segment_ids` identifica os segmentos da pergunta substituída.
 
 O stdout transporta a fala e a sugestão de que a interface precisa. Retrieval
 profissional transmite apenas contagens. O campo opcional `sources` contém
 `chunk_id`, `title`, `section`, `category` e `used` para cada resultado técnico.
-`used` indica inclusão no prompt. O campo é compatível com clientes v1 que
+`used` indica inclusão no prompt. `cited_source_ids` contém os IDs que o
+modelo citou. A citação não confirma que a fonte sustente a afirmação.
+O campo é compatível com clientes v1 que
 consomem apenas as contagens. O protocolo omite currículo, descrição
 da vaga, histórico do prompt, trechos recuperados, chaves e conteúdo de
 reasoning. Diagnósticos vão para stderr. Erros estruturados omitem a mensagem
