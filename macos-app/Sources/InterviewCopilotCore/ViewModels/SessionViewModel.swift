@@ -37,6 +37,10 @@ public final class SessionViewModel {
         didSet { if textSize != oldValue { persistSettings() } }
     }
     public private(set) var settingsIssue: String?
+    public private(set) var historyEnabled = false
+    public private(set) var historyIssue: String?
+    public private(set) var historyRevision = 0
+    public let historyStore: SessionHistoryStore?
     public private(set) var backendCheck: BackendDiagnostic?
     public private(set) var isCheckingBackend = false
     public private(set) var state: State = .idle
@@ -74,24 +78,31 @@ public final class SessionViewModel {
     private var answerRequest: String?
     @ObservationIgnored private var cancelRequest: String?
     @ObservationIgnored private var sawStop = false
+    @ObservationIgnored private var historyRecorder: SessionHistoryRecorder?
+    @ObservationIgnored private var historyEnd: (HistorySession.Status, Date)?
 
     public convenience init(settingsStore: SettingsStore? = nil,
+                            historyStore: SessionHistoryStore? = nil,
                             factory: @escaping @MainActor (SessionConfiguration) -> any BackendClient) {
-        self.init(settingsStore: settingsStore, factory: factory, discoverAudio: AudioSourceCatalog.discover)
+        self.init(settingsStore: settingsStore, historyStore: historyStore, factory: factory,
+                  discoverAudio: AudioSourceCatalog.discover)
     }
 
     init(settingsStore: SettingsStore? = nil,
+         historyStore: SessionHistoryStore? = nil,
          factory: @escaping @MainActor (SessionConfiguration) -> any BackendClient,
          discoverAudio: @escaping @MainActor (URL?) async throws -> [AudioSourceOption],
          diagnoseBackend: @escaping @MainActor (SessionConfiguration) async -> BackendDiagnostic = BackendDiagnostics.check) {
         self.factory = factory
         self.discoverAudio = discoverAudio
         self.settingsStore = settingsStore
+        self.historyStore = historyStore
         self.diagnoseBackend = diagnoseBackend
         do {
             let settings = try settingsStore?.load() ?? PracticeSettings()
             configuration = settings.session
             textSize = settings.textSize
+            historyEnabled = settings.historyEnabled
         } catch {
             settingsIssue = error.localizedDescription
         }
@@ -108,8 +119,15 @@ public final class SessionViewModel {
         defaults.session.demo = configuration.demo
         configuration = defaults.session
         textSize = defaults.textSize
+        historyEnabled = defaults.historyEnabled
         backendCheck = nil
         settingsIssue = nil
+    }
+
+    public func setHistoryEnabled(_ enabled: Bool) {
+        guard !hasSession, historyStore != nil, historyEnabled != enabled else { return }
+        historyEnabled = enabled
+        persistSettings()
     }
 
     public func checkBackend() async {
@@ -126,7 +144,7 @@ public final class SessionViewModel {
     private func persistSettings() {
         guard !restoringSettings, let settingsStore else { return }
         do {
-            try settingsStore.save(.init(session: configuration, textSize: textSize))
+            try settingsStore.save(.init(session: configuration, textSize: textSize, historyEnabled: historyEnabled))
             settingsIssue = nil
         } catch let error as SettingsStore.StoreError {
             settingsIssue = error.localizedDescription
@@ -229,6 +247,12 @@ public final class SessionViewModel {
         }
 
         await shutdownTask?.value
+        if let recorder = historyRecorder {
+            let (outcome, end) = historyEnd ?? (.interrupted, .now)
+            await recorder.finishSession(outcome, at: end)
+            historyRecorder = nil
+            historyRevision += 1
+        }
         if state != .error { state = .idle }
         self.client = nil
         shutdownTask = nil
@@ -258,14 +282,30 @@ public final class SessionViewModel {
         case .started(let session):
             activeModel = session.model
             activeAudioSource = session.audioSource
-            if state == .preparing { state = .listening }
-        case .stopped:
+            if state == .preparing {
+                state = .listening
+                if historyEnabled, let historyStore, historyRecorder == nil {
+                    let entry = HistorySession(id: event.sessionId, startedAt: .now, endedAt: nil,
+                                               profile: session.profile, selectedModel: configuration.model.rawValue,
+                                               model: session.model, answerStyle: configuration.answerStyle,
+                                               strategy: session.strategy, status: .active)
+                    historyRecorder = SessionHistoryRecorder(store: historyStore, session: entry) { [weak self] in
+                        self?.historyIssue = $0
+                    }
+                }
+            }
+        case .stopped(let reason):
             sawStop = true
+            historyRecorder?.pauseCheckpoints()
+            if historyEnd == nil {
+                historyEnd = (reason == "requested" ? .completed : reason == "error" ? .failed : .interrupted, .now)
+            }
             if state != .error { state = .stopping }
         case .partial(let value), .final(let value):
             guard let id = event.segmentId else { throw BackendProtocolError.invalidEvent }
             storeSegment(id, value)
         case .detected(let detected):
+            historyRecorder?.detected(detected)
             let question = Question(original: detected.text, normalized: nil, segmentIds: detected.segmentIds)
             latestQuestion = question
             deferredQuestion = detected.deferred ? question : nil
@@ -283,26 +323,34 @@ public final class SessionViewModel {
             let original = latestQuestion?.segmentIds == answer.segmentIds ? latestQuestion?.original : nil
             answerQuestion = Question(original: original ?? raw.joined(separator: "\n"), normalized: nil,
                                       segmentIds: answer.segmentIds)
+            if let answerQuestion {
+                historyRecorder?.startGeneration(id, origin: answer.origin, original: answerQuestion.original,
+                                                 segments: answer.segmentIds)
+            }
             if deferredQuestion?.segmentIds == answer.segmentIds { deferredQuestion = nil }
             state = .generating
         case .normalized(let text):
             guard belongsToAnswer(event) else { return }
-            answerQuestion?.normalized = text
+            if text != answerQuestion?.original { answerQuestion?.normalized = text }
+            historyRecorder?.interpreted(text, intents: event.questionIntents)
         case .delta(let piece):
             guard belongsToAnswer(event), !cancellationPending else { return }
             response.append(piece)
+            historyRecorder?.append(piece)
         case .retrieval(let result):
             guard belongsToAnswer(event), !cancellationPending else { return }
             retrieval = result
+            historyRecorder?.retrieved(result)
         case .metrics(let timing):
             guard belongsToAnswer(event), !cancellationPending else { return }
             metrics = timing
+            historyRecorder?.timing(timing)
         case .completed:
-            finishGeneration(event)
+            finishGeneration(event, status: .completed)
         case .cancelled:
             guard event.generationId == activeGeneration, activeGeneration != nil else { return }
             responseCancelled = true
-            finishGeneration(event)
+            finishGeneration(event, status: .cancelled)
         case .failure(let failure):
             handleFailure(event, failure)
         }
@@ -312,8 +360,9 @@ public final class SessionViewModel {
         state == .generating && activeGeneration != nil && event.generationId == activeGeneration
     }
 
-    private func finishGeneration(_ event: BackendEvent) {
+    private func finishGeneration(_ event: BackendEvent, status: HistoryGeneration.Status) {
         guard activeGeneration != nil, event.generationId == activeGeneration else { return }
+        historyRecorder?.finishGeneration(status)
         activeGeneration = nil
         cancellationPending = false
         cancelRequest = nil
@@ -322,6 +371,9 @@ public final class SessionViewModel {
 
     private func handleFailure(_ event: BackendEvent, _ failure: BackendEvent.Failure) {
         if failure.fatal {
+            historyRecorder?.pauseCheckpoints()
+            historyEnd = (.failed, .now)
+            finishGeneration(event, status: .failed)
             fail(failure.message)
             beginShutdown()
         } else if event.generationId == nil || event.generationId == activeGeneration {
@@ -333,7 +385,7 @@ public final class SessionViewModel {
                 }
             }
             error = failure.message
-            finishGeneration(event)
+            finishGeneration(event, status: .failed)
         }
     }
 
@@ -390,6 +442,8 @@ public final class SessionViewModel {
         sessionId = nil
         lastSequence = 0
         sawStop = false
+        historyEnd = nil
+        historyIssue = nil
         seenGenerations.removeAll()
     }
 }

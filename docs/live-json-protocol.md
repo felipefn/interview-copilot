@@ -61,7 +61,7 @@ no envelope quando aplicáveis. `session.stopped` é o último evento da sessão
 | `session.started` | `profile`, `model`, estratégia configurada (`strategy`), `auto_question` e, quando informado, `audio_source` com `id`, `name` e `bundle_id` |
 | `transcription.partial`, `transcription.final` | `text`, `timestamp_ms` e `final`. O timestamp é o início do segmento no áudio |
 | `question.detected` | Pergunta original (`text`), `kind`, `reason`, `segment_ids`, `deferred` e `replaces_segment_ids` quando disponível |
-| `question.normalized` | `text` com a interpretação utilizada quando a normalização altera a pergunta |
+| `question.normalized` | `text` com a pergunta efetivamente utilizada e `intents` opcional com os rótulos do plano da pergunta |
 | `answer.started` | `origin` (`manual` ou `automatic`) e `segment_ids` da pergunta |
 | `retrieval.completed` | Estratégia efetiva (`strategy`), `fallback`, `chunks_retrieved`, `chunks_used`, `professional_records_retrieved`, `professional_records_used` e `sources` quando disponível |
 | `answer.delta` | `text` incremental. Concatene os deltas da mesma geração na ordem recebida, preservando espaços e quebras de linha |
@@ -74,7 +74,8 @@ no envelope quando aplicáveis. `session.stopped` é o último evento da sessão
 Substitua cada parcial pela próxima revisão com o mesmo `segment_id`, até o
 evento final. Para uma pergunta com vários segmentos, o envelope usa o primeiro
 ID e `segment_ids` contém a ordem original. A normalização é associada à
-geração e usa o mesmo ID de segmento de `answer.started`.
+geração e usa o mesmo ID de segmento de `answer.started`. O evento pode
+trazer o texto original quando o plano mantém a redação da pergunta.
 
 Uma geração tem um `answer.started` e um único desfecho, que pode ser
 `answer.completed`, `answer.cancelled` ou um `error` com `generation_id`.

@@ -90,6 +90,10 @@ a execução do backend Python são verificadas ao iniciar a sessão.
 
 ## Componentes e testes
 
+Para arquivar uma sessão, habilite **Save local session history** em
+**Privacy** antes de iniciar. Abra **History** após encerrar para consultar,
+avaliar ou exportar respostas. [Histórico local e formatos de exportação](../docs/local-session-history.md)
+
 `InterviewCopilotCore` reúne os modelos Codable, a leitura de JSON Lines, os
 clientes de processo e demonstração e o `SessionViewModel` observável.
 `InterviewCopilot` contém a cena e as views SwiftUI. A sessão usa uma instância
@@ -103,7 +107,8 @@ uv run python -m unittest discover -s tests
 
 O teste opt-in abaixo reproduz uma frase sintética no Mac, usa o cliente Swift
 real com o Qwen 9B, cancela a sugestão automática, solicita outra e verifica
-métricas, fontes e encerramento. Exige o servidor local e acesso de áudio.
+métricas, fontes, encerramento e a gravação em um histórico temporário.
+Exige o servidor local e acesso de áudio.
 
 ```bash
 IC_MACOS_LIVE_VALIDATION=1 swift test --package-path macos-app --filter qwen9BPracticeWithSystemAudio

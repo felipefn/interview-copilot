@@ -6,11 +6,15 @@ import Testing
 @MainActor
 func qwen9BPracticeWithSystemAudio() async throws {
     let temporary = FileManager.default.temporaryDirectory.appending(path: "ic-practice-\(UUID().uuidString).aiff")
+    let historyDirectory = FileManager.default.temporaryDirectory.appending(path: "ic-live-history-\(UUID().uuidString)")
     defer { try? FileManager.default.removeItem(at: temporary) }
+    defer { try? FileManager.default.removeItem(at: historyDirectory) }
     try await localCommand("/usr/bin/say", [
         "-v", "Samantha", "-o", temporary.path, "How does a database index improve query performance?",
     ])
-    let model = SessionViewModel { _ in BackendProcessClient() }
+    let history = SessionHistoryStore(directory: historyDirectory)
+    let model = SessionViewModel(historyStore: history) { _ in BackendProcessClient() }
+    model.setHistoryEnabled(true)
     model.configuration.profile = .ai
     model.configuration.model = .qwen9B
     model.configuration.autoQuestion = true
@@ -60,6 +64,12 @@ func qwen9BPracticeWithSystemAudio() async throws {
     await model.shutdown()
     #expect(model.state == .idle)
     #expect(!model.hasSession)
+    let saved = try #require(try await history.sessions().first)
+    let archive = try #require(try await history.detail(saved.id))
+    #expect(archive.generations.map(\.status) == [.cancelled, .completed])
+    #expect(archive.generations.last?.intents.isEmpty == false)
+    #expect(archive.generations.last?.response == model.response)
+    #expect(archive.generations.last?.retrieval?.sources?.isEmpty == false)
 }
 
 @MainActor

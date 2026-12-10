@@ -17,3 +17,7 @@ wheels/
 
 # Résumés, candidate profiles, job descriptions and private generation reports
 /professional/local/
+
+# Default filenames for private session exports
+*.interview-session.md
+*.interview-session.jsonl

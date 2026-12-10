@@ -63,7 +63,8 @@ public final class DemoBackendClient: BackendClient {
         currentAnswer = (id, request)
         emit(.answerStarted(.init(origin: request == nil ? "automatic" : "manual", segmentIds: ["1"])),
              request: request, generation: id, segment: "1")
-        emit(.normalized("How do you test Git rebase in a shared workflow?"), request: request, generation: id, segment: "1")
+        emit(.normalized("How do you test Git rebase in a shared workflow?"),
+             request: request, generation: id, segment: "1", intents: ["implementation"])
         let sources: [BackendEvent.Source] = configuration.rag ? [
             .init(chunkId: "demo-git", title: "Git Merge, Rebase, and Branching Strategies",
                   section: "Rebase and history rewriting", category: "shared", used: true),
@@ -108,9 +109,10 @@ public final class DemoBackendClient: BackendClient {
         output = nil
     }
 
-    private func emit(_ payload: BackendEvent.Payload, request: String? = nil, generation: String? = nil, segment: String? = nil) {
+    private func emit(_ payload: BackendEvent.Payload, request: String? = nil, generation: String? = nil,
+                      segment: String? = nil, intents: [String]? = nil) {
         sequence += 1
         output?.yield(.event(BackendEvent(sessionId: sessionId, seq: sequence, requestId: request,
-                                       generationId: generation, segmentId: segment, payload: payload)))
+                                       generationId: generation, segmentId: segment, questionIntents: intents, payload: payload)))
     }
 }

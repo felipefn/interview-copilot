@@ -171,15 +171,8 @@ public struct BackendEvent: Codable, Sendable {
         requestId = try data.decodeIfPresent(String.self, forKey: .requestId)
         generationId = try data.decodeIfPresent(String.self, forKey: .generationId)
         segmentId = try data.decodeIfPresent(String.self, forKey: .segmentId)
-        let kind = try data.decode(Kind.self, forKey: .type)
-        if kind == .normalized {
-            let question = try data.decode(TextPayload.self, forKey: .payload)
-            questionIntents = question.intents
-            payload = .normalized(question.text)
-            return
-        }
-        questionIntents = nil
-        switch kind {
+        var intents: [String]?
+        switch try data.decode(Kind.self, forKey: .type) {
         case .ready: _ = try data.decode(Empty.self, forKey: .payload); payload = .ready
         case .starting: _ = try data.decode(Empty.self, forKey: .payload); payload = .starting
         case .started: payload = .started(try data.decode(Session.self, forKey: .payload))
@@ -187,7 +180,10 @@ public struct BackendEvent: Codable, Sendable {
         case .partial: payload = .partial(try data.decode(Transcript.self, forKey: .payload))
         case .final: payload = .final(try data.decode(Transcript.self, forKey: .payload))
         case .detected: payload = .detected(try data.decode(Question.self, forKey: .payload))
-        case .normalized: throw BackendProtocolError.invalidEvent
+        case .normalized:
+            let question = try data.decode(TextPayload.self, forKey: .payload)
+            intents = question.intents
+            payload = .normalized(question.text)
         case .retrieval: payload = .retrieval(try data.decode(Retrieval.self, forKey: .payload))
         case .answerStarted: payload = .answerStarted(try data.decode(Generation.self, forKey: .payload))
         case .delta: payload = .delta(try data.decode(TextPayload.self, forKey: .payload).text)
@@ -198,6 +194,7 @@ public struct BackendEvent: Codable, Sendable {
             payload = .cancelled(reason: cancellation.reason, requestId: cancellation.cancelRequestId)
         case .failure: payload = .failure(try data.decode(Failure.self, forKey: .payload))
         }
+        questionIntents = intents
     }
 
     public func encode(to encoder: any Encoder) throws {

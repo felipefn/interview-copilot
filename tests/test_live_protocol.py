@@ -35,6 +35,11 @@ def command(kind, request_id):
 
 
 class ProtocolModelTests(unittest.TestCase):
+    def test_interpreted_question_exposes_intents_without_evidence_content(self):
+        event = Event("practice", 1, QuestionNormalized("Explain Dart concurrency.", ("explanation", "trade-offs")))
+        payload = json.loads(event.to_json())["payload"]
+        self.assertEqual(payload, {"text": "Explain Dart concurrency.", "intents": ["explanation", "trade-offs"]})
+
     def test_typed_command_round_trip(self):
         for kind in CommandType:
             self.assertEqual(parse_command(command(kind, "req.1")), Command(kind, "req.1"))

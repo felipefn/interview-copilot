@@ -17,7 +17,7 @@ struct InterviewCopilotApp: App {
 
 @MainActor
 final class PracticeAppDelegate: NSObject, NSApplicationDelegate {
-    let model = SessionViewModel(settingsStore: SettingsStore()) { configuration in
+    let model = SessionViewModel(settingsStore: SettingsStore(), historyStore: SessionHistoryStore()) { configuration in
         if configuration.demo { return DemoBackendClient() }
         return BackendProcessClient()
     }

@@ -92,6 +92,17 @@ public struct HistoryDetail: Sendable {
     public var cancelledCount: Int { generations.count(where: { $0.status == .cancelled }) }
 }
 
+public extension BackendEvent.Metrics {
+    var latencies: [(label: String, milliseconds: Double)] {
+        let measurements: [(String, Double?)] = [
+            ("First visible token", firstVisibleMs), ("Generation", generationMs), ("End to end", endToEndMs),
+            ("Technical retrieval", technicalRetrievalMs), ("Professional retrieval", professionalRetrievalMs),
+            ("Context", contextMs), ("Question understanding", questionUnderstandingMs),
+        ]
+        return measurements.compactMap { label, value in value.map { (label, $0) } }
+    }
+}
+
 public struct HistoryFilter: Equatable, Sendable {
     public var profile: String?
     public var model: String?

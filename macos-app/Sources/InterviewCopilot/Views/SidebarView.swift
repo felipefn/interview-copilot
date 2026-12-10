@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 struct SidebarView: View {
     @Bindable var model: SessionViewModel
     @State private var confirmRestore = false
+    @State private var confirmHistory = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -97,6 +98,21 @@ struct SidebarView: View {
                             .disabled(model.configuration.candidate == nil)
                     }
                     .disabled(model.configuration.demo)
+
+                    if model.historyStore != nil {
+                        Section("Privacy") {
+                            Toggle("Save local session history", isOn: Binding(
+                                get: { model.historyEnabled },
+                                set: { enabled in
+                                    if enabled { confirmHistory = true }
+                                    else { model.setHistoryEnabled(false) }
+                                }
+                            ))
+                            if let issue = model.historyIssue {
+                                Label(issue, systemImage: "exclamationmark.circle").font(.caption)
+                            }
+                        }
+                    }
                 }
                 .formStyle(.grouped)
                 .onChange(of: model.configuration.candidate) { _, candidate in
@@ -121,7 +137,14 @@ struct SidebarView: View {
         .confirmationDialog("Restore default preferences?", isPresented: $confirmRestore, titleVisibility: .visible) {
             Button("Restore Defaults", role: .destructive) { model.restoreDefaults() }
         } message: {
-            Text("This clears your saved setup and restores the default session and text settings.")
+            Text("This restores your default preferences and turns off history for new sessions. Saved sessions are kept.")
+        }
+        .confirmationDialog("Save future practice sessions on this Mac?", isPresented: $confirmHistory,
+                            titleVisibility: .visible) {
+            Button("Allow Local History") { model.setHistoryEnabled(true) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Transcribed questions, generated answers, sources, timings and any feedback will be saved locally. Audio and other transcript segments stay out of history. You can turn this off or delete saved sessions at any time after practice.")
         }
         .task(id: model.configuration.project) {
             while !Task.isCancelled {

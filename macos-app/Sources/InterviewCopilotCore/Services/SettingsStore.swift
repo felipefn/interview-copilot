@@ -6,18 +6,21 @@ public struct PracticeSettings: Codable, Equatable, Sendable {
 
     public var session: SessionConfiguration
     public var textSize: Double
+    public var historyEnabled: Bool
 
-    public init(session: SessionConfiguration = .init(), textSize: Double = Self.defaultTextSize) {
+    public init(session: SessionConfiguration = .init(), textSize: Double = Self.defaultTextSize, historyEnabled: Bool = false) {
         self.session = session
         self.textSize = textSize
+        self.historyEnabled = historyEnabled
     }
 
-    private enum CodingKeys: String, CodingKey { case session, textSize }
+    private enum CodingKeys: String, CodingKey { case session, textSize, historyEnabled }
 
     public init(from decoder: any Decoder) throws {
         let fields = try decoder.container(keyedBy: CodingKeys.self)
         session = try fields.decodeIfPresent(SessionConfiguration.self, forKey: .session) ?? .init()
         textSize = (try? fields.decode(Double.self, forKey: .textSize)) ?? Self.defaultTextSize
+        historyEnabled = (try? fields.decode(Bool.self, forKey: .historyEnabled)) ?? false
     }
 
     fileprivate func validated(fallingBackTo fallback: Self) -> Self {

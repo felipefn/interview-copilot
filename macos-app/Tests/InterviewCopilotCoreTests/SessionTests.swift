@@ -19,10 +19,10 @@ private final class FakeBackend: BackendClient {
     func shutdown() async { shutdowns += 1; output?.finish() }
 
     func emit(_ payload: BackendEvent.Payload, generation: String? = nil, segment: String? = nil,
-              request: String? = nil) {
+              request: String? = nil, intents: [String]? = nil) {
         sequence += 1
         output?.yield(.event(BackendEvent(sessionId: session, seq: sequence, requestId: request,
-                                       generationId: generation, segmentId: segment, payload: payload)))
+                                       generationId: generation, segmentId: segment, questionIntents: intents, payload: payload)))
     }
 
     func ready() {
@@ -33,6 +33,86 @@ private final class FakeBackend: BackendClient {
 }
 
 enum WaitError: Error { case expired(String) }
+
+@Test @MainActor func historyConsentControlsWritesAndPersistsAcrossAppLaunches() async throws {
+    let suite = "interview-copilot.history-test.\(UUID())"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let directory = FileManager.default.temporaryDirectory.appending(path: suite)
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = SessionHistoryStore(directory: directory)
+    let preferences = SettingsStore(defaults: defaults)
+    let backend = FakeBackend()
+    let first = SessionViewModel(settingsStore: preferences, historyStore: store) { _ in backend }
+    #expect(!first.historyEnabled)
+    first.start()
+    backend.ready()
+    try await waitUntil("unrecorded listening") { first.state == .listening }
+    first.setHistoryEnabled(true)
+    #expect(!first.historyEnabled)
+    backend.emit(.detected(.init(text: "Unrecorded question", kind: "direct", reason: "fixture",
+                                segmentIds: ["one"], deferred: false)))
+    backend.emit(.stopped(reason: "requested"))
+    backend.output?.finish()
+    try await waitUntil("unrecorded session finished") { !first.hasSession }
+    #expect(!FileManager.default.fileExists(atPath: directory.path))
+    first.setHistoryEnabled(true)
+    let reopened = SessionViewModel(settingsStore: preferences, historyStore: store) { _ in FakeBackend() }
+    #expect(reopened.historyEnabled)
+    reopened.restoreDefaults()
+    #expect(try !preferences.load().historyEnabled)
+}
+
+@Test @MainActor func historyKeepsFinalAndCancelledAnswersWhileStreamingContinues() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: "ic-record-test-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = SessionHistoryStore(directory: directory)
+    let backend = FakeBackend()
+    let model = SessionViewModel(historyStore: store) { _ in backend }
+    model.configuration.candidate = URL(fileURLWithPath: "/tmp/private-candidate.toml")
+    model.configuration.jobDescription = URL(fileURLWithPath: "/tmp/private-job.md")
+    model.setHistoryEnabled(true)
+    model.start()
+    backend.ready()
+    backend.emit(.final(.init(text: "Unrelated private transcript", timestampMs: 1, final: true)), segment: "private")
+    backend.emit(.detected(.init(text: "How do tasks work?", kind: "direct", reason: "fixture",
+                                segmentIds: ["one"], deferred: false)))
+    backend.emit(.answerStarted(.init(origin: "automatic", segmentIds: ["one"])), generation: "g1")
+    backend.emit(.normalized("How do tasks work?"), generation: "g1", intents: ["explanation", "trade-off"])
+    let piece = "Explain tasks. "
+    for _ in 0..<2_000 { backend.emit(.delta(piece), generation: "g1") }
+    backend.emit(.final(.init(text: "Audio is still being transcribed.", timestampMs: 2, final: true)), segment: "two")
+    try await waitUntil("all deltas delivered while recording") { model.transcript.last?.id == "two" }
+    #expect(model.response == String(repeating: piece, count: 2_000))
+    #expect(model.state == .generating)
+    #expect(try await store.sessions().isEmpty)
+
+    backend.emit(.completed, generation: "g1")
+    backend.emit(.answerStarted(.init(origin: "manual", segmentIds: ["one"])), generation: "g2")
+    backend.emit(.delta("Partial"), generation: "g2")
+    backend.emit(.cancelled(reason: "requested", requestId: nil), generation: "g2")
+    backend.emit(.delta(" unexpected"), generation: "g2")
+    backend.emit(.answerStarted(.init(origin: "manual", segmentIds: ["one"])), generation: "g3")
+    backend.emit(.failure(.init(code: "answer_failed", message: "Sensitive diagnostics", fatal: false)), generation: "g3")
+    backend.emit(.detected(.init(text: "Unanswered follow-up", kind: "follow-up", reason: "fixture",
+                                segmentIds: ["three"], deferred: false)))
+    backend.emit(.stopped(reason: "requested"))
+    backend.output?.finish()
+    try await waitUntil("history finalized") { !model.hasSession }
+    let saved = try #require(try await store.detail(backend.session))
+    #expect(model.historyIssue == nil)
+    #expect(saved.generations.map(\.status) == [.completed, .cancelled, .failed])
+    #expect(saved.generations[0].intents == ["explanation", "trade-off"])
+    #expect(saved.generations[0].response == String(repeating: piece, count: 2_000))
+    #expect(saved.generations[1].response == "Partial")
+    #expect(saved.questions.map(\.original) == ["How do tasks work?", "Unanswered follow-up"])
+    let export = String(decoding: try HistoryExport.make(saved, format: .jsonl, anonymized: false), as: UTF8.self)
+    #expect(!export.contains("Unrelated private transcript"))
+    #expect(!export.contains("Sensitive diagnostics"))
+    #expect(!export.contains("Audio is still being transcribed."))
+    #expect(!export.contains("private-candidate.toml"))
+    #expect(!export.contains("private-job.md"))
+}
 
 @MainActor
 func waitUntil(_ name: String, timeout: Duration = .seconds(3), _ condition: () -> Bool) async throws {

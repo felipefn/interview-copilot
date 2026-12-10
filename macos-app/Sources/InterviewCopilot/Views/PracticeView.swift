@@ -5,32 +5,48 @@ import SwiftUI
 struct PracticeView: View {
     @Bindable var model: SessionViewModel
     @State private var showAudioHelp = false
+    @State private var showHistory = false
 
     var body: some View {
         NavigationSplitView {
             SidebarView(model: model)
         } detail: {
-            VStack(alignment: .leading, spacing: 12) {
-                header
-                if let error = model.error {
-                    errorBanner(error)
-                } else if model.state == .preparing || model.state == .stopping {
-                    ProgressView().controlSize(.small).accessibilityLabel(model.state.rawValue)
-                }
-                HSplitView {
-                    TranscriptView(segments: model.transcript, textSize: model.textSize)
-                        .frame(minWidth: 200, idealWidth: 265)
-                    AnswerView(model: model)
-                        .frame(minWidth: 270)
-                }
-                if let metrics = model.metrics {
-                    TimingView(metrics: metrics)
+            if showHistory, let store = model.historyStore {
+                HistoryView(model: model, store: store)
+            } else {
+                practice
+            }
+        }
+        .toolbar {
+            if model.historyStore != nil {
+                Button(showHistory ? "Practice" : "History", systemImage: showHistory ? "waveform" : "clock.arrow.circlepath") {
+                    showHistory.toggle()
                 }
             }
-            .padding(16)
-            .background(.background)
         }
         .navigationSplitViewStyle(.balanced)
+    }
+
+    private var practice: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            header
+            if let error = model.error {
+                errorBanner(error)
+            } else if model.state == .preparing || model.state == .stopping {
+                ProgressView().controlSize(.small).accessibilityLabel(model.state.rawValue)
+            }
+            HSplitView {
+                TranscriptView(segments: model.transcript, textSize: model.textSize)
+                    .frame(minWidth: 200, idealWidth: 265)
+                AnswerView(model: model)
+                    .frame(minWidth: 270)
+            }
+            if let metrics = model.metrics {
+                TimingView(metrics: metrics)
+            }
+        }
+        .padding(16)
+        .background(.background)
     }
 
     private var header: some View {
