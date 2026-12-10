@@ -46,6 +46,7 @@ from .live_protocol import (
     SessionStarted,
     SessionStarting,
     SessionStopped,
+    TechnicalSource,
     Transcript,
 )
 from .live_terminal import LiveTerminal, TerminalSessionOutput
@@ -505,10 +506,17 @@ def run_live(args: list[str]) -> int:
                         emit(QuestionNormalized(interpretation.interpreted))
                     technical = prepared.prompt.technical
                     professional = prepared.prompt.professional
+                    used = {entry.chunk.id for entry in technical.entries} if technical else set()
+                    sources = tuple(
+                        TechnicalSource(hit.chunk.id, hit.chunk.title, hit.chunk.section, hit.chunk.category,
+                                        hit.chunk.id in used)
+                        for hit in prepared.retrieval.hits
+                    )
                     emit(Retrieval(
                         prepared.retrieval.strategy, bool(prepared.retrieval.fallback_reason),
                         len(prepared.retrieval.hits), len(technical.entries) if technical else 0,
                         professional.retrieved if professional else 0, professional.used if professional else 0,
+                        sources,
                     ))
                     if protocol is not None and prepared.retrieval.fallback_reason:
                         protocol.diagnostic("[live] Technical retrieval used a fallback or was unavailable.")

@@ -1,0 +1,131 @@
+import Foundation
+import Testing
+@testable import InterviewCopilotCore
+
+@MainActor
+private final class FakeBackend: BackendClient {
+    var commands: [BackendCommand] = []
+    var shutdowns = 0
+    var output: AsyncThrowingStream<BackendMessage, any Error>.Continuation?
+    var sequence = 0
+    let session = "practice"
+
+    func launch(_ configuration: SessionConfiguration) throws -> AsyncThrowingStream<BackendMessage, any Error> {
+        let (stream, continuation) = AsyncThrowingStream<BackendMessage, any Error>.makeStream()
+        output = continuation
+        return stream
+    }
+    func send(_ command: BackendCommand) throws { commands.append(command) }
+    func shutdown() async { shutdowns += 1; output?.finish() }
+
+    func emit(_ payload: BackendEvent.Payload, generation: String? = nil, segment: String? = nil,
+              request: String? = nil) {
+        sequence += 1
+        output?.yield(.event(BackendEvent(sessionId: session, seq: sequence, requestId: request,
+                                       generationId: generation, segmentId: segment, payload: payload)))
+    }
+
+    func ready() {
+        emit(.ready)
+        emit(.starting)
+        emit(.started(.init(profile: "mobile", model: "configured", strategy: "bm25", autoQuestion: false)))
+    }
+}
+
+enum WaitError: Error { case expired(String) }
+
+@MainActor
+func waitUntil(_ name: String, timeout: Duration = .seconds(3), _ condition: () -> Bool) async throws {
+    let limit = ContinuousClock.now + timeout
+    while !condition() {
+        guard ContinuousClock.now < limit else { throw WaitError.expired(name) }
+        try await Task.sleep(for: .milliseconds(15))
+    }
+}
+
+@Test @MainActor func revisesSegmentsAndAssociatesStreamingWithGeneration() async throws {
+    let backend = FakeBackend()
+    let model = SessionViewModel { _ in backend }
+    model.start()
+    #expect(model.state == .preparing)
+    backend.ready()
+    backend.emit(.partial(.init(text: "git", timestampMs: 200, final: false)), segment: "1")
+    backend.emit(.partial(.init(text: "git re bass", timestampMs: 200, final: false)), segment: "1")
+    backend.emit(.final(.init(text: "How do you use git re bass?", timestampMs: 200, final: true)), segment: "1")
+    backend.emit(.partial(.init(text: "Old text", timestampMs: 200, final: false)), segment: "1")
+    try await waitUntil("final transcript") { model.transcript.first?.final == true }
+    #expect(backend.commands.map(\.type) == [.start])
+    #expect(model.transcript.count == 1)
+    #expect(model.state == .listening)
+
+    model.requestAnswer()
+    let request = try #require(backend.commands.last?.requestId)
+    backend.emit(.answerStarted(.init(origin: "manual", segmentIds: ["1"])), generation: "g1", request: request)
+    backend.emit(.normalized("How do you use Git rebase?"), generation: "g1", segment: "1", request: request)
+    backend.emit(.delta("Rebase "), generation: "g1", request: request)
+    backend.emit(.delta("bad"), generation: "older")
+    backend.emit(.delta("replays commits."), generation: "g1", request: request)
+    backend.emit(.metrics(.init(technicalRetrievalMs: 1, professionalRetrievalMs: nil, contextMs: 2,
+                                firstVisibleMs: 20, generationMs: 40, endToEndMs: 48, questionUnderstandingMs: 1)),
+                 generation: "g1", request: request)
+    backend.emit(.completed, generation: "g1", request: request)
+    try await waitUntil("response complete") { model.metrics != nil && model.state == .listening }
+    #expect(model.response == "Rebase replays commits.")
+    #expect(model.answerQuestion?.original == "How do you use git re bass?")
+    #expect(model.answerQuestion?.normalized == "How do you use Git rebase?")
+    await model.shutdown()
+    #expect(backend.commands.map(\.type) == [.start, .request, .stop])
+    #expect(model.state == .idle)
+}
+
+@Test @MainActor func cancelsAndIgnoresLateDeltasWhileCapturing() async throws {
+    let backend = FakeBackend()
+    let model = SessionViewModel { _ in backend }
+    model.start()
+    backend.ready()
+    backend.emit(.answerStarted(.init(origin: "automatic", segmentIds: [])), generation: "g1")
+    backend.emit(.delta("Kept"), generation: "g1")
+    try await waitUntil("first delta") { model.response == "Kept" }
+    model.cancelAnswer()
+    #expect(backend.commands.last?.type == .cancel)
+    #expect(model.cancellationPending)
+    backend.emit(.delta(" hidden"), generation: "g1")
+    backend.emit(.cancelled(reason: "requested", requestId: backend.commands.last?.requestId), generation: "g1")
+    backend.emit(.delta(" obsolete"), generation: "g1")
+    backend.emit(.final(.init(text: "Next question", timestampMs: 188, final: true)), segment: "2")
+    try await waitUntil("continued capture") { model.transcript.last?.id == "2" }
+    #expect(model.responseCancelled)
+    #expect(model.response == "Kept")
+    #expect(model.canRequest)
+    model.requestAnswer()
+    backend.emit(.answerStarted(.init(origin: "manual", segmentIds: ["2"])), generation: "g2")
+    backend.emit(.delta("Obsolete"), generation: "g1")
+    backend.emit(.delta("New answer"), generation: "g2")
+    try await waitUntil("new response") { model.response == "New answer" }
+    await model.shutdown()
+    #expect(backend.shutdowns == 1)
+}
+
+@Test @MainActor func rejectsAnOutOfOrderSessionAndShutsDown() async throws {
+    let backend = FakeBackend()
+    let model = SessionViewModel { _ in backend }
+    model.start()
+    backend.emit(.ready)
+    backend.sequence += 1
+    backend.emit(.started(.init(profile: "mobile", model: "configured", strategy: "bm25", autoQuestion: false)))
+    try await waitUntil("shutdown") { model.state == .error && !model.hasSession }
+    #expect(model.canStart)
+    #expect(backend.commands.map(\.type) == [.start, .stop])
+}
+
+@Test @MainActor func demoWorksWithoutLMStudio() async throws {
+    let model = SessionViewModel { _ in DemoBackendClient() }
+    model.configuration.autoQuestion = true
+    model.start()
+    try await waitUntil("demo answered", timeout: .seconds(5)) { model.metrics != nil && model.state == .listening }
+    #expect(model.transcript.count == 1)
+    #expect(model.answerQuestion?.normalized?.contains("Git rebase") == true)
+    #expect(model.retrieval?.sources?.first?.used == true)
+    await model.shutdown()
+    #expect(model.state == .idle)
+}

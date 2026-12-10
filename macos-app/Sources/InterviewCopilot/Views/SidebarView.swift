@@ -1,0 +1,110 @@
+import AppKit
+import InterviewCopilotCore
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct SidebarView: View {
+    @Bindable var model: SessionViewModel
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                Form {
+                    Section("Practice setup") {
+                        Picker("Profile", selection: $model.configuration.profile) {
+                            ForEach(SessionConfiguration.Profile.allCases) { Text($0.title).tag($0) }
+                        }
+                        Picker("Model", selection: $model.configuration.model) {
+                            ForEach(SessionConfiguration.Model.allCases) { Text($0.title).tag($0) }
+                        }
+                        Toggle("Detect questions automatically", isOn: $model.configuration.autoQuestion)
+                        Toggle("Use knowledge base (RAG)", isOn: $model.configuration.rag)
+                        Toggle("Demo backend", isOn: $model.configuration.demo)
+                    }
+
+                    Section("Local backend") {
+                        TextField("LM Studio URL", text: $model.configuration.endpoint)
+                            .textFieldStyle(.roundedBorder)
+                        Picker("API", selection: $model.configuration.api) {
+                            ForEach(SessionConfiguration.API.allCases) { Text($0.title).tag($0) }
+                        }
+                        FileChoice("Project folder", value: $model.configuration.project, directory: true)
+                        FileChoice("Python or uv", value: $model.configuration.launcher)
+                    }
+                    .disabled(model.configuration.demo)
+
+                    Section("Professional context") {
+                        FileChoice("Candidate TOML", value: $model.configuration.candidate,
+                                   types: [UTType(filenameExtension: "toml") ?? .plainText])
+                        FileChoice("Job description", value: $model.configuration.jobDescription,
+                                   types: [.plainText, UTType(filenameExtension: "md") ?? .text])
+                            .disabled(model.configuration.candidate == nil)
+                    }
+                    .disabled(model.configuration.demo)
+                }
+                .formStyle(.grouped)
+                .onChange(of: model.configuration.candidate) { _, candidate in
+                    if candidate == nil { model.configuration.jobDescription = nil }
+                }
+                .disabled(model.hasSession)
+            }
+            Divider()
+            Button {
+                if model.canStart { model.start() } else { model.stop() }
+            } label: {
+                Label(model.hasSession ? "Stop Practice Session" : "Start Practice Session",
+                      systemImage: model.hasSession ? "stop.fill" : "play.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+            .disabled(model.state == .stopping)
+            .padding(14)
+            .help("For interview practice and authorized use")
+        }
+        .navigationSplitViewColumnWidth(min: 238, ideal: 268, max: 330)
+    }
+}
+
+private struct FileChoice: View {
+    let label: String
+    @Binding var value: URL?
+    var directory: Bool
+    var types: [UTType]
+
+    init(_ label: String, value: Binding<URL?>, directory: Bool = false, types: [UTType] = []) {
+        self.label = label
+        self._value = value
+        self.directory = directory
+        self.types = types
+    }
+
+    var body: some View {
+        LabeledContent(label) {
+            HStack(spacing: 5) {
+                Button(value?.lastPathComponent ?? (directory || label == "Python or uv" ? "Auto" : "Choose…")) { choose() }
+                    .lineLimit(1)
+                    .help(value?.path ?? "Choose \(label.lowercased())")
+                    .accessibilityLabel("Choose \(label.lowercased())")
+                if value != nil {
+                    Button { value = nil } label: { Image(systemName: "xmark.circle.fill") }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Clear \(label.lowercased())")
+                }
+            }
+        }
+    }
+
+    private func choose() {
+        let open = NSOpenPanel()
+        open.canChooseDirectories = directory
+        open.canChooseFiles = !directory
+        open.allowsMultipleSelection = false
+        open.allowedContentTypes = types
+        open.directoryURL = directory ? value : value?.deletingLastPathComponent()
+        open.message = "Select \(label.lowercased())"
+        open.begin { result in
+            if result == .OK { value = open.url }
+        }
+    }
+}

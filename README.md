@@ -305,6 +305,11 @@ por stdout. O protocolo v1 cobre início e fim da sessão, transcrição,
 detecção, geração, métricas e cancelamento. O formato dos comandos e uma
 sessão de exemplo estão na [documentação do protocolo](docs/live-json-protocol.md).
 
+### Aplicativo macOS
+
+O [aplicativo SwiftUI](macos-app/README.md) usa o mesmo backend local e inclui
+um modo de demonstração para experimentar a interface sem captura ou LM Studio.
+
 ### Interpretar termos técnicos na fala
 
 O modo `live` usa os vocabulários TOML de `knowledge/vocabulary/`. O perfil

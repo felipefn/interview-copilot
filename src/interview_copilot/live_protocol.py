@@ -158,6 +158,15 @@ class QuestionNormalized:
 
 
 @dataclass(frozen=True, slots=True)
+class TechnicalSource:
+    chunk_id: str
+    title: str
+    section: str
+    category: str
+    used: bool
+
+
+@dataclass(frozen=True, slots=True)
 class Retrieval:
     type: ClassVar[str] = "retrieval.completed"
     strategy: str
@@ -166,6 +175,7 @@ class Retrieval:
     chunks_used: int
     professional_records_retrieved: int
     professional_records_used: int
+    sources: tuple[TechnicalSource, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
