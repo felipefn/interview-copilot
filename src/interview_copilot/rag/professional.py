@@ -1,0 +1,190 @@
+"""Read confirmed candidate records and select local professional evidence."""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import tomllib
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+from .context import quote_data
+from .retrieval import tokenize
+from .token_count import TokenCounter
+
+LOCAL_DIRECTORY = Path("professional/local")
+RESUME_DIRECTORY = LOCAL_DIRECTORY / "resumes"
+DEFAULT_PROFESSIONAL_BUDGET = 600
+_KINDS = {"experience", "professional_skill", "personal_project", "learning"}
+_PROFILES = {"mobile", "ai", "hybrid"}
+_STOP = set("""
+a an and are at be can could did do does for from had has have how i in is it of on or our
+the their this to use was what when where which who why will with would you your tell me
+about experience experienced work job ability skills skill engineer engineering professional
+como com da das de do dos e em eu foi no nos na nas o os ou para por qual que se seu sua um
+uma você sua sobre experiência profissional trabalho
+""".split())
+_RESUME_NAME = re.compile(r"[a-f0-9]{64}\.(?:md|markdown|txt)")
+
+
+@dataclass(frozen=True, slots=True)
+class ProfessionalRecord:
+    id: str
+    kind: str
+    title: str
+    profiles: tuple[str, ...]
+    skills: tuple[str, ...]
+    details: str
+    results: tuple[str, ...]
+    organization: str
+    role: str
+    fictional: bool
+
+    def as_evidence(self) -> str:
+        return quote_data({
+            "id": self.id, "kind": self.kind, "title": self.title, "skills": self.skills,
+            "details": self.details, "results": self.results,
+            **({"organization": self.organization} if self.organization else {}),
+            **({"role": self.role} if self.role else {}),
+            **({"fictional": True} if self.fictional else {}),
+        })
+
+
+@dataclass(frozen=True, slots=True)
+class CandidateProfile:
+    display_name: str
+    headline: str
+    records: tuple[ProfessionalRecord, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ProfessionalContext:
+    block: str
+    tokens: int
+    budget: int
+    retrieved: int
+    used: int
+
+
+def import_resume(source: Path, directory: Path = RESUME_DIRECTORY) -> Path:
+    """Keep a verbatim, private copy. Import does not confirm or extract any claims."""
+    suffix = source.suffix.lower()
+    if suffix not in (".md", ".markdown", ".txt"):
+        raise ValueError("Use a UTF-8 Markdown or text file (.md, .markdown, or .txt)")
+    data = source.read_bytes()
+    if not data.decode("utf-8-sig").strip():
+        raise ValueError("Cannot import an empty résumé")
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    target = directory / (hashlib.sha256(data).hexdigest() + suffix)
+    if target.exists() and target.read_bytes() == data:
+        return target
+    with NamedTemporaryFile(dir=directory, delete=False) as copy:
+        temp = Path(copy.name)
+        try:
+            copy.write(data)
+            copy.close()
+            temp.replace(target)
+        finally:
+            temp.unlink(missing_ok=True)
+    return target
+
+
+def load_candidate(path: Path, resumes: Path = RESUME_DIRECTORY) -> CandidateProfile:
+    with path.open("rb") as file:
+        data = tomllib.load(file)
+    if type(data.get("version")) is not int or data["version"] != 1:
+        raise ValueError("Candidate file must declare version = 1")
+    fictional = data.get("fictional", False)
+    candidate = data.get("candidate", {})
+    records = data.get("records", [])
+    if type(fictional) is not bool or not isinstance(candidate, dict) or not isinstance(records, list):
+        raise ValueError("Invalid candidate fields, records, or fictional flag")
+    confirmed = []
+    seen = set()
+    for record in records:
+        if not isinstance(record, dict) or type(record.get("confirmed", False)) is not bool:
+            raise ValueError("Each record must be a table with an optional boolean confirmed flag")
+        if not record.get("confirmed", False):
+            continue
+        record_id = _text(record, "id")
+        kind = _text(record, "kind")
+        profiles = _strings(record, "profiles")
+        title, details = _text(record, "title"), _text(record, "details")
+        organization, role = _text(record, "organization"), _text(record, "role")
+        results = _strings(record, "results")
+        if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", record_id) or record_id in seen:
+            raise ValueError(f"Invalid or duplicate professional record ID {record_id!r}")
+        if kind not in _KINDS or not profiles or set(profiles) - _PROFILES or not title or not details:
+            raise ValueError(f"{record_id}: specify a valid kind, profiles, title, and details")
+        if kind != "experience" and (organization or role):
+            raise ValueError(f"{record_id}: organization and role are reserved for experience records")
+        if kind not in ("experience", "personal_project") and results:
+            raise ValueError(f"{record_id}: results require an experience or personal project")
+        _check_resume(record, resumes)
+        confirmed.append(ProfessionalRecord(
+            record_id, kind, title, profiles, _strings(record, "skills"), details, results, organization, role, fictional,
+        ))
+        seen.add(record_id)
+    return CandidateProfile(_text(candidate, "display_name"), _text(candidate, "headline"), tuple(confirmed))
+
+
+def _text(data: dict, key: str) -> str:
+    value = data.get(key, "")
+    if not isinstance(value, str):
+        raise ValueError(f"{key} must be a string")
+    return value.strip()
+
+
+def _strings(data: dict, key: str) -> tuple[str, ...]:
+    values = data.get(key, [])
+    if not isinstance(values, list) or any(not isinstance(value, str) or not value.strip() for value in values):
+        raise ValueError(f"{key} must be an array of nonempty strings")
+    return tuple(dict.fromkeys(value.strip() for value in values))
+
+
+def _check_resume(record: dict, resumes: Path) -> None:
+    filename, excerpt = _text(record, "resume"), _text(record, "resume_excerpt")
+    if not filename and not excerpt:
+        return
+    if not _RESUME_NAME.fullmatch(filename) or not excerpt:
+        raise ValueError("A résumé reference requires an imported filename and a verbatim excerpt")
+    source = (resumes / filename).read_bytes()
+    if hashlib.sha256(source).hexdigest() != Path(filename).stem or excerpt not in source.decode("utf-8-sig"):
+        raise ValueError("The cited excerpt does not match the imported résumé")
+
+
+def retrieve_professional(
+    candidate: CandidateProfile, question: str, profile: str, job_description: str = "",
+) -> tuple[ProfessionalRecord, ...]:
+    question_terms = set(tokenize(question)) - _STOP
+    job_terms = set(tokenize(job_description)) - _STOP
+    matches = []
+    for record in candidate.records:
+        if profile not in record.profiles:
+            continue
+        terms = set(tokenize(" ".join((record.title, record.organization, record.role, record.details, *record.skills, *record.results))))
+        relevance = len(question_terms & terms)
+        if relevance:
+            matches.append((-relevance, -len(job_terms & terms), record.kind == "learning", record.id, record))
+    return tuple(match[-1] for match in sorted(matches))
+
+
+def build_professional_context(
+    records: Iterable[ProfessionalRecord], *, budget: int, counter: TokenCounter, fits_prompt: Callable[[str], bool],
+) -> ProfessionalContext:
+    """Pack whole confirmed records under the independent and shared token limits."""
+    if budget < 1:
+        raise ValueError("professional budget must be positive")
+    selected = []
+    block, size, retrieved = "", 0, 0
+    for record in records:
+        retrieved += 1
+        evidence = record.as_evidence()
+        proposed = "\n".join(("<professional_context>", *selected, evidence, "</professional_context>"))
+        tokens = counter.count_text(proposed)
+        if tokens <= budget and fits_prompt(proposed):
+            selected.append(evidence)
+            block, size = proposed, tokens
+    return ProfessionalContext(block, size, budget, retrieved, len(selected))

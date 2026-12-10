@@ -235,29 +235,44 @@ Inclua uma cópia da licença ao redistribuir o código adaptado ou o binário.
 
 ## Receber sugestões durante a transcrição
 
-No macOS 26 ou posterior, inicie o servidor local do LM Studio e carregue o
-modelo configurado. A partir da raiz do projeto, compile o CLI Swift e execute:
+No macOS 26 ou posterior, inicie o servidor local do LM Studio. A partir da raiz
+do projeto, compile o CLI Swift e escolha o perfil da simulação.
 
 ```bash
 swift build --package-path swift-capture
-uv run interview-copilot live --language en-US
+uv run interview-copilot live --language en-US --profile mobile
+uv run interview-copilot live --language en-US --profile hybrid --strategy hybrid \
+  --candidate professional/local/candidate.toml --job-description professional/local/vaga.txt --top-k 5
+uv run interview-copilot live --language en-US --profile ai --no-rag
 ```
 
-Reproduza uma pergunta em inglês. O CLI mostra as transcrições finais. Pressione
-Enter em uma linha vazia para pedir uma resposta curta à pergunta mais recente.
-Cada pedido usa até 60 segundos de contexto, incluindo a hipótese parcial mais
-recente quando ela acompanha a fala atual. O CLI continua recebendo áudio durante
-a geração e ignora novos pedidos até a sugestão em andamento terminar.
+Reproduza uma pergunta em inglês e pressione Enter em uma linha vazia. A fala
+mais recente, inclusive uma parcial, fornece a consulta principal. O histórico
+de até 60 segundos esclarece o contexto. Para uma continuação curta como
+“And how would you test it?”, a busca pode consultar também a fala anterior,
+preservando a prioridade dos primeiros resultados da consulta principal.
 
-`[suggestion]` mostra a resposta em streaming. `[timing]` mostra os tempos de
-cada etapa da requisição. Pressione Ctrl+C para cancelar a geração em andamento
-e encerrar a captura.
+O modelo, o tokenizer e os retrievers são preparados antes da captura e
+reutilizados até o fim da sessão. O padrão é perfil `hybrid`, com BM25 para
+`mobile` e `ai` e RRF para `hybrid`. O contexto técnico pode usar até 1.500
+tokens e o profissional até 600, dentro da janela do modelo e com a reserva de
+saída preservada. `--no-rag` pula a busca técnica. O contexto profissional fica
+disponível quando `--candidate` é informado.
+
+A captura continua durante o streaming. Digite `/cancel` e pressione Enter
+para cancelar apenas a sugestão. Pressione Ctrl+C para encerrar também a
+transcrição. Um pedido novo é aceito quando a geração anterior tiver terminado
+ou liberado seus recursos após o cancelamento.
+
+`[timing]` mostra separadamente retrieval técnico e profissional, construção
+do contexto, primeiro conteúdo visível, geração total e ponta a ponta desde
+Enter. O registro inclui o número de chunks recuperados e utilizados.
 
 ## Preparar a base de conhecimento local
 
 Os perfis em `knowledge/profiles/` definem o nível C1, as especialidades,
-os diretórios permitidos e as instruções de resposta de cada vaga. As instruções
-ficam disponíveis para a integração futura com a geração de respostas.
+os diretórios permitidos e as instruções de resposta de cada vaga. Os comandos
+`live` e `rag answer` usam as instruções do perfil escolhido.
 
 | Perfil | Vaga | Bases permitidas em `knowledge/` |
 |---|---|---|
@@ -392,6 +407,152 @@ os vetores do escopo selecionado. Com `--status`, o CLI mostra a quantidade de
 documentos, chunks e embeddings, os modelos armazenados e o tamanho do banco
 sem conectar ao LM Studio. Se uma atualização falhar, a transação preserva os
 dados anteriormente indexados.
+
+### Avaliar a recuperação
+
+```bash
+uv run interview-copilot rag evaluate --profile mobile --strategy all --top-k 5
+uv run interview-copilot rag evaluate --profile ai --strategy all --top-k 1 3 5
+uv run interview-copilot rag evaluate --profile hybrid --strategy all --split final --top-k 5 --output evaluation-hybrid.json
+```
+
+O [dataset de referência](evaluation/retrieval_golden.jsonl) contém 15 perguntas
+por perfil. Use `dev` para investigar mudanças e `final` para avaliar uma
+configuração já escolhida. O padrão é `dev`, com 10 perguntas por perfil.
+`--split all` combina as partições e deve ser usado só depois de fixar a
+configuração. As cinco perguntas finais por perfil ficam reservadas para
+avaliação. Cada partição inclui uma pergunta sem cobertura suficiente.
+
+As referências foram anotadas manualmente por caminho e seção, com grau 2
+para evidência direta e grau 1 para apoio. As métricas de qualidade são médias
+por pergunta coberta. Cada seção recebe crédito na primeira ocorrência. Chunks
+repetidos da mesma seção ocupam posições no ranking. Precision@K usa K no
+denominador, Recall@K usa o total de seções anotadas, MRR@K considera a
+primeira ocorrência relevante até K, e nDCG@K usa ganho `2^grau − 1`.
+Perguntas sem cobertura têm uma contagem separada de resultados retornados.
+
+O comando usa o mesmo corpus e o mesmo corte máximo para as estratégias
+selecionadas. O tempo de consulta inclui o embedding da pergunta em semantic
+e hybrid. A preparação do índice compartilhado, a consulta de aquecimento e
+a exportação ficam fora das latências média, P50 e P95. Com `--strategy bm25`,
+a avaliação roda localmente sem servidor de embeddings. O JSON reúne as
+métricas agregadas e os chunks retornados por pergunta.
+
+### Gerar uma resposta com evidências recuperadas
+
+```bash
+uv run interview-copilot rag answer "How would you resume a Flutter stream after reconnecting?" --profile mobile --strategy bm25 --top-k 5
+uv run interview-copilot rag answer "How would you resume a Flutter stream after reconnecting?" --profile mobile --no-rag
+uv run interview-copilot rag answer "How would you resume a Flutter stream after reconnecting?" --profile mobile --context-budget 1000 --output-json answer.json
+```
+
+`mobile` e `ai` usam BM25 por padrão. O padrão de `hybrid` é RRF.
+`--strategy bm25|semantic|hybrid` altera a estratégia para a execução. As
+estratégias que usam embeddings reutilizam o SQLite e recorrem ao BM25 com um
+diagnóstico se o índice ou o provider estiver indisponível. Com `--no-rag`, o
+comando mantém o perfil e as configurações de geração e pula a recuperação.
+
+`--context-budget` limita o bloco de evidências a 2.000 tokens por padrão.
+O SDK do LM Studio conta os tokens da instância local de geração e aplica o
+template de chat ativo ao prompt completo. O CLI
+reserva `IC_MAX_TOKENS` para a saída e verifica a janela da instância carregada.
+`--context-window` pode impor um limite menor ou informar a janela quando o
+servidor não retorna a configuração. [Contagem com o SDK do LM Studio](https://lmstudio.ai/docs/python/tokenization)
+
+Quando o tokenizer está indisponível, o CLI identifica a contagem como estimada.
+O cálculo combina um piso léxico, uma margem para o formato de chat e uma
+razão ajustável com `--estimate-bytes-per-token` (padrão 4,0, calibrado nos
+prompts de validação do Qwen 9B). O orçamento
+inclui metadados e delimitadores. Trechos duplicados, overlaps de prosa e
+templates profissionais marcados como vazios são descartados. Quando há
+espaço para parte de um chunk, o CLI pode enviar parágrafos ou blocos completos
+do início, preservando o ID original. Cada descarte mostra o motivo.
+
+A resposta oral sai em streaming. O relatório separa fontes recuperadas,
+trechos enviados e IDs que o modelo declarou ter citado. Uma citação declarada
+identifica um trecho enviado. Verificar se esse trecho sustenta a afirmação
+exige avaliação adicional. Os tempos mostram recuperação, construção do
+prompt, primeiro token visível, geração total e latência ponta a ponta.
+`--output-json` exporta a resposta completa, o orçamento, as latências, os
+motivos de descarte e os IDs que o modelo declarou citar.
+
+### Avaliar a geração
+
+O [dataset de geração](evaluation/generation_golden.jsonl) reúne 30 perguntas
+técnicas novas, dez por perfil. Por perfil, seis ficam na partição `dev` e
+quatro na `final`. Cada pergunta tem critérios técnicos, penalidades por erros
+conhecidos, trade-offs, referências e uma indicação de cobertura da base.
+
+```bash
+uv run interview-copilot rag evaluate-generation --split dev
+uv run interview-copilot rag evaluate-generation --split final
+```
+
+O comando roda Qwen3.5 9B MLX e o Qwen 27B local, cada um com e sem RAG,
+usando temperatura zero e limite de 384 tokens. O 9B usa o template local com
+thinking desligado. O 27B usa `reasoning="off"` na API nativa. Cada geração
+precisa reportar zero tokens de reasoning para entrar nos resultados. As
+condições com RAG usam o perfil correspondente, top-k 5 e orçamento de
+2.000 tokens de evidência. Use `--split all` para rodar ambas as partições
+depois de fixar a configuração.
+
+Cada resposta completa é salva em `runs/`. Repita o comando com o mesmo
+diretório e dataset para continuar uma execução interrompida. `summary.json`
+reúne medianas de latência e de tokens de saída por partição e condição.
+`review.jsonl` contém respostas e rubricas sem os nomes dos modelos ou a
+condição RAG. Para correção cega, copie o arquivo e preencha as listas
+`met_required_points`, `present_technical_errors` e `met_tradeoffs` com os
+índices dos itens, começando em 1. Use uma lista vazia quando nenhum item da
+categoria se aplicar a uma resposta revisada.
+
+```bash
+uv run interview-copilot rag evaluate-generation --split final --ratings minhas-avaliacoes.jsonl
+```
+
+A nota técnica é a fração dos pontos obrigatórios atendidos após descontar
+um ponto por erro técnico identificado, com piso de zero. Os trade-offs são
+registrados separadamente. A importação usa a rubrica original e conserva a
+distinção entre respostas revisadas e pendentes.
+
+### Usar contexto profissional local
+
+```bash
+uv run interview-copilot rag professional import-cv "$HOME/Documents/curriculo.md"
+mkdir -p professional/local
+install -m 600 professional/templates/candidate.toml professional/local/candidate.toml
+```
+
+O importador aceita Markdown ou texto UTF-8 e guarda uma cópia privada em
+`professional/local/resumes/`. A importação preserva o texto original. Edite
+o TOML local e preencha apenas fatos que você pode confirmar. Cada registro
+declara os perfis em que pode ser usado e um tipo. Use `experience` para
+trabalho profissional, `professional_skill` para competências,
+`personal_project` para projetos pessoais e `learning` para tecnologias
+em aprendizado. Acrescente resultados documentados quando aplicável.
+Um registro entra na recuperação após `confirmed = true`. Para associá-lo ao
+currículo importado, preencha `resume` com o nome retornado pelo importador e
+`resume_excerpt` com o trecho literal que sustenta o registro.
+
+```bash
+uv run interview-copilot rag answer "How would you implement offline sync in Flutter?" \
+  --profile mobile --candidate professional/local/candidate.toml \
+  --job-description professional/local/vaga.txt --professional-budget 600
+```
+
+`--candidate` ativa o contexto profissional para aquela execução e exige um
+servidor LM Studio em loopback. A busca profissional usa a pergunta e os
+perfis permitidos. A descrição opcional da vaga dá prioridade entre registros
+com a mesma relevância para a pergunta. O texto bruto da vaga e do currículo
+permanece nos arquivos locais. O prompt recebe os registros selecionados em
+um bloco distinto dos trechos técnicos. Quando faltam fatos relevantes, o
+modelo é orientado a explicar como abordaria o problema.
+
+O orçamento profissional padrão é de 600 tokens e ambos os blocos precisam
+caber na janela total do modelo. Quando usado junto com `--candidate`,
+`--no-rag` desativa apenas a busca técnica. Guarde eventuais relatórios
+pessoais de `--output-json` em `professional/local/`. O repositório inclui um
+[template vazio](professional/templates/candidate.toml) e um
+[exemplo fictício](professional/examples/candidate-fictional.toml).
 
 ## Próximos passos
 

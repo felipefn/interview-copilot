@@ -1,0 +1,208 @@
+"""Prepare and stream profile-specific answers from a live transcript snapshot."""
+
+from __future__ import annotations
+
+import re
+import sqlite3
+from collections.abc import AsyncGenerator, Callable, Iterator, Sequence
+from contextlib import ExitStack, aclosing, closing, contextmanager
+from dataclasses import dataclass, replace
+from pathlib import Path
+from time import perf_counter
+
+from ..config import Settings
+from ..llm.client import LLMClient, LLMError
+from ..llm.prompts import Message
+from ..llm.streaming import StreamMetrics
+from ..transcription.source import TranscriptionEvent
+from .answer import (
+    AnswerRetrieval,
+    PreparedAnswerPrompt,
+    _display,
+    answer_strategy,
+    load_professional_inputs,
+    pack_answer_prompt,
+)
+from .answer_prompt import CitationStream
+from .embeddings import EmbeddingError
+from .professional import CandidateProfile, retrieve_professional
+from .profiles import InterviewProfile, load_profiles
+from .retrieval import DEFAULT_TOP_K, tokenize
+from .search import ingest_technical_knowledge, open_retrieval_session
+from .token_count import DEFAULT_ESTIMATE_BYTES_PER_TOKEN, TokenRuntime, token_runtime
+
+LIVE_TECHNICAL_BUDGET = 1500
+_FOLLOW_UP = re.compile(r"^(?:and|then|what about|how about)\b|\b(?:it|that|this|those|these|them)\b", re.I)
+
+
+def select_live_question(snapshot: Sequence[TranscriptionEvent]) -> tuple[str, tuple[Message, ...]]:
+    audible = tuple(event for event in snapshot if event.text.strip())
+    if not audible:
+        raise ValueError("Waiting for recent speech.")
+    history = tuple({"role": "user", "content": event.text.strip()} for event in audible[:-1])
+    return audible[-1].text.strip(), history
+
+
+@dataclass(frozen=True, slots=True)
+class PreparedLiveAnswer:
+    question: str
+    retrieval: AnswerRetrieval
+    prompt: PreparedAnswerPrompt
+    technical_ms: float | None
+    professional_ms: float | None
+    context_ms: float
+
+
+class LiveAnswerSession:
+    def __init__(
+        self, settings: Settings, profile: InterviewProfile, runtime: TokenRuntime,
+        technical: Callable[[str], AnswerRetrieval] | None, *, candidate: CandidateProfile | None = None,
+        job_description: str = "", top_k: int = DEFAULT_TOP_K,
+    ) -> None:
+        self.settings = settings
+        self.profile = profile
+        self.runtime = runtime
+        self._technical = technical
+        self._candidate = candidate
+        self._job_description = job_description
+        self._top_k = top_k
+
+    def prepare(self, snapshot: Sequence[TranscriptionEvent]) -> PreparedLiveAnswer:
+        question, history = select_live_question(snapshot)
+        follow_up = (
+            f"{question}\n{history[-1]['content']}"
+            if history and len(tokenize(question)) <= 12 and _FOLLOW_UP.search(question) else None
+        )
+        technical_ms = professional_ms = None
+        if self._technical is None:
+            retrieval = AnswerRetrieval("disabled")
+        else:
+            started = perf_counter()
+            retrieval = self._retrieve(question, follow_up)
+            technical_ms = (perf_counter() - started) * 1000
+        professional_records = None
+        if self._candidate is not None:
+            started = perf_counter()
+            professional_records = retrieve_professional(self._candidate, question, self.profile.id, self._job_description)
+            if not professional_records and follow_up is not None:
+                professional_records = retrieve_professional(
+                    self._candidate, follow_up, self.profile.id, self._job_description,
+                )
+            professional_ms = (perf_counter() - started) * 1000
+
+        started = perf_counter()
+        prompt = pack_answer_prompt(
+            question, self.profile, retrieval, self.runtime, budget=LIVE_TECHNICAL_BUDGET,
+            reserve=self.settings.max_tokens, no_rag=self._technical is None, history=history,
+            professional_records=professional_records,
+        )
+        return PreparedLiveAnswer(question, retrieval, prompt, technical_ms, professional_ms, (perf_counter() - started) * 1000)
+
+    def _retrieve(self, question: str, follow_up: str | None) -> AnswerRetrieval:
+        assert self._technical is not None
+        try:
+            primary = self._technical(question)
+        except (EmbeddingError, OSError, sqlite3.Error) as error:
+            return AnswerRetrieval("unavailable", fallback_reason=str(error))
+        if follow_up is None or primary.strategy == "unavailable":
+            return primary
+        try:
+            secondary = self._technical(follow_up)
+        except (EmbeddingError, OSError, sqlite3.Error) as error:
+            return replace(primary, fallback_reason=str(error))
+        half = (self._top_k + 1) // 2
+        ordered = (*primary.hits[:half], *secondary.hits, *primary.hits[half:])
+        distinct = {}
+        for hit in ordered:
+            distinct.setdefault(hit.chunk.id, hit)
+        return AnswerRetrieval(primary.strategy, tuple(distinct.values())[:self._top_k],
+                               primary.fallback_reason or secondary.fallback_reason)
+
+
+@contextmanager
+def open_live_answer_session(
+    root: Path, settings: Settings, *, profile: str, strategy: str | None, top_k: int, no_rag: bool,
+    candidate_path: Path | None, job_path: Path | None,
+) -> Iterator[LiveAnswerSession]:
+    profiles = load_profiles(root)
+    if profile not in profiles:
+        raise ValueError(f"Unknown interview profile {profile!r}")
+    selected_profile = profiles[profile]
+    candidate, job_description = load_professional_inputs(settings, candidate_path, job_path)
+
+    with ExitStack() as stack:
+        technical = None
+        if not no_rag:
+            try:
+                corpus = ingest_technical_knowledge(root, profile=profile)
+            except (OSError, ValueError) as error:
+                unavailable = AnswerRetrieval("unavailable", fallback_reason=str(error))
+
+                def technical(query: str) -> AnswerRetrieval:
+                    return unavailable
+            else:
+                session = stack.enter_context(open_retrieval_session(
+                    corpus, profile=profile, strategy=answer_strategy(profile, strategy), settings=settings,
+                ))
+
+                def technical(query: str) -> AnswerRetrieval:
+                    return session.search(query, top_k=top_k)
+
+        with closing(LLMClient(settings)) as client:
+            settings = replace(settings, model=client.warm_model())
+        runtime = stack.enter_context(token_runtime(
+            settings, window_cap=None, estimate_bytes_per_token=DEFAULT_ESTIMATE_BYTES_PER_TOKEN,
+        ))
+        yield LiveAnswerSession(replace(settings, model=runtime.model_id), selected_profile, runtime, technical,
+                                candidate=candidate, job_description=job_description, top_k=top_k)
+
+
+async def stream_live_answer(
+    prepared: PreparedLiveAnswer, client: LLMClient, triggered_at: float, report: Callable[[str], None],
+) -> AsyncGenerator[str, None]:
+    if prepared.retrieval.fallback_reason:
+        reason = _display(" ".join(prepared.retrieval.fallback_reason.split()))
+        report(f"[live] Technical retrieval ({prepared.retrieval.strategy}): {reason}")
+    if prepared.prompt.runtime.fallback_reason:
+        report(f"[live] Token counting: {prepared.prompt.runtime.counter.method}")
+
+    technical = prepared.prompt.technical
+    professional = prepared.prompt.professional
+    entries = technical.entries if technical is not None else ()
+    citations = CitationStream() if entries else None
+    metrics = StreamMetrics()
+    first_visible = None
+    cited = ()
+    async with aclosing(client.astream_messages(prepared.prompt.messages, metrics)) as stream:
+        async for piece in stream:
+            visible = citations.feed(piece) if citations else piece
+            if visible:
+                if visible.strip() and first_visible is None:
+                    first_visible = (perf_counter() - metrics.started_at) * 1000
+                yield visible
+    if citations is not None:
+        tail, cited = citations.finish(entry.label for entry in entries)
+        if tail:
+            if tail.strip() and first_visible is None:
+                first_visible = (perf_counter() - metrics.started_at) * 1000
+            yield tail
+    if first_visible is None:
+        raise LLMError("LM Studio completed the stream without a spoken answer.")
+    total_ms = (metrics.total * 1000) if metrics.total is not None else (perf_counter() - metrics.started_at) * 1000
+    end_to_end = (perf_counter() - triggered_at) * 1000
+    if cited:
+        sources = ", ".join(entry.chunk.title for entry in entries if entry.label in cited)
+        report(f"[sources cited by model, support unverified] {_display(' '.join(sources.split()))}")
+    report(
+        f"[timing] technical retrieval={_duration(prepared.technical_ms)}"
+        f"  professional retrieval={_duration(prepared.professional_ms)}"
+        f"  context={_duration(prepared.context_ms)}  first visible={_duration(first_visible)}"
+        f"  generation={_duration(total_ms)}  end-to-end={_duration(end_to_end)}"
+        f"  chunks retrieved={len(prepared.retrieval.hits)}  chunks used={len(entries)}"
+        f"  professional records retrieved={professional.retrieved if professional else 0}"
+        f"  professional records used={professional.used if professional else 0}"
+    )
+
+
+def _duration(value: float | None) -> str:
+    return f"{value:.1f} ms" if value is not None else "n/a"

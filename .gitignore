@@ -14,3 +14,6 @@ wheels/
 
 # Local RAG index and SQLite sidecar files
 /.cache/rag/
+
+# Résumés, candidate profiles, job descriptions and private generation reports
+/professional/local/

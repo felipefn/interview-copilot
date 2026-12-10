@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import AsyncGenerator, Iterator, Sequence
+from contextlib import aclosing
 from functools import cached_property
 from typing import Any
 
@@ -150,16 +151,18 @@ class LLMClient:
         return self._settings
 
     def stream_suggestion(self, question: str, metrics: StreamMetrics | None = None) -> Iterator[str]:
-        """Yield the suggested answer for ``question`` as text chunks.
+        """Yield the suggested answer for ``question`` as text chunks."""
+        yield from self.stream_messages(prompts.build_messages(question), metrics)
 
-        Raises an :class:`LLMError` subclass (connection, timeout or HTTP
-        error) with a user-friendly message; these are safe to print as-is.
-        """
+    def stream_messages(
+        self, messages: Sequence[prompts.Message], metrics: StreamMetrics | None = None,
+    ) -> Iterator[str]:
+        """Stream a system/user message pair through the configured backend."""
         metrics = metrics or StreamMetrics()
         openai_compatible = self._settings.backend == "openai"
         stream = ChatStream(metrics, openai_compatible=openai_compatible)
         try:
-            request = self._request(prompts.build_messages(question))
+            request = self._request(messages)
             with self._http.stream("POST", self._chat_endpoint(), json=request) as response:
                 metrics.mark("headers")
                 if not response.is_success:
@@ -179,11 +182,19 @@ class LLMClient:
         self, transcript: str, metrics: StreamMetrics | None = None,
     ) -> AsyncGenerator[str, None]:
         """Stream a suggestion without blocking capture and close the connection on cancellation."""
+        async with aclosing(self.astream_messages(prompts.build_context_messages(transcript), metrics)) as stream:
+            async for piece in stream:
+                yield piece
+
+    async def astream_messages(
+        self, messages: Sequence[prompts.Message], metrics: StreamMetrics | None = None,
+    ) -> AsyncGenerator[str, None]:
+        """Stream prepared messages using either LM Studio backend."""
         metrics = metrics or StreamMetrics()
         openai_compatible = self._settings.backend == "openai"
         stream = ChatStream(metrics, openai_compatible=openai_compatible)
         try:
-            request = self._request(prompts.build_context_messages(transcript))
+            request = self._request(messages)
             async with self._async_http.stream("POST", self._chat_endpoint(), json=request) as response:
                 metrics.mark("headers")
                 if not response.is_success:

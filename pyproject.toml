@@ -7,6 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "openai>=3.46.0",
     "httpx2>=2.16.0",
+    "lmstudio>=1.5,<2",
     "numpy>=2.2",
 ]
 

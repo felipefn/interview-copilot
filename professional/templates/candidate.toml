@@ -1,0 +1,22 @@
+# Blank template. Copy to professional/local/ and confirm only facts you can substantiate.
+version = 1
+records = []
+
+[candidate]
+display_name = ""
+headline = ""
+
+# To add the first record, remove records = [] above and uncomment a block like this.
+# [[records]]
+# id = ""
+# kind = "experience"  # experience, professional_skill, personal_project, or learning
+# profiles = ["mobile", "hybrid"]
+# title = ""
+# skills = []
+# details = ""
+# confirmed = false
+# organization = ""  # optional, for experience only
+# role = ""          # optional, for experience only
+# results = []       # experience or personal_project; include only documented outcomes
+# resume = ""        # optional imported basename from rag professional import-cv
+# resume_excerpt = ""  # optional verbatim supporting text, required when resume is set

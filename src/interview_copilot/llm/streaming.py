@@ -18,6 +18,8 @@ class StreamMetrics:
     model_instance: str | None = None
     model_load: float | None = None
     reasoning_tokens: int | None = None
+    input_tokens: int | None = None
+    output_tokens: int | None = None
 
     def mark(self, name: str) -> None:
         if getattr(self, name) is None:
@@ -79,7 +81,10 @@ class ChatStream:
                 raise ValueError(event["error"]["message"])
             case "chat.end":
                 self.metrics.mark("total")
-                self.metrics.reasoning_tokens = event.get("result", {}).get("stats", {}).get("reasoning_output_tokens")
+                stats = event.get("result", {}).get("stats", {})
+                self.metrics.reasoning_tokens = stats.get("reasoning_output_tokens")
+                self.metrics.input_tokens = stats.get("input_tokens")
+                self.metrics.output_tokens = stats.get("total_output_tokens")
         return ""
 
     def _openai_event(self, event: dict) -> str:
@@ -89,6 +94,8 @@ class ChatStream:
         if self.metrics.model_instance is None and (model := event.get("model")):
             self.metrics.model_instance = model
         if usage := event.get("usage"):
+            self.metrics.input_tokens = usage.get("prompt_tokens")
+            self.metrics.output_tokens = usage.get("completion_tokens")
             details = usage.get("completion_tokens_details") or {}
             if (count := details.get("reasoning_tokens", usage.get("reasoning_tokens"))) is not None:
                 self.metrics.reasoning_tokens = count

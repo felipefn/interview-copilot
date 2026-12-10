@@ -8,17 +8,18 @@ from collections import Counter
 from contextlib import closing
 from pathlib import Path
 from time import perf_counter
-from typing import TYPE_CHECKING
 
 from .chunking import DEFAULT_CHUNK_SIZE, DEFAULT_OVERLAP
-from .embeddings import EmbeddingConfiguration, EmbeddingError, EmbeddingUnavailableError, QueryEmbeddingDimensionError
-from .hybrid import HybridHit, HybridOptions, HybridRetriever, HybridSearchResults
+from .context import DEFAULT_CONTEXT_BUDGET
+from .embeddings import EmbeddingConfiguration, EmbeddingError
+from .evaluation import DEFAULT_DATASET, SPLITS, STRATEGIES
+from .hybrid import HybridHit, HybridOptions, HybridSearchResults
 from .index import SQLiteIndexStore
-from .ingestion import IngestionResult, ingest_knowledge
-from .retrieval import DEFAULT_TOP_K, BM25Retriever, Retriever, SearchResults
-
-if TYPE_CHECKING:
-    from .semantic import SemanticSearchResults
+from .ingestion import ingest_knowledge
+from .professional import DEFAULT_PROFESSIONAL_BUDGET
+from .retrieval import DEFAULT_TOP_K, BM25Retriever, SearchResults
+from .search import search_embedded
+from .token_count import DEFAULT_ESTIMATE_BYTES_PER_TOKEN
 
 
 def run_rag(args: list[str]) -> int:
@@ -53,7 +54,52 @@ def run_rag(args: list[str]) -> int:
                         help=f"Hybrid candidates per strategy, at least top-k (default: {hybrid_defaults.candidates}).")
     search.add_argument("--fallback-bm25", action="store_true",
                         help="Allow hybrid search to use BM25 if the embedding service is unavailable.")
+    evaluate = commands.add_parser("evaluate", help="Compare retrievers against the labeled golden dataset.")
+    evaluate.add_argument("--profile", required=True, metavar="ID", help="Use the mobile, ai, or hybrid profile.")
+    evaluate.add_argument("--strategy", choices=("all", *STRATEGIES), default="all")
+    evaluate.add_argument("--split", choices=SPLITS, default="dev", help="Evaluate dev or reserved final questions.")
+    evaluate.add_argument("--top-k", action="extend", nargs="+", type=int, metavar="K",
+                          help=f"One or more rank cutoffs (default: {DEFAULT_TOP_K}).")
+    evaluate.add_argument("--dataset", type=Path, default=DEFAULT_DATASET, metavar="PATH")
+    evaluate.add_argument("--output", type=Path, metavar="PATH", help="Write aggregate and per-question results as JSON.")
+    generation = commands.add_parser("evaluate-generation", help="Run the four-model/RAG generation matrix.")
+    generation.add_argument("--split", choices=SPLITS, default="dev", help="Use dev or reserved final questions.")
+    generation.add_argument("--dataset", type=Path, metavar="PATH", help="Override the generation golden dataset.")
+    generation.add_argument("--output", type=Path, metavar="DIRECTORY", help="Store or resume the generation matrix.")
+    generation.add_argument("--ratings", type=Path, metavar="PATH", help="Score submitted rubric ratings offline.")
+    answer = commands.add_parser("answer", help="Stream an interview answer with optional retrieved evidence.")
+    answer.add_argument("question", help="Interview question in English.")
+    answer.add_argument("--profile", required=True, metavar="ID", help="Use the mobile, ai, or hybrid profile.")
+    answer.add_argument("--strategy", choices=STRATEGIES, help="Override the profile's default retrieval strategy.")
+    answer.add_argument("--top-k", type=int, default=DEFAULT_TOP_K, metavar="K")
+    answer.add_argument("--context-budget", type=int, default=DEFAULT_CONTEXT_BUDGET, metavar="TOKENS",
+                        help=f"Limit the serialized evidence block (default: {DEFAULT_CONTEXT_BUDGET}).")
+    answer.add_argument("--context-window", type=int, metavar="TOKENS",
+                        help="Cap the loaded model's window, or supply it when automatic discovery is unavailable.")
+    answer.add_argument("--estimate-bytes-per-token", type=float, default=DEFAULT_ESTIMATE_BYTES_PER_TOKEN,
+                        help="Calibrate the fallback estimate used when the local tokenizer is unavailable.")
+    answer.add_argument("--output-json", type=Path, metavar="PATH", help="Save the answer, sources, and metrics as JSON.")
+    answer.add_argument("--no-rag", action="store_true", help="Generate for the same profile without technical retrieval.")
+    answer.add_argument("--candidate", type=Path, metavar="TOML", help="Use a local file of confirmed professional records.")
+    answer.add_argument("--job-description", type=Path, metavar="FILE", help="Prioritize candidates using a local job description.")
+    answer.add_argument("--professional-budget", type=int, default=DEFAULT_PROFESSIONAL_BUDGET, metavar="TOKENS",
+                        help=f"Limit the professional evidence block (default: {DEFAULT_PROFESSIONAL_BUDGET}).")
+    professional = commands.add_parser("professional", help="Manage local sources for professional context.")
+    professional_commands = professional.add_subparsers(dest="professional_command", required=True)
+    resume = professional_commands.add_parser("import-cv", help="Copy a Markdown or text résumé into private local storage.")
+    resume.add_argument("file", type=Path, metavar="FILE")
     options = parser.parse_args(args)
+
+    if options.command == "professional":
+        from .professional import import_resume
+
+        try:
+            path = import_resume(options.file)
+        except (OSError, ValueError) as error:
+            resume.exit(1, f"{resume.prog}: {error}\n")
+        print(f"Imported résumé: {path}")
+        print(f"Résumé reference for TOML: {path.name}")
+        return 0
 
     if options.command == "search":
         try:
@@ -72,6 +118,52 @@ def run_rag(args: list[str]) -> int:
             return _run_index(options.profile, rebuild=options.rebuild, status_only=options.status)
         except (EmbeddingError, OSError, ValueError, sqlite3.Error) as error:
             index.exit(1, f"{index.prog}: {error}\n")
+
+    if options.command == "evaluate":
+        from .evaluation_cli import run_evaluation
+
+        try:
+            return run_evaluation(
+                profile=options.profile, strategy=options.strategy, split=options.split,
+                top_ks=options.top_k or (DEFAULT_TOP_K,), dataset=options.dataset, output=options.output,
+            )
+        except (EmbeddingError, OSError, ValueError, sqlite3.Error) as error:
+            evaluate.exit(1, f"{evaluate.prog}: {error}\n")
+
+    if options.command == "answer":
+        from ..llm.client import LLMError
+        from .answer import run_answer
+
+        try:
+            return run_answer(
+                options.question, profile=options.profile, strategy=options.strategy,
+                top_k=options.top_k, budget=options.context_budget, no_rag=options.no_rag,
+                context_window=options.context_window, estimate_bytes_per_token=options.estimate_bytes_per_token,
+                output_json=options.output_json, candidate_path=options.candidate, job_path=options.job_description,
+                professional_budget=options.professional_budget,
+            )
+        except LLMError as error:
+            hint = f"\n{error.hint}" if error.hint else ""
+            answer.exit(1, f"\n{answer.prog}: {error.message}{hint}\n")
+        except (OSError, ValueError) as error:
+            answer.exit(1, f"{answer.prog}: {error}\n")
+        except KeyboardInterrupt:
+            answer.exit(130, "\nInterrupted.\n")
+
+    if options.command == "evaluate-generation":
+        from ..llm.client import LLMError
+        from .generation_eval import GENERATION_DATASET, run_generation_evaluation, score_generation_evaluation
+
+        dataset = options.dataset or GENERATION_DATASET
+        output = options.output or Path(".cache/rag") / f"generation-eval-{options.split}"
+        try:
+            if options.ratings is not None:
+                return score_generation_evaluation(dataset, output, options.ratings)
+            return run_generation_evaluation(dataset, output, options.split)
+        except (LLMError, OSError, ValueError) as error:
+            generation.exit(1, f"{generation.prog}: {error}\n")
+        except KeyboardInterrupt:
+            generation.exit(130, "\nInterrupted. Completed generations are saved.\n")
 
     try:
         result = ingest_knowledge(Path("knowledge"), profile=options.profile,
@@ -130,7 +222,7 @@ def _run_search(
     results: SearchResults
     fallback_reason = None
     if strategy in ("semantic", "hybrid"):
-        embedded_results, index_ms = _search_embedded(corpus, query, profile, top_k, hybrid_options)
+        embedded_results, index_ms = search_embedded(corpus, query, profile, top_k, hybrid_options)
         results = embedded_results
         elapsed_ms = embedded_results.query_ms
         if isinstance(embedded_results, HybridSearchResults):
@@ -183,49 +275,3 @@ def _run_search(
                 print(f"Version: {chunk.version}")
         print(f"\n{chunk.content}")
     return 0
-
-
-def _search_embedded(
-    corpus: IngestionResult, query: str, profile: str | None, top_k: int, options: HybridOptions | None,
-) -> tuple[SemanticSearchResults | HybridSearchResults, float]:
-    from ..config import Settings
-    from .embeddings import LMStudioEmbeddingProvider
-    from .semantic import SemanticRetriever, SemanticSearchResults
-
-    if not query.strip():
-        if options is not None:
-            return HybridSearchResults((), len(corpus.chunks), None, None, None, 0.0), 0.0
-        return SemanticSearchResults((), len(corpus.chunks), 0.0, 0.0, 0.0), 0.0
-
-    settings = Settings.from_env()
-    store = SQLiteIndexStore.from_env()
-    configuration = EmbeddingConfiguration.for_lm_studio(settings)
-    expected_dimension = None
-    started = perf_counter()
-    bm25 = BM25Retriever(corpus.chunks) if options is not None else None
-    index_ms = (perf_counter() - started) * 1000
-    with closing(LMStudioEmbeddingProvider(settings)) as provider:
-        while True:
-            started = perf_counter()
-            semantic: Retriever | EmbeddingUnavailableError
-            try:
-                update = store.update(
-                    corpus, provider, configuration, scoped=profile is not None, expected_dimension=expected_dimension,
-                )
-                semantic = SemanticRetriever(corpus.chunks, provider, document_embeddings=update.embeddings)
-            except EmbeddingUnavailableError as error:
-                if options is None or not options.fallback_bm25:
-                    raise
-                semantic = error
-            index_ms += (perf_counter() - started) * 1000
-            try:
-                if options is not None and bm25 is not None:
-                    hybrid = HybridRetriever(bm25, semantic, options)
-                    return hybrid.search(query, profile=profile, top_k=top_k), index_ms
-                assert isinstance(semantic, SemanticRetriever)
-                return semantic.search(query, profile=profile, top_k=top_k), index_ms
-            except QueryEmbeddingDimensionError as error:
-                # The server may have replaced a model under the same ID since indexing.
-                if expected_dimension is not None:
-                    raise
-                expected_dimension = error.actual

@@ -1,0 +1,46 @@
+# Fictional illustration. These records describe an invented candidate.
+version = 1
+fictional = true
+
+[candidate]
+display_name = "Fictional candidate"
+headline = "Demo of mobile and applied AI records"
+
+[[records]]
+id = "fictional-offline"
+kind = "experience"
+profiles = ["mobile", "hybrid"]
+title = "Fictional offline inventory project"
+skills = ["Flutter", "offline synchronization"]
+details = "Implemented a durable outbox and reconciled queued inventory edits after reconnect."
+organization = "Fictional Workshop"
+role = "Mobile engineer"
+results = ["Replayed pending edits after a simulated process restart."]
+confirmed = true
+
+[[records]]
+id = "fictional-search"
+kind = "personal_project"
+profiles = ["ai", "hybrid"]
+title = "Fictional personal search prototype"
+skills = ["Python", "BM25"]
+details = "Built a local search prototype over a small collection of public notes."
+confirmed = true
+
+[[records]]
+id = "fictional-async"
+kind = "professional_skill"
+profiles = ["ai", "hybrid"]
+title = "Fictional asynchronous programming competency"
+skills = ["Python", "asyncio"]
+details = "Can structure concurrent I/O around task groups and cancellation."
+confirmed = true
+
+[[records]]
+id = "fictional-swift"
+kind = "learning"
+profiles = ["mobile", "hybrid"]
+title = "Fictional Swift learning goal"
+skills = ["Swift", "actors"]
+details = "Practicing actor isolation in small learning exercises."
+confirmed = true
