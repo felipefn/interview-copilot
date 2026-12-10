@@ -10,94 +10,143 @@ import signal
 import sys
 from collections.abc import AsyncGenerator, Callable
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import ExitStack, aclosing, suppress
+from contextlib import (
+    AbstractAsyncContextManager,
+    AsyncExitStack,
+    ExitStack,
+    aclosing,
+    asynccontextmanager,
+    nullcontext,
+    redirect_stdout,
+    suppress,
+)
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 from .config import Settings
 from .conversation import ConversationContextManager
+from .live_protocol import (
+    AnswerCancelled,
+    AnswerCompleted,
+    AnswerDelta,
+    AnswerMetrics,
+    AnswerStarted,
+    Command,
+    CommandError,
+    CommandLines,
+    CommandType,
+    Error,
+    JsonSessionOutput,
+    Payload,
+    QuestionDetected,
+    QuestionNormalized,
+    Retrieval,
+    SessionReady,
+    SessionStarted,
+    SessionStarting,
+    SessionStopped,
+    Transcript,
+)
+from .live_terminal import LiveTerminal, TerminalSessionOutput
 from .llm.client import LLMClient, LLMError
 from .llm.streaming import StreamMetrics
 from .question_detection import DEFAULT_QUESTION_SILENCE_MS, DetectedQuestion, QuestionDecision, QuestionDetector
 from .transcription.source import SwiftTranscriptionSource, TranscriptionError, TranscriptionEvent, TranscriptionSource
 
 type TranscriptStream = Callable[[str, StreamMetrics], AsyncGenerator[str, None]]
-type SnapshotStream = Callable[[tuple[TranscriptionEvent, ...], StreamMetrics], AsyncGenerator[str, None]]
+type Snapshot = tuple[TranscriptionEvent, ...]
+type SnapshotStream = Callable[[Snapshot, StreamMetrics], AsyncGenerator[str, None]]
+type PipelineStream = Callable[[Snapshot, StreamMetrics, Callable[[Payload], None]], AsyncGenerator[str, None]]
+type SessionOutput = TerminalSessionOutput | JsonSessionOutput
+type StopReason = Literal["requested", "eof", "interrupted", "source_ended", "error"]
 
 
-class LiveTerminal:
-    def __init__(self) -> None:
-        self._suggestion_open = False
+@dataclass(frozen=True, slots=True)
+class SessionPipeline:
+    profile: str
+    model: str
+    strategy: str
+    stream: PipelineStream
 
-    def line(self, message: str) -> None:
-        self.end_suggestion()
-        print(message, flush=True)
 
-    def piece(self, text: str) -> None:
-        if not self._suggestion_open:
-            print("[suggestion] ", end="")
-            self._suggestion_open = True
-        print(text, end="", flush=True)
-
-    def end_suggestion(self) -> None:
-        if self._suggestion_open:
-            print(flush=True)
-            self._suggestion_open = False
+@dataclass(slots=True)
+class Generation:
+    id: str
+    request_id: str | None
+    segment_id: str
+    entered: bool = False
+    cancellation: AnswerCancelled | None = None
 
 
 class GenerationTrigger:
-    """Starts a suggestion from a transcript snapshot and serializes generation."""
+    """Start suggestions from frozen snapshots, one at a time."""
 
     def __init__(
         self,
         context: ConversationContextManager,
         stream: TranscriptStream | None,
         terminal: LiveTerminal,
-        *, snapshot_stream: SnapshotStream | None = None,
+        *, snapshot_stream: SnapshotStream | None = None, pipeline_stream: PipelineStream | None = None,
+        output: SessionOutput | None = None,
     ) -> None:
         self._context = context
         self._stream = stream
         self._snapshot_stream = snapshot_stream
-        self._terminal = terminal
+        self._pipeline_stream = pipeline_stream
+        self._output = output if output is not None else TerminalSessionOutput(terminal)
         self._task: asyncio.Task[None] | None = None
+        self._generation: Generation | None = None
+        self._next_generation = 1
         self._stopping = False
 
     @property
     def active(self) -> bool:
         return self._task is not None and not self._task.done()
 
-    def request(self, snapshot: tuple[TranscriptionEvent, ...] | None = None) -> bool:
+    def request(
+        self, snapshot: Snapshot | None = None, *, request_id: str | None = None,
+        origin: Literal["manual", "automatic"] = "manual", segment_ids: tuple[str, ...] = (),
+    ) -> bool:
         if self._stopping:
             return False
         if self.active:
-            self._terminal.line("[live] A suggestion is already in progress.")
+            self._reject("answer_in_progress", "A suggestion is already in progress.", request_id)
             return False
         metrics = StreamMetrics()
         if snapshot is None:
             snapshot = self._context.snapshot()
         if not snapshot:
-            self._terminal.line("[live] Waiting for recent speech.")
+            self._reject("no_transcript", "Waiting for recent speech.", request_id)
             return False
 
-        if self._snapshot_stream is not None:
-            self._task = asyncio.create_task(self._generate(self._snapshot_stream(snapshot, metrics), None))
-        else:
-            assert self._stream is not None
-            transcript = "\n".join(f"[{event.type}] {event.text.strip()}" for event in snapshot)
-            self._task = asyncio.create_task(self._generate(self._stream(transcript, metrics), metrics))
+        generation = Generation(f"g{self._next_generation}", request_id, snapshot[-1].segment_id)
+        self._next_generation += 1
+        self._generation = generation
+        self._task = asyncio.create_task(self._generate(snapshot, metrics, generation))
+        self._emit(generation, AnswerStarted(origin, segment_ids or (generation.segment_id,)), with_segment=True)
         return True
 
-    def cancel(self) -> bool:
-        task = self._task
-        if task is None or task.done() or task.cancelling():
+    def _reject(self, code: str, message: str, request_id: str | None) -> None:
+        if isinstance(self._output, JsonSessionOutput):
+            self._output.emit(Error(code, message), request_id=request_id)
+        else:
+            self._output.diagnostic(f"[live] {message}")
+
+    def cancel(self, request_id: str | None = None, *, stopping: bool = False) -> bool:
+        task, generation = self._task, self._generation
+        if task is None or task.done() or generation is None or generation.cancellation is not None:
             return False
-        task.cancel()
+        generation.cancellation = AnswerCancelled("session_stopped" if stopping else "requested", request_id)
+        # A task cancelled before its first step never runs its cleanup or emits a terminal event.
+        if generation.entered:
+            task.cancel()
         return True
 
     def stop(self) -> None:
-        if self._stopping:
-            return
-        self._stopping = True
-        self.cancel()
+        if not self._stopping:
+            self._stopping = True
+            self.cancel(stopping=True)
 
     async def close(self) -> None:
         self.stop()
@@ -105,25 +154,55 @@ class GenerationTrigger:
             with suppress(asyncio.CancelledError):
                 await self._task
 
-    async def _generate(self, stream: AsyncGenerator[str, None], metrics: StreamMetrics | None) -> None:
+    def _emit(self, generation: Generation, payload: Payload, *, with_segment: bool = False) -> None:
+        self._output.emit(
+            payload, request_id=generation.request_id, generation_id=generation.id,
+            segment_id=generation.segment_id if with_segment else None,
+        )
+
+    async def _generate(self, snapshot: Snapshot, metrics: StreamMetrics, generation: Generation) -> None:
+        generation.entered = True
+        if generation.cancellation is not None:
+            self._emit(generation, generation.cancellation)
+            return
+
+        legacy = self._snapshot_stream is None and self._pipeline_stream is None
         try:
+            if self._pipeline_stream is not None:
+                def publish(payload: Payload) -> None:
+                    self._emit(generation, payload, with_segment=isinstance(payload, QuestionNormalized))
+
+                stream = self._pipeline_stream(snapshot, metrics, publish)
+            elif self._snapshot_stream is not None:
+                stream = self._snapshot_stream(snapshot, metrics)
+            else:
+                assert self._stream is not None
+                transcript = "\n".join(f"[{event.type}] {event.text.strip()}" for event in snapshot)
+                stream = self._stream(transcript, metrics)
             async with aclosing(stream) as pieces:
                 async for piece in pieces:
-                    if metrics is not None and piece.strip():
+                    if legacy and piece.strip():
                         metrics.mark("visible")
-                    self._terminal.piece(piece)
-        except LLMError as error:
-            self._terminal.line(f"[error] {error.message}")
-            if error.hint:
-                self._terminal.line(f"[hint] {error.hint}")
-        except (OSError, ValueError) as error:
-            self._terminal.line(f"[error] {error}")
+                    self._emit(generation, AnswerDelta(piece))
+        except asyncio.CancelledError:
+            self._emit(generation, generation.cancellation or AnswerCancelled("session_stopped"))
+            raise
+        except Exception as error:
+            if isinstance(self._output, JsonSessionOutput):
+                self._output.diagnostic(f"[live] answer_failed ({type(error).__name__})")
+                self._emit(generation, Error("answer_failed", "The backend could not generate a suggestion."))
+            elif isinstance(error, (LLMError, OSError, ValueError)):
+                message = error.message if isinstance(error, LLMError) else str(error)
+                self._output.diagnostic(f"[error] {message}")
+                if isinstance(error, LLMError) and error.hint:
+                    self._output.diagnostic(f"[hint] {error.hint}")
+            else:
+                raise
         else:
-            if metrics is not None:
+            if legacy:
                 metrics.mark("total")
-                self._terminal.line(f"[timing] {metrics.summary()}")
-        finally:
-            self._terminal.end_suggestion()
+                self._output.diagnostic(f"[timing] {metrics.summary()}")
+            self._emit(generation, AnswerCompleted())
 
 
 async def run_live_session(
@@ -131,17 +210,25 @@ async def run_live_session(
     stream: TranscriptStream | None,
     stdin_fd: int,
     *, snapshot_stream: SnapshotStream | None = None, terminal: LiveTerminal | None = None,
-    detector: QuestionDetector | None = None,
-) -> None:
+    detector: QuestionDetector | None = None, protocol: JsonSessionOutput | None = None,
+    open_pipeline: Callable[[Callable[[str], None] | None], AbstractAsyncContextManager[SessionPipeline]] | None = None,
+) -> int:
     context = ConversationContextManager()
     terminal = terminal or LiveTerminal()
-    trigger = GenerationTrigger(context, stream, terminal, snapshot_stream=snapshot_stream)
+    output = protocol if protocol is not None else TerminalSessionOutput(terminal)
     loop = asyncio.get_running_loop()
+    command_lines = CommandLines() if protocol is not None else None
+    start_gate = asyncio.Event()
+    start_id: str | None = None
+    stop_id: str | None = None
+    stop_reason: StopReason | None = None
+    trigger: GenerationTrigger | None = None
+    capturing = False
     pending_input = b""
-    stopping = False
-    input_error = None
+    input_error: OSError | None = None
     silence_timer: asyncio.TimerHandle | None = None
     waiting_question: tuple[DetectedQuestion, float] | None = None
+    exit_code = 0
 
     def cancel_timer() -> None:
         nonlocal silence_timer
@@ -149,26 +236,43 @@ async def run_live_session(
             silence_timer.cancel()
             silence_timer = None
 
+    def stop(reason: StopReason) -> None:
+        nonlocal stop_reason
+        if stop_reason is not None:
+            return
+        stop_reason = reason
+        cancel_timer()
+        loop.remove_reader(stdin_fd)
+        start_gate.set()
+        if trigger is not None:
+            trigger.stop()
+        if capturing:
+            source.request_stop()
+
     def handle_decision(decision: QuestionDecision) -> None:
         nonlocal waiting_question
+        assert trigger is not None
         question = decision.question
         if question is None:
-            terminal.line(f"[question] rejected | {decision.reason}")
+            output.diagnostic(f"[question] rejected | {decision.reason}")
             return
-        terminal.line(f"[question] detected | {question.kind} | {decision.reason} | {question.original!r}")
-        if trigger.active:
+        segment_ids = tuple(event.segment_id for event in question.segments)
+        deferred = trigger.active
+        output.emit(
+            QuestionDetected(question.original, question.kind, decision.reason, segment_ids, deferred),
+            segment_id=segment_ids[0],
+        )
+        if deferred:
             waiting_question = (question, loop.time())
-            terminal.line("[question] Generation active. Press Enter after it ends to request this question.")
         else:
             waiting_question = None
-            trigger.request(question.snapshot(context.snapshot()))
+            trigger.request(question.snapshot(context.snapshot()), origin="automatic", segment_ids=segment_ids)
 
     def on_silence() -> None:
         assert detector is not None
-        if stopping:
+        if stop_reason is not None:
             return
-        decision = detector.on_silence(loop.time())
-        if decision is not None:
+        if (decision := detector.on_silence(loop.time())) is not None:
             handle_decision(decision)
         schedule_silence()
 
@@ -179,10 +283,11 @@ async def run_live_session(
         if detector.deadline is not None:
             silence_timer = loop.call_at(detector.deadline, on_silence)
 
-    def request_manually() -> None:
+    def request_manually(request_id: str | None = None) -> None:
         nonlocal waiting_question
+        assert trigger is not None
         if detector is None:
-            trigger.request()
+            trigger.request(request_id=request_id)
             return
         snapshot = context.snapshot()
         question = detector.pending_question(loop.time())
@@ -191,73 +296,143 @@ async def run_live_session(
             and (question is None or question.segments[0].timestamp_ms < waiting_question[0].segments[0].timestamp_ms)
         ):
             question = waiting_question[0]
+        segment_ids = ()
         if question is not None:
             snapshot = question.snapshot(snapshot)
-        if trigger.request(snapshot):
+            segment_ids = tuple(event.segment_id for event in question.segments)
+        if trigger.request(snapshot, request_id=request_id, segment_ids=segment_ids):
             detector.mark_submitted(snapshot)
             waiting_question = None
             schedule_silence()
 
-    def stop() -> None:
-        nonlocal stopping
-        if stopping:
-            return
-        stopping = True
-        cancel_timer()
-        loop.remove_reader(stdin_fd)
-        trigger.stop()
-        source.request_stop()
+    def dispatch(command: Command) -> None:
+        nonlocal start_id, stop_id
+        request_id = command.request_id
+        if command.type is CommandType.START and start_id is None:
+            start_id = request_id
+            output.emit(SessionStarting(), request_id=request_id)
+            start_gate.set()
+        elif command.type is CommandType.STOP:
+            stop_id = request_id
+            stop("requested")
+        elif trigger is None or command.type is CommandType.START:
+            output.emit(Error("invalid_state", "Command is unavailable in the current session state."), request_id=request_id)
+        elif command.type is CommandType.REQUEST:
+            request_manually(request_id)
+        elif not trigger.cancel(request_id):
+            output.emit(Error("no_active_answer", "There is no suggestion to cancel."), request_id=request_id)
 
     def on_input() -> None:
         nonlocal pending_input, input_error
-        if stopping:
+        if stop_reason is not None:
             return
         try:
             data = os.read(stdin_fd, 4096)
         except OSError as error:
             input_error = error
-            stop()
+            stop("error")
             return
         if not data:
-            stop()
+            if command_lines is not None and (error := command_lines.finish()) is not None:
+                output.emit(Error(error.code, str(error)))
+            stop("eof")
+            return
+        if command_lines is not None:
+            for item in command_lines.feed(data):
+                if isinstance(item, CommandError):
+                    output.emit(Error(item.code, str(item)), request_id=item.request_id)
+                else:
+                    dispatch(item)
+                if stop_reason is not None:
+                    break
             return
         lines = (pending_input + data).split(b"\n")
         pending_input = lines.pop()
+        assert trigger is not None
         for line in lines:
             command = line.strip()
             if not command:
                 request_manually()
             elif command.lower() == b"/cancel":
                 if trigger.cancel():
-                    terminal.line("[live] Cancelling the suggestion. Capture continues.")
+                    output.diagnostic("[live] Cancelling the suggestion. Capture continues.")
                 else:
-                    terminal.line("[live] No suggestion to cancel.")
+                    output.diagnostic("[live] No suggestion to cancel.")
 
-    loop.add_signal_handler(signal.SIGINT, stop)
+    loop.add_signal_handler(signal.SIGINT, lambda: stop("interrupted"))
+    if protocol is not None:
+        protocol.on_disconnect = lambda: stop("eof")
     try:
-        loop.add_reader(stdin_fd, on_input)
-        terminal.line("[live] Transcribing system audio. Enter requests a suggestion. /cancel cancels it. Ctrl+C stops the session.")
-        if detector is not None:
-            terminal.line(f"[live] Automatic question detection enabled | silence {detector.silence * 1000:g} ms")
-        async with aclosing(source.events()) as events:
-            async for event in events:
-                if not context.apply(event):
-                    continue
-                if event.type == "final" and event.text.strip():
-                    terminal.line(f"[final] {event.text}")
-                if detector is not None and not stopping:
-                    for decision in detector.observe(event, loop.time()):
-                        handle_decision(decision)
-                    schedule_silence()
-        if input_error is not None:
-            raise input_error
+        try:
+            async with AsyncExitStack() as resources:
+                if protocol is not None:
+                    loop.add_reader(stdin_fd, on_input)
+                    output.emit(SessionReady())
+                    await start_gate.wait()
+                pipeline = None
+                if stop_reason is None and open_pipeline is not None:
+                    reporter = None if protocol is not None else output.diagnostic
+                    if reporter is not None:
+                        reporter("[live] Preparing the model, tokenizer, and session retrieval.")
+                    pipeline = await resources.enter_async_context(open_pipeline(reporter))
+                if stop_reason is None:
+                    trigger = GenerationTrigger(
+                        context, stream, terminal, snapshot_stream=snapshot_stream, output=output,
+                        pipeline_stream=pipeline.stream if pipeline is not None else None,
+                    )
+                    resources.push_async_callback(trigger.close)
+                    if pipeline is not None or protocol is not None:
+                        output.emit(SessionStarted(
+                            pipeline.profile if pipeline else "", pipeline.model if pipeline else "",
+                            pipeline.strategy if pipeline else "", detector is not None,
+                        ), request_id=start_id)
+                    if protocol is None:
+                        loop.add_reader(stdin_fd, on_input)
+                        output.diagnostic("[live] Transcribing system audio. Enter requests a suggestion. /cancel cancels it. Ctrl+C stops the session.")
+                    if detector is not None:
+                        output.diagnostic(f"[live] Automatic question detection enabled | silence {detector.silence * 1000:g} ms")
+                    capturing = True
+                    try:
+                        async with aclosing(source.events()) as events:
+                            async for event in events:
+                                if not context.apply(event):
+                                    continue
+                                output.emit(Transcript(event.text, event.timestamp_ms, event.type == "final"),
+                                            segment_id=event.segment_id)
+                                if detector is not None and stop_reason is None:
+                                    for decision in detector.observe(event, loop.time()):
+                                        handle_decision(decision)
+                                    schedule_silence()
+                    finally:
+                        capturing = False
+                        stop("source_ended")
+                if input_error is not None:
+                    raise input_error
+        except Exception as error:
+            if protocol is None:
+                raise
+            if input_error is not None:
+                failure = Error("stdin_error", "The backend could not read commands.", fatal=True)
+            elif trigger is None:
+                failure = Error("startup_failed", "The backend could not start the live session.", fatal=True)
+            elif isinstance(error, TranscriptionError):
+                failure = Error("transcription_failed", "System audio transcription failed.", fatal=True)
+            else:
+                failure = Error("session_failed", "The live session encountered an unexpected error.", fatal=True)
+            output.diagnostic(f"[live] {failure.code} ({type(error).__name__})")
+            output.emit(failure, request_id=start_id if trigger is None else None)
+            stop_reason = "error"
+            exit_code = 1
     finally:
         cancel_timer()
         loop.remove_reader(stdin_fd)
-        try:
-            await trigger.close()
-        finally:
-            loop.remove_signal_handler(signal.SIGINT)
+        loop.remove_signal_handler(signal.SIGINT)
+        if protocol is not None:
+            protocol.on_disconnect = None
+            output.emit(SessionStopped(stop_reason or "interrupted"), request_id=stop_id)
+    if protocol is None and trigger is None and stop_reason == "interrupted":
+        return 130
+    return exit_code
 
 
 async def _run_in_worker[T](pool: ThreadPoolExecutor, work: Callable[[], T]) -> T:
@@ -274,7 +449,7 @@ async def _run_in_worker[T](pool: ThreadPoolExecutor, work: Callable[[], T]) -> 
 def run_live(args: list[str]) -> int:
     from .question_understanding import DEFAULT_VOCABULARY
     from .rag.answer import answer_strategy
-    from .rag.live_answer import open_live_answer_session, stream_live_answer
+    from .rag.live_answer import LiveAnswerTiming, open_live_answer_session, stream_live_answer
     from .rag.retrieval import DEFAULT_TOP_K
 
     parser = argparse.ArgumentParser(prog="interview-copilot live")
@@ -300,48 +475,76 @@ def run_live(args: list[str]) -> int:
                         help="enable experimental automatic question detection (default: manual)")
     parser.add_argument("--question-silence-ms", type=float, default=DEFAULT_QUESTION_SILENCE_MS,
                         help=f"quiet time to confirm complete wording (default: {DEFAULT_QUESTION_SILENCE_MS} ms)")
-    options = parser.parse_args(args)
+    parser.add_argument("--json", action="store_true", help="use the versioned JSON Lines session protocol")
+    with redirect_stdout(sys.stderr) if "--json" in args else nullcontext():
+        options = parser.parse_args(args)
     if options.top_k < 1:
         parser.error("--top-k must be positive")
     if not math.isfinite(options.question_silence_ms) or options.question_silence_ms <= 0:
         parser.error("--question-silence-ms must be positive and finite")
     source = SwiftTranscriptionSource(options.swift_binary, options.language)
     detector = QuestionDetector(options.question_silence_ms) if options.auto_question else None
+    protocol = JsonSessionOutput(sys.stdout, sys.stderr) if options.json else None
 
-    async def session(pool: ThreadPoolExecutor) -> None:
-        terminal = LiveTerminal()
-        resources = ExitStack()
-        try:
-            terminal.line("[live] Preparing the model, tokenizer, and session retrieval.")
-            state = await _run_in_worker(pool, lambda: resources.enter_context(open_live_answer_session(
-                Path("knowledge"), Settings.from_env(), profile=options.profile, strategy=options.strategy,
-                top_k=options.top_k, no_rag=options.no_rag, candidate_path=options.candidate, job_path=options.job_description,
-                vocabulary_dir=options.vocabulary_dir, normalize=not options.no_normalization,
-            )))
-            client = LLMClient(state.settings)
-
-            async def stream(snapshot: tuple[TranscriptionEvent, ...], request: StreamMetrics) -> AsyncGenerator[str, None]:
-                prepared = await _run_in_worker(pool, lambda: state.prepare(snapshot))
-                async with aclosing(stream_live_answer(prepared, client, request.started_at, terminal.line)) as output:
-                    async for piece in output:
-                        yield piece
-
-            technique = "disabled" if options.no_rag else answer_strategy(options.profile, options.strategy)
-            terminal.line(f"[live] Profile {options.profile} | Model {state.settings.model} | Technical retrieval {technique}")
+    async def session(pool: ThreadPoolExecutor) -> int:
+        @asynccontextmanager
+        async def open_pipeline(report: Callable[[str], None] | None):
+            resources = ExitStack()
             try:
-                await run_live_session(source, None, sys.stdin.fileno(), snapshot_stream=stream, terminal=terminal,
-                                       detector=detector)
+                state = await _run_in_worker(pool, lambda: resources.enter_context(open_live_answer_session(
+                    Path("knowledge"), Settings.from_env(), profile=options.profile, strategy=options.strategy,
+                    top_k=options.top_k, no_rag=options.no_rag, candidate_path=options.candidate, job_path=options.job_description,
+                    vocabulary_dir=options.vocabulary_dir, normalize=not options.no_normalization,
+                )))
+                client = LLMClient(state.settings)
+
+                async def stream(snapshot: Snapshot, request: StreamMetrics, emit: Callable[[Payload], None]):
+                    prepared = await _run_in_worker(pool, lambda: state.prepare(snapshot))
+                    interpretation = prepared.interpretation
+                    if interpretation is not None and interpretation.original != interpretation.interpreted:
+                        emit(QuestionNormalized(interpretation.interpreted))
+                    technical = prepared.prompt.technical
+                    professional = prepared.prompt.professional
+                    emit(Retrieval(
+                        prepared.retrieval.strategy, bool(prepared.retrieval.fallback_reason),
+                        len(prepared.retrieval.hits), len(technical.entries) if technical else 0,
+                        professional.retrieved if professional else 0, professional.used if professional else 0,
+                    ))
+                    if protocol is not None and prepared.retrieval.fallback_reason:
+                        protocol.diagnostic("[live] Technical retrieval used a fallback or was unavailable.")
+                    if protocol is not None and prepared.prompt.runtime.fallback_reason:
+                        protocol.diagnostic("[live] Exact token counting was unavailable.")
+
+                    def timing(values: LiveAnswerTiming) -> None:
+                        emit(AnswerMetrics(
+                            prepared.technical_ms, prepared.professional_ms, prepared.context_ms, values.first_visible_ms,
+                            values.generation_ms, values.end_to_end_ms, prepared.understanding_ms,
+                        ))
+
+                    async with aclosing(stream_live_answer(
+                        prepared, client, request.started_at, report, on_timing=timing,
+                    )) as answer:
+                        async for piece in answer:
+                            yield piece
+
+                try:
+                    technique = "disabled" if options.no_rag else answer_strategy(options.profile, options.strategy)
+                    yield SessionPipeline(options.profile, state.settings.model, technique, stream)
+                finally:
+                    await client.aclose()
             finally:
-                await client.aclose()
-        finally:
-            await _run_in_worker(pool, resources.close)
+                await _run_in_worker(pool, resources.close)
+
+        return await run_live_session(source, None, sys.stdin.fileno(), detector=detector, protocol=protocol,
+                                      open_pipeline=open_pipeline)
 
     try:
-        with ThreadPoolExecutor(max_workers=1, thread_name_prefix="live-rag") as pool:
-            asyncio.run(session(pool))
+        with redirect_stdout(sys.stderr) if options.json else nullcontext():
+            with ThreadPoolExecutor(max_workers=1, thread_name_prefix="live-rag") as pool:
+                return asyncio.run(session(pool))
     except (OSError, ValueError, TranscriptionError, LLMError) as error:
-        print(f"[error] {error}", file=sys.stderr)
+        print(f"[error] {error}" if protocol is None else "[error] Live session could not be initialized.",
+              file=sys.stderr)
         return 1
     except KeyboardInterrupt:
         return 130
-    return 0

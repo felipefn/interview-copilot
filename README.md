@@ -298,6 +298,13 @@ modelo, execute:
 uv run python tests/test_question_detection.py --report
 ```
 
+### Controlar uma sessão por JSON Lines
+
+`uv run interview-copilot live --json` habilita comandos por stdin e eventos
+por stdout. O protocolo v1 cobre início e fim da sessão, transcrição,
+detecção, geração, métricas e cancelamento. O formato dos comandos e uma
+sessão de exemplo estão na [documentação do protocolo](docs/live-json-protocol.md).
+
 ### Interpretar termos técnicos na fala
 
 O modo `live` usa os vocabulários TOML de `knowledge/vocabulary/`. O perfil

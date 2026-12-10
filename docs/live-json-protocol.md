@@ -1,0 +1,139 @@
+# Protocolo Live JSON Lines v1
+
+Execute `uv run interview-copilot live --json` a partir da raiz do projeto. As
+opções de perfil, idioma, estratégia, contexto profissional e detecção
+automática são as mesmas do CLI tradicional. Cada processo executa uma sessão.
+O backend aguarda `session.start` antes de preparar o pipeline e abrir a captura.
+
+## Transporte e comandos
+
+Envie um objeto JSON UTF-8 por linha em stdin. Cada linha deve terminar em
+`\n` e ter até 16.384 bytes antes do terminador. Use exatamente os campos
+`version` (o inteiro `1`), `type` e `request_id`. Escolha um identificador
+diferente para cada comando, com 1 a 64 caracteres ASCII entre letras,
+dígitos, ponto, hífen e sublinhado. Leia stdout e stderr continuamente e em
+canais separados. Cada evento é enviado com flush imediato.
+
+| Comando | Quando enviar | Confirmação |
+| --- | --- | --- |
+| `session.start` | Depois de `session.ready`, uma vez por processo | `session.starting`, seguido de `session.started` após a preparação |
+| `answer.request` | Com a sessão iniciada, fala recente e nenhuma geração ativa | `answer.started` com um novo `generation_id` |
+| `answer.cancel` | Com uma geração ativa | `answer.cancelled` após fechar o stream. A captura continua |
+| `session.stop` | A partir de `session.ready`, inclusive durante a preparação | `session.stopped` após liberar a geração, a captura e os recursos da sessão |
+
+`session.started` indica que o pipeline está pronto para iniciar a captura.
+A disponibilidade de fala é indicada pelos eventos de transcrição. A preparação
+local já iniciada pode terminar antes que os recursos sejam liberados. EOF e
+Ctrl+C também encerram a sessão. O processo retorna 0 em um encerramento
+normal e 1 em uma falha de execução da sessão. Erros de argumentos do próprio
+CLI seguem a convenção do argparse.
+
+Versão incompatível, JSON inválido, campos desconhecidos e comandos fora de
+estado retornam `error` sem fechar a sessão. Os códigos incluem
+`invalid_json`, `invalid_command`, `unsupported_version`, `unknown_command`,
+`line_too_long`, `invalid_state`, `no_transcript`, `answer_in_progress` e
+`no_active_answer`. Uma falha de geração retorna `answer_failed` com o ID da
+geração. Falhas fatais da sessão usam `fatal: true` e são seguidas de encerramento.
+
+## Eventos
+
+Todo evento tem `version`, `type`, `session_id`, `seq` e `payload`. A sequência
+começa em 1 e cresce de um em um em stdout, inclusive quando a transcrição se
+intercala com uma resposta. `request_id`, `generation_id` e `segment_id` aparecem
+no envelope quando aplicáveis. `session.stopped` é o último evento da sessão.
+
+| Evento | Campos de `payload` |
+| --- | --- |
+| `session.ready`, `session.starting` | Objeto vazio |
+| `session.started` | `profile`, `model`, estratégia configurada (`strategy`) e `auto_question` |
+| `transcription.partial`, `transcription.final` | `text`, `timestamp_ms` e `final`. O timestamp é o início do segmento no áudio |
+| `question.detected` | Pergunta original (`text`), `kind`, `reason`, `segment_ids` e `deferred` |
+| `question.normalized` | `text` com a interpretação utilizada quando a normalização altera a pergunta |
+| `answer.started` | `origin` (`manual` ou `automatic`) e `segment_ids` da pergunta |
+| `retrieval.completed` | Estratégia efetiva (`strategy`), `fallback`, `chunks_retrieved`, `chunks_used`, `professional_records_retrieved` e `professional_records_used` |
+| `answer.delta` | `text` incremental. Concatene os deltas da mesma geração na ordem recebida, preservando espaços e quebras de linha |
+| `answer.metrics` | `technical_retrieval_ms`, `professional_retrieval_ms`, `context_ms`, `first_visible_ms`, `generation_ms`, `end_to_end_ms` e `question_understanding_ms`. Medidas indisponíveis são `null` |
+| `answer.completed` | Objeto vazio |
+| `answer.cancelled` | `reason` (`requested` ou `session_stopped`) e o `cancel_request_id`, quando houver |
+| `error` | `code`, `message` e `fatal` |
+| `session.stopped` | `reason` (`requested`, `eof`, `interrupted`, `source_ended` ou `error`) |
+
+Substitua cada parcial pela próxima revisão com o mesmo `segment_id`, até o
+evento final. Para uma pergunta com vários segmentos, o envelope usa o primeiro
+ID e `segment_ids` contém a ordem original. A normalização é associada à
+geração e usa o mesmo ID de segmento de `answer.started`.
+
+Uma geração tem um `answer.started` e um único desfecho, que pode ser
+`answer.completed`, `answer.cancelled` ou um `error` com `generation_id`.
+Uma geração manual mantém o `request_id` do pedido original em todos os seus
+eventos. Uma geração automática não tem `request_id`. O comando de cancelamento
+é correlacionado pelo campo `payload.cancel_request_id`. Durante uma geração,
+`question.detected` com `deferred: true` indica uma nova pergunta disponível
+para solicitação manual depois que a geração terminar.
+
+O stdout transporta a fala e a sugestão de que a interface precisa. Retrieval
+profissional transmite apenas contagens. O protocolo omite currículo, descrição
+da vaga, histórico do prompt, trechos recuperados, chaves e conteúdo de
+reasoning. Diagnósticos vão para stderr. Erros estruturados omitem a mensagem
+bruta da exceção e o comando bruto recebido.
+
+## Exemplo completo
+
+Esta sessão usa `--auto-question`. Envie `start-1` depois de `session.ready`.
+O áudio gera `g1`. Envie `cancel-1` depois de um delta, `answer-2` depois da
+confirmação do cancelamento e `stop-1` depois da conclusão de `g2`.
+
+**Stdin**
+
+```jsonl
+{"version":1,"type":"session.start","request_id":"start-1"}
+{"version":1,"type":"answer.cancel","request_id":"cancel-1"}
+{"version":1,"type":"answer.request","request_id":"answer-2"}
+{"version":1,"type":"session.stop","request_id":"stop-1"}
+```
+
+**Stdout**
+
+```jsonl
+{"version":1,"type":"session.ready","session_id":"ecff10427fb34302a879842938ef7886","seq":1,"payload":{}}
+{"version":1,"type":"session.starting","session_id":"ecff10427fb34302a879842938ef7886","seq":2,"request_id":"start-1","payload":{}}
+{"version":1,"type":"session.started","session_id":"ecff10427fb34302a879842938ef7886","seq":3,"request_id":"start-1","payload":{"profile":"mobile","model":"qwen3.5-9b-mlx","strategy":"bm25","auto_question":true}}
+{"version":1,"type":"transcription.partial","session_id":"ecff10427fb34302a879842938ef7886","seq":4,"segment_id":"1","payload":{"text":"How does git re bass","timestamp_ms":1320,"final":false}}
+{"version":1,"type":"transcription.final","session_id":"ecff10427fb34302a879842938ef7886","seq":5,"segment_id":"1","payload":{"text":"How does git re bass affect commits?","timestamp_ms":1320,"final":true}}
+{"version":1,"type":"question.detected","session_id":"ecff10427fb34302a879842938ef7886","seq":6,"segment_id":"1","payload":{"text":"How does git re bass affect commits?","kind":"direct question","reason":"complete wording and final question mark","segment_ids":["1"],"deferred":false}}
+{"version":1,"type":"answer.started","session_id":"ecff10427fb34302a879842938ef7886","seq":7,"generation_id":"g1","segment_id":"1","payload":{"origin":"automatic","segment_ids":["1"]}}
+{"version":1,"type":"question.normalized","session_id":"ecff10427fb34302a879842938ef7886","seq":8,"generation_id":"g1","segment_id":"1","payload":{"text":"How does Git rebase affect commits?"}}
+{"version":1,"type":"retrieval.completed","session_id":"ecff10427fb34302a879842938ef7886","seq":9,"generation_id":"g1","payload":{"strategy":"bm25","fallback":false,"chunks_retrieved":5,"chunks_used":4,"professional_records_retrieved":0,"professional_records_used":0}}
+{"version":1,"type":"answer.delta","session_id":"ecff10427fb34302a879842938ef7886","seq":10,"generation_id":"g1","payload":{"text":"Rebase replays commits"}}
+{"version":1,"type":"answer.cancelled","session_id":"ecff10427fb34302a879842938ef7886","seq":11,"generation_id":"g1","payload":{"reason":"requested","cancel_request_id":"cancel-1"}}
+{"version":1,"type":"answer.started","session_id":"ecff10427fb34302a879842938ef7886","seq":12,"request_id":"answer-2","generation_id":"g2","segment_id":"1","payload":{"origin":"manual","segment_ids":["1"]}}
+{"version":1,"type":"question.normalized","session_id":"ecff10427fb34302a879842938ef7886","seq":13,"request_id":"answer-2","generation_id":"g2","segment_id":"1","payload":{"text":"How does Git rebase affect commits?"}}
+{"version":1,"type":"retrieval.completed","session_id":"ecff10427fb34302a879842938ef7886","seq":14,"request_id":"answer-2","generation_id":"g2","payload":{"strategy":"bm25","fallback":false,"chunks_retrieved":5,"chunks_used":4,"professional_records_retrieved":0,"professional_records_used":0}}
+{"version":1,"type":"answer.delta","session_id":"ecff10427fb34302a879842938ef7886","seq":15,"request_id":"answer-2","generation_id":"g2","payload":{"text":"Rebase replays commits on a different base."}}
+{"version":1,"type":"answer.delta","session_id":"ecff10427fb34302a879842938ef7886","seq":16,"request_id":"answer-2","generation_id":"g2","payload":{"text":" Replayed commits have new IDs, so coordinate before rebasing shared branches."}}
+{"version":1,"type":"answer.metrics","session_id":"ecff10427fb34302a879842938ef7886","seq":17,"request_id":"answer-2","generation_id":"g2","payload":{"technical_retrieval_ms":0.8,"professional_retrieval_ms":null,"context_ms":34.1,"first_visible_ms":610.2,"generation_ms":1020.4,"end_to_end_ms":1056.1,"question_understanding_ms":0.6}}
+{"version":1,"type":"answer.completed","session_id":"ecff10427fb34302a879842938ef7886","seq":18,"request_id":"answer-2","generation_id":"g2","payload":{}}
+{"version":1,"type":"session.stopped","session_id":"ecff10427fb34302a879842938ef7886","seq":19,"request_id":"stop-1","payload":{"reason":"requested"}}
+```
+
+## Validação manual
+
+Smoke test que solicita uma resposta antes de iniciar e depois encerra, sem
+acessar o modelo ou a captura.
+
+```bash
+printf '%s\n' \
+  '{"version":1,"type":"answer.request","request_id":"early"}' \
+  '{"version":1,"type":"session.stop","request_id":"stop"}' \
+  | uv run interview-copilot live --json
+```
+
+Para uma sessão com áudio, inicie o LM Studio, compile o CLI Swift se necessário
+e mantenha stdin aberto. Envie cada comando do exemplo somente depois do
+evento correspondente.
+
+```bash
+swift build --package-path swift-capture
+uv run interview-copilot live --json --profile mobile --language en-US --auto-question
+uv run interview-copilot live --profile mobile --language en-US
+```

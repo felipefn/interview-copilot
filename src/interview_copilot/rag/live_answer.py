@@ -183,20 +183,29 @@ def open_live_answer_session(
                                 candidate=candidate, job_description=job_description, top_k=top_k, vocabulary=vocabulary)
 
 
+@dataclass(frozen=True, slots=True)
+class LiveAnswerTiming:
+    first_visible_ms: float
+    generation_ms: float
+    end_to_end_ms: float
+
+
 async def stream_live_answer(
-    prepared: PreparedLiveAnswer, client: LLMClient, triggered_at: float, report: Callable[[str], None],
+    prepared: PreparedLiveAnswer, client: LLMClient, triggered_at: float, report: Callable[[str], None] | None,
+    *, on_timing: Callable[[LiveAnswerTiming], None] | None = None,
 ) -> AsyncGenerator[str, None]:
-    if prepared.interpretation is not None:
-        for line in interpretation_lines(prepared.interpretation):
-            report(line)
-    if prepared.history_interpretation is not None:
-        for line in interpretation_lines(prepared.history_interpretation, label="previous turn for retrieval"):
-            report(line)
-    if prepared.retrieval.fallback_reason:
-        reason = _display(" ".join(prepared.retrieval.fallback_reason.split()))
-        report(f"[live] Technical retrieval ({prepared.retrieval.strategy}): {reason}")
-    if prepared.prompt.runtime.fallback_reason:
-        report(f"[live] Token counting: {prepared.prompt.runtime.counter.method}")
+    if report is not None:
+        if prepared.interpretation is not None:
+            for line in interpretation_lines(prepared.interpretation):
+                report(line)
+        if prepared.history_interpretation is not None:
+            for line in interpretation_lines(prepared.history_interpretation, label="previous turn for retrieval"):
+                report(line)
+        if prepared.retrieval.fallback_reason:
+            reason = _display(" ".join(prepared.retrieval.fallback_reason.split()))
+            report(f"[live] Technical retrieval ({prepared.retrieval.strategy}): {reason}")
+        if prepared.prompt.runtime.fallback_reason:
+            report(f"[live] Token counting: {prepared.prompt.runtime.counter.method}")
 
     technical = prepared.prompt.technical
     professional = prepared.prompt.professional
@@ -222,6 +231,10 @@ async def stream_live_answer(
         raise LLMError("LM Studio completed the stream without a spoken answer.")
     total_ms = (metrics.total * 1000) if metrics.total is not None else (perf_counter() - metrics.started_at) * 1000
     end_to_end = (perf_counter() - triggered_at) * 1000
+    if on_timing is not None:
+        on_timing(LiveAnswerTiming(first_visible, total_ms, end_to_end))
+    if report is None:
+        return
     if cited:
         sources = ", ".join(entry.chunk.title for entry in entries if entry.label in cited)
         report(f"[sources cited by model, support unverified] {_display(' '.join(sources.split()))}")

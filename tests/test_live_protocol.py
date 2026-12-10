@@ -1,0 +1,429 @@
+import asyncio
+import io
+import json
+import os
+import subprocess
+import sys
+import unittest
+from contextlib import asynccontextmanager
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
+
+from interview_copilot.live import SessionPipeline, run_live_session
+from interview_copilot.live_protocol import (
+    MAX_COMMAND_BYTES,
+    AnswerMetrics,
+    Command,
+    CommandError,
+    CommandLines,
+    CommandType,
+    Event,
+    JsonSessionOutput,
+    QuestionNormalized,
+    Retrieval,
+    Transcript,
+    parse_command,
+)
+from interview_copilot.llm.client import LLMError
+from interview_copilot.question_detection import QuestionDetector
+from interview_copilot.rag.live_answer import stream_live_answer
+from interview_copilot.transcription.source import TranscriptionError, TranscriptionEvent
+
+
+def command(kind, request_id):
+    return json.dumps({"version": 1, "type": kind, "request_id": request_id}).encode("utf-8") + b"\n"
+
+
+class ProtocolModelTests(unittest.TestCase):
+    def test_typed_command_round_trip(self):
+        for kind in CommandType:
+            self.assertEqual(parse_command(command(kind, "req.1")), Command(kind, "req.1"))
+
+    def test_strict_commands_do_not_reflect_untrusted_arguments(self):
+        for line, code in (
+            (b"\xff", "invalid_json"),
+            (b'{"version":NaN}', "invalid_json"),
+            (b'{"version":1,"version":1}', "invalid_json"),
+            (b"[]", "invalid_command"),
+            (b'{"version":1,"type":"answer.request","request_id":[]}', "invalid_command"),
+            (b'{"version":1,"type":"session.start","request_id":"r","password":"SECRET"}', "invalid_command"),
+            (b'{"version":true,"type":"session.start","request_id":"r"}', "unsupported_version"),
+            (b'{"version":2,"type":"session.start","request_id":"r"}', "unsupported_version"),
+            (b'{"version":1,"type":{},"request_id":"r"}', "unknown_command"),
+        ):
+            with self.subTest(line=line), self.assertRaises(CommandError) as raised:
+                parse_command(line)
+            self.assertEqual(raised.exception.code, code)
+            self.assertNotIn("SECRET", str(raised.exception))
+        self.assertEqual(raised.exception.request_id, "r")
+
+    def test_fragmented_input_and_oversize_line_recovery(self):
+        framer = CommandLines()
+        ready = command("session.start", "s")
+        self.assertEqual(list(framer.feed(ready[:10])), [])
+        self.assertEqual(list(framer.feed(ready[10:])), [Command(CommandType.START, "s")])
+        self.assertEqual(list(framer.feed(b"x" * MAX_COMMAND_BYTES)), [])
+        errors = list(framer.feed(b"xx"))
+        self.assertEqual([error.code for error in errors], ["line_too_long"])
+        self.assertEqual(list(framer.feed(b"junk\n" + ready)), [Command(CommandType.START, "s")])
+        self.assertIsNone(framer.finish())
+        self.assertEqual(list(framer.feed(ready[:-1])), [])
+        self.assertEqual(framer.finish().code, "invalid_json")
+
+    def test_event_has_one_utf8_compatible_line_and_omits_inapplicable_ids(self):
+        event = Event("fixed", 1, Transcript("Café \U0001f680\nnext", 133, False), segment_id="a")
+        line = event.to_json()
+        self.assertNotIn("\n", line)
+        self.assertEqual(json.loads(line.encode("utf-8")), {
+            "version": 1, "type": "transcription.partial", "session_id": "fixed", "seq": 1, "segment_id": "a",
+            "payload": {"text": "Café \U0001f680\nnext", "timestamp_ms": 133, "final": False},
+        })
+
+    def test_cli_writes_only_json_lines_to_stdout(self):
+        run = subprocess.run(
+            [sys.executable, "-c", "from interview_copilot import main; main()", "live", "--json"],
+            input=command("answer.request", "too-early") + command("session.stop", "stop"),
+            capture_output=True, timeout=5, check=True,
+        )
+        events = [json.loads(line) for line in run.stdout.splitlines()]
+        self.assertEqual([event["type"] for event in events], ["session.ready", "error", "session.stopped"])
+        self.assertEqual(run.stderr, b"")
+
+
+class QueuedSource:
+    def __init__(self):
+        self.items = asyncio.Queue()
+        self.opened = False
+        self.closed = False
+        self.stopped = False
+
+    async def events(self):
+        self.opened = True
+        try:
+            while (item := await self.items.get()) is not None:
+                if isinstance(item, Exception):
+                    raise item
+                yield item
+        finally:
+            self.closed = True
+
+    def request_stop(self):
+        self.stopped = True
+        self.items.put_nowait(None)
+
+    def transcript(self, kind, segment, text, stamp=0):
+        self.items.put_nowait(TranscriptionEvent(kind, segment, text, stamp))
+
+
+class EventLog(io.StringIO):
+    def __init__(self):
+        super().__init__()
+        self.events = []
+        self.ready = asyncio.Queue()
+        self.flushes = 0
+        self.disconnect = False
+
+    def write(self, text):
+        if self.disconnect:
+            raise BrokenPipeError
+        event = json.loads(text)
+        self.events.append(event)
+        self.ready.put_nowait(event)
+        return super().write(text)
+
+    def flush(self):
+        self.flushes += 1
+
+    async def wait_for(self, kind):
+        while (event := await self.ready.get())["type"] != kind:
+            pass
+        return event
+
+
+@asynccontextmanager
+async def live(source, *, pipeline=None, stream=None, detector=None):
+    if pipeline is None:
+        @asynccontextmanager
+        async def pipeline(report):
+            assert report is None
+            yield SessionPipeline("mobile", "model", "bm25", stream)
+
+    reader, writer = os.pipe()
+    events = EventLog()
+    logs = io.StringIO()
+    task = asyncio.create_task(run_live_session(
+        source, None, reader, protocol=JsonSessionOutput(events, logs), open_pipeline=pipeline,
+        detector=detector,
+    ))
+    try:
+        yield writer, events, logs, task
+    finally:
+        os.close(writer)
+        try:
+            await asyncio.wait_for(task, 3)
+        finally:
+            os.close(reader)
+
+
+class LiveProtocolTests(unittest.IsolatedAsyncioTestCase):
+    async def test_transcription_stream_order_metrics_and_generation_ids(self):
+        source = QueuedSource()
+
+        async def stream(snapshot, timing, emit):
+            self.assertEqual(snapshot[-1].segment_id, "s1")
+            emit(QuestionNormalized("Explain Dart concurrency."))
+            emit(Retrieval("bm25", False, 2, 1, 0, 0))
+            yield "Use isolated "
+            yield "workers.\n"
+            emit(AnswerMetrics(1.0, None, 2.0, 12.0, 35.0, 39.0, 1.0))
+
+        async with asyncio.timeout(3), live(source, stream=stream) as (writer, events, logs, task):
+            await events.wait_for("session.ready")
+            self.assertFalse(source.opened)
+            os.write(writer, command("session.start", "start"))
+            self.assertEqual((await events.wait_for("session.started"))["request_id"], "start")
+            source.transcript("partial", "s1", "Explain dart")
+            partial = await events.wait_for("transcription.partial")
+            source.transcript("partial", "s1", "Explain dart")
+            source.transcript("final", "s1", "Explain dart concurrency.")
+            final = await events.wait_for("transcription.final")
+            self.assertEqual((partial["segment_id"], final["segment_id"]), ("s1", "s1"))
+            for answer_id in ("one", "two"):
+                os.write(writer, command("answer.request", answer_id))
+                await events.wait_for("answer.completed")
+            os.write(writer, command("session.stop", "stop"))
+            stopped = await events.wait_for("session.stopped")
+            self.assertEqual((stopped["payload"]["reason"], stopped["request_id"]), ("requested", "stop"))
+            self.assertEqual(await task, 0)
+
+        self.assertEqual(len([e for e in events.events if e["type"] == "transcription.partial"]), 1)
+        self.assertEqual(events.flushes, len(events.events))
+        self.assertEqual([event["seq"] for event in events.events], list(range(1, len(events.events) + 1)))
+        self.assertEqual(len({event["session_id"] for event in events.events}), 1)
+        for generation_id, request_id in (("g1", "one"), ("g2", "two")):
+            generation = [event for event in events.events if event.get("generation_id") == generation_id]
+            self.assertEqual([event["type"] for event in generation], [
+                "answer.started", "question.normalized", "retrieval.completed", "answer.delta",
+                "answer.delta", "answer.metrics", "answer.completed",
+            ])
+            self.assertEqual({event["request_id"] for event in generation}, {request_id})
+            self.assertEqual(generation[1]["segment_id"], "s1")
+            self.assertEqual("".join(event["payload"]["text"] for event in generation[3:5]), "Use isolated workers.\n")
+        self.assertTrue(source.stopped)
+        self.assertTrue(source.closed)
+        self.assertEqual(logs.getvalue(), "")
+
+    async def test_invalid_commands_and_session_states_leave_transport_usable(self):
+        source = QueuedSource()
+        async with asyncio.timeout(3), live(source) as (writer, events, _, task):
+            await events.wait_for("session.ready")
+            os.write(writer, b"wrong\n" + command("answer.request", "early"))
+            self.assertEqual((await events.wait_for("error"))["payload"]["code"], "invalid_json")
+            self.assertEqual((await events.wait_for("error"))["request_id"], "early")
+            os.write(writer, command("session.start", "open"))
+            await events.wait_for("session.started")
+            for kind, code in (
+                ("session.start", "invalid_state"), ("answer.request", "no_transcript"),
+                ("answer.cancel", "no_active_answer"),
+            ):
+                os.write(writer, command(kind, "rejected"))
+                error = await events.wait_for("error")
+                self.assertEqual(error["payload"]["code"], code)
+                self.assertFalse(error["payload"]["fatal"])
+                self.assertEqual(error["request_id"], "rejected")
+            os.write(writer, command("session.stop", "stop"))
+            self.assertEqual(await task, 0)
+
+    async def test_cancel_before_first_step_is_terminal_and_capture_continues(self):
+        source = QueuedSource()
+
+        async def stream(snapshot, timing, emit):
+            self.assertEqual(snapshot[-1].segment_id, "later")
+            yield "Answer after cancellation."
+
+        async with asyncio.timeout(3), live(source, stream=stream) as (writer, events, _, task):
+            os.write(writer, command("session.start", "open"))
+            await events.wait_for("session.started")
+            source.transcript("final", "old", "Explain test isolation.", 100)
+            await events.wait_for("transcription.final")
+            os.write(writer, b"".join((
+                command("answer.request", "answer"), command("answer.request", "busy"), command("answer.cancel", "cancel"),
+            )))
+            self.assertEqual((await events.wait_for("error"))["payload"]["code"], "answer_in_progress")
+            cancelled = await events.wait_for("answer.cancelled")
+            self.assertEqual(cancelled["generation_id"], "g1")
+            self.assertEqual(cancelled["request_id"], "answer")
+            self.assertEqual(cancelled["payload"], {"reason": "requested", "cancel_request_id": "cancel"})
+            self.assertFalse(source.stopped)
+            source.transcript("final", "later", "What about database tests?", 200)
+            await events.wait_for("transcription.final")
+            os.write(writer, command("answer.request", "answer2"))
+            self.assertEqual((await events.wait_for("answer.completed"))["generation_id"], "g2")
+            os.write(writer, command("session.stop", "stop"))
+            self.assertEqual(await task, 0)
+
+    async def test_stop_cancels_stream_and_waits_for_resources(self):
+        source = QueuedSource()
+        closed_stream = asyncio.Event()
+        closed_pipeline = asyncio.Event()
+
+        async def stream(snapshot, timing, emit):
+            try:
+                yield "First delta"
+                await asyncio.Future()
+            finally:
+                closed_stream.set()
+
+        @asynccontextmanager
+        async def pipeline(report):
+            try:
+                yield SessionPipeline("ai", "model", "bm25", stream)
+            finally:
+                self.assertTrue(source.closed)
+                self.assertTrue(closed_stream.is_set())
+                closed_pipeline.set()
+
+        async with asyncio.timeout(3), live(source, pipeline=pipeline) as (writer, events, _, task):
+            os.write(writer, command("session.start", "start"))
+            await events.wait_for("session.started")
+            source.transcript("final", "question", "Compare two message queues.")
+            await events.wait_for("transcription.final")
+            os.write(writer, command("answer.request", "answer"))
+            await events.wait_for("answer.delta")
+            os.write(writer, command("session.stop", "stop"))
+            self.assertEqual((await events.wait_for("answer.cancelled"))["payload"]["reason"], "session_stopped")
+            await events.wait_for("session.stopped")
+            self.assertTrue(closed_pipeline.is_set())
+            self.assertEqual(await task, 0)
+
+    async def test_stop_during_startup_does_not_open_capture(self):
+        source = QueuedSource()
+        preparing, resume, closed = asyncio.Event(), asyncio.Event(), asyncio.Event()
+
+        @asynccontextmanager
+        async def pipeline(report):
+            preparing.set()
+            await resume.wait()
+            try:
+                yield SessionPipeline("ai", "model", "bm25", None)
+            finally:
+                closed.set()
+
+        async with asyncio.timeout(3), live(source, pipeline=pipeline) as (writer, events, _, task):
+            os.write(writer, command("session.start", "start"))
+            await preparing.wait()
+            os.write(writer, command("answer.request", "too-early"))
+            self.assertEqual((await events.wait_for("error"))["payload"]["code"], "invalid_state")
+            os.write(writer, command("session.stop", "stop"))
+            await asyncio.sleep(0)
+            resume.set()
+            await events.wait_for("session.stopped")
+            self.assertTrue(closed.is_set())
+            self.assertFalse(source.opened)
+            self.assertEqual(await task, 0)
+
+    async def test_automatic_detection_correlates_segments_and_defers_while_busy(self):
+        source = QueuedSource()
+
+        async def stream(snapshot, timing, emit):
+            yield "A streamed answer."
+            await asyncio.Future()
+
+        async with asyncio.timeout(3), live(source, stream=stream, detector=QuestionDetector()) as (writer, events, _, task):
+            os.write(writer, command("session.start", "start"))
+            await events.wait_for("session.started")
+            source.transcript("final", "s1", "How would you design a?", 100)
+            source.transcript("final", "s2", "database for a phone?", 200)
+            detected = await events.wait_for("question.detected")
+            self.assertEqual(detected["payload"]["segment_ids"], ["s1", "s2"])
+            answer = await events.wait_for("answer.started")
+            self.assertEqual(answer["payload"], {"origin": "automatic", "segment_ids": ["s1", "s2"]})
+            self.assertNotIn("request_id", answer)
+            source.transcript("final", "s3", "And how would you test it?", 300)
+            self.assertTrue((await events.wait_for("question.detected"))["payload"]["deferred"])
+            os.write(writer, command("session.stop", "stop"))
+            self.assertEqual(await task, 0)
+        self.assertEqual(sum(event["type"] == "answer.started" for event in events.events), 1)
+
+    async def test_errors_are_sanitized_and_session_failure_has_ordered_shutdown(self):
+        source = QueuedSource()
+
+        async def stream(snapshot, timing, emit):
+            yield "Partial answer"
+            raise LLMError("private candidate path /tmp/SECRET", hint="request contains SECRET")
+
+        async with asyncio.timeout(3), live(source, stream=stream) as (writer, events, logs, task):
+            os.write(writer, command("session.start", "start"))
+            await events.wait_for("session.started")
+            source.transcript("final", "s1", "Explain events.")
+            await events.wait_for("transcription.final")
+            os.write(writer, command("answer.request", "answer"))
+            error = await events.wait_for("error")
+            self.assertEqual((error["generation_id"], error["payload"]["code"]), ("g1", "answer_failed"))
+            self.assertFalse(error["payload"]["fatal"])
+            source.items.put_nowait(TranscriptionError("SECRET /tmp/private-name"))
+            error = await events.wait_for("error")
+            self.assertEqual(error["payload"]["code"], "transcription_failed")
+            self.assertTrue(error["payload"]["fatal"])
+            self.assertEqual((await events.wait_for("session.stopped"))["payload"]["reason"], "error")
+            self.assertEqual(await task, 1)
+            self.assertNotIn("SECRET", events.getvalue() + logs.getvalue())
+
+    async def test_startup_error_is_fatal_and_correlated_with_start_request(self):
+        source = QueuedSource()
+
+        @asynccontextmanager
+        async def pipeline(report):
+            yield await fail_startup()
+
+        async def fail_startup():
+            raise OSError("SECRET")
+
+        async with asyncio.timeout(3), live(source, pipeline=pipeline) as (writer, events, logs, task):
+            os.write(writer, command("session.start", "start"))
+            error = await events.wait_for("error")
+            self.assertEqual(error["request_id"], "start")
+            self.assertEqual(error["payload"]["code"], "startup_failed")
+            self.assertTrue(error["payload"]["fatal"])
+            self.assertEqual(await task, 1)
+            self.assertEqual(events.events[-1]["payload"]["reason"], "error")
+            self.assertFalse(source.opened)
+            self.assertNotIn("SECRET", events.getvalue() + logs.getvalue())
+
+    async def test_eof_without_a_start_command_never_opens_capture(self):
+        source = QueuedSource()
+        async with live(source) as (writer, events, _, task):
+            await asyncio.wait_for(events.wait_for("session.ready"), 3)
+        self.assertEqual(await task, 0)
+        self.assertFalse(source.opened)
+        self.assertEqual(events.events[-1]["payload"]["reason"], "eof")
+
+    async def test_closed_output_pipe_stops_capture(self):
+        source = QueuedSource()
+        async with asyncio.timeout(3), live(source) as (writer, events, _, task):
+            os.write(writer, command("session.start", "start"))
+            await events.wait_for("session.started")
+            events.disconnect = True
+            source.transcript("final", "s1", "A transcript after the client disconnects.")
+            self.assertEqual(await task, 0)
+            self.assertTrue(source.stopped)
+            self.assertTrue(source.closed)
+
+    async def test_pipeline_reports_native_timing_independently_of_terminal_rendering(self):
+        prepared = SimpleNamespace(prompt=SimpleNamespace(messages=(), technical=None, professional=None))
+        client = Mock()
+
+        async def pieces(messages, metrics):
+            metrics.started_at = 10.0
+            yield "A visible answer."
+            metrics.total = 0.06
+
+        client.astream_messages.side_effect = pieces
+        observed = []
+        with patch("interview_copilot.rag.live_answer.perf_counter", side_effect=(10.02, 10.07)):
+            self.assertEqual([p async for p in stream_live_answer(
+                prepared, client, 9.95, None, on_timing=observed.append,
+            )], ["A visible answer."])
+        self.assertAlmostEqual(observed[0].first_visible_ms, 20)
+        self.assertAlmostEqual(observed[0].generation_ms, 60)
+        self.assertAlmostEqual(observed[0].end_to_end_ms, 120)
