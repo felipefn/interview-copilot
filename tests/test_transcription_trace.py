@@ -8,6 +8,20 @@ from interview_copilot.transcription.trace import TranscriptionTrace
 
 
 class TranscriptionTraceTests(unittest.TestCase):
+    def test_minimal_trace_waits_for_flush_and_keeps_original_timestamps(self):
+        timeline = io.StringIO()
+        trace = TranscriptionTrace(timeline, minimal=True)
+        with patch("interview_copilot.transcription.trace.uptime_ns", side_effect=[100, 200]):
+            trace.write("capture.stdout.received", segment_id="1")
+            trace.write("live.stdout.sent", segment_id="1", seq=4)
+        self.assertEqual(timeline.getvalue(), "")
+        trace.flush()
+        entries = [json.loads(line) for line in timeline.getvalue().splitlines()]
+        self.assertEqual([entry["uptime_ns"] for entry in entries], [100, 200])
+        self.assertEqual(entries[1]["seq"], 4)
+        trace.flush()
+        self.assertEqual(len(timeline.getvalue().splitlines()), 2)
+
     def test_trace_keeps_text_out_and_preserves_partial_and_final_stdout(self):
         private_message = "Private spoken sentence"
         protocol, diagnostics, timeline = io.StringIO(), io.StringIO(), io.StringIO()

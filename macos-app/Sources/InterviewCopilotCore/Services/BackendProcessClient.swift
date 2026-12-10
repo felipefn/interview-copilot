@@ -53,8 +53,8 @@ public final class BackendProcessClient: BackendClient {
         try process.run()
         self.process = process
         input = stdin
-        let output = Self.chunks(stdout.fileHandleForReading)
-        let errors = Self.chunks(stderr.fileHandleForReading)
+        let (output, finishOutput) = Self.chunks(stdout.fileHandleForReading)
+        let (errors, finishErrors) = Self.chunks(stderr.fileHandleForReading)
         let (messages, writer) = AsyncThrowingStream<BackendMessage, any Error>.makeStream()
         let diagnosticTask = Task {
             for await chunk in errors {
@@ -78,17 +78,38 @@ public final class BackendProcessClient: BackendClient {
             return status
         }
 
-        monitor = Task {
+        // A descendant can inherit the pipes, even if it exits before the tracker sees it.
+        // Drain normally first, then bound the wait for EOF after the backend has exited.
+        let drain = Task {
+            _ = await cleanup.value
+            do { try await Task.sleep(for: .seconds(1)) }
+            catch { return }
+            finishOutput.finish()
+            finishErrors.finish()
+        }
+
+        monitor = Task { [weak self] in
+            defer { drain.cancel() }
             var decoder = BackendEventDecoder()
             var failure: (any Error)?
+            var sawStop = false
             for await chunk in output {
                 guard failure == nil else { continue } // Drain until the child can exit.
                 do {
-                    try decoder.receive(chunk) { event in writer.yield(.event(event)) }
+                    try decoder.receive(chunk) { event in
+                        if case .stopped = event.payload { sawStop = true }
+                        writer.yield(.event(event))
+                    }
                 } catch {
                     failure = error
                     writer.finish(throwing: error)
                 }
+            }
+            if failure == nil, let self,
+               !(await self.waitForExit(.milliseconds(500), process: process)) {
+                if !sawStop { writer.finish(throwing: BackendLaunchError.outputClosed) }
+                try? stdin.fileHandleForWriting.close()
+                Task { await self.shutdown() }
             }
             let status = await cleanup.value
             await diagnosticTask.value
@@ -166,7 +187,7 @@ public final class BackendProcessClient: BackendClient {
         for child in children where child.alive { _ = kill(child.pid, SIGKILL) }
     }
 
-    private static func chunks(_ handle: FileHandle) -> AsyncStream<Data> {
+    private static func chunks(_ handle: FileHandle) -> (AsyncStream<Data>, AsyncStream<Data>.Continuation) {
         let (stream, continuation) = AsyncStream<Data>.makeStream()
         handle.readabilityHandler = { handle in
             let data = handle.availableData
@@ -178,7 +199,7 @@ public final class BackendProcessClient: BackendClient {
             }
         }
         continuation.onTermination = { _ in handle.readabilityHandler = nil }
-        return stream
+        return (stream, continuation)
     }
 }
 

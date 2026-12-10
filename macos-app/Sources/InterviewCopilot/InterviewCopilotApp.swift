@@ -17,6 +17,7 @@ struct InterviewCopilotApp: App {
 
 @MainActor
 final class PracticeAppDelegate: NSObject, NSApplicationDelegate {
+    private var terminationPending = false
     let model = SessionViewModel(settingsStore: SettingsStore(), historyStore: SessionHistoryStore()) { configuration in
         if configuration.demo { return DemoBackendClient() }
         return BackendProcessClient()
@@ -32,11 +33,16 @@ final class PracticeAppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if terminationPending { return .terminateCancel }
         guard model.hasSession else { return .terminateNow }
+        terminationPending = true
+        model.stop()
         Task {
             await model.shutdown()
-            sender.reply(toApplicationShouldTerminate: true)
+            terminationPending = false
+            sender.terminate(nil)
         }
-        return .terminateLater
+        // Keep the main run loop available to the session and history tasks during shutdown.
+        return .terminateCancel
     }
 }

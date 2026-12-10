@@ -60,6 +60,21 @@ import Testing
     try await waitUntil("orphaned child removed") { kill(pid, 0) == -1 && errno == ESRCH }
 }
 
+@Test @MainActor func closedEventPipeReportsFailureBeforeTheBackendExits() async throws {
+    let client = BackendProcessClient { _ in
+        BackendLaunch(executable: URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", """
+            printf '%s\n' '{"version":1,"type":"session.ready","session_id":"s","seq":1,"payload":{}}'
+            exec 1>&-
+            IFS= read -r command
+            """], directory: URL(fileURLWithPath: "/tmp"), environment: ProcessInfo.processInfo.environment)
+    }
+
+    await #expect(throws: BackendLaunchError.outputClosed) {
+        for try await _ in try client.launch(SessionConfiguration()) {}
+    }
+    await client.shutdown()
+}
+
 @Test func lookupDoesNotDependOnPATH() throws {
     let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .deletingLastPathComponent().deletingLastPathComponent()

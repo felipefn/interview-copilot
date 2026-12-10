@@ -20,19 +20,29 @@ struct CaptureContinuity {
 @available(macOS 26, *)
 final class TranscriptionTrace: @unchecked Sendable {
     private final class AudioCounters {
+        let full: Bool
         let buffers = Atomic<UInt64>(0)
         let frames = Atomic<UInt64>(0)
         let signalBuffers = Atomic<UInt64>(0)
         let peak = Atomic<UInt32>(0)
+        let energy = Atomic<UInt64>(0)
+        let measured = Atomic<UInt64>(0)
+
+        init(full: Bool) { self.full = full }
 
         func record(_ pcm: AVAudioPCMBuffer) {
             buffers.wrappingAdd(1, ordering: .relaxed)
             frames.wrappingAdd(UInt64(pcm.frameLength), ordering: .relaxed)
-            let level = Self.amplitude(pcm)
+            let (level, squareSum) = amplitude(pcm)
+            let count = UInt64(pcm.frameLength) * UInt64(pcm.format.channelCount)
+            if squareSum.isFinite, squareSum >= 0, squareSum * 16_777_216 < Double(UInt64.max) {
+                energy.wrappingAdd(UInt64((squareSum * 16_777_216).rounded()), ordering: .relaxed)
+                measured.wrappingAdd(count, ordering: .relaxed)
+            }
             if level > 0.0001 {
                 signalBuffers.wrappingAdd(1, ordering: .relaxed)
             }
-            TranscriptionTrace.maximum(peak, level.bitPattern)
+            if full { TranscriptionTrace.maximum(peak, level.bitPattern) }
         }
 
         func snapshot() -> [String: Any] {
@@ -40,38 +50,56 @@ final class TranscriptionTrace: @unchecked Sendable {
                 "buffers": buffers.load(ordering: .relaxed), "frames": frames.load(ordering: .relaxed),
                 "signal_buffers": signalBuffers.load(ordering: .relaxed),
                 "peak": Float(bitPattern: peak.exchange(0, ordering: .relaxed)),
+                "energy_q24": energy.load(ordering: .relaxed), "samples_measured": measured.load(ordering: .relaxed),
             ]
         }
 
-        private static func amplitude(_ pcm: AVAudioPCMBuffer) -> Float {
+        private func amplitude(_ pcm: AVAudioPCMBuffer) -> (Float, Double) {
             var peak: Float = 0
+            var squareSum: Double = 0
             let frames = Int(pcm.frameLength)
             let channels = Int(pcm.format.channelCount)
             let stride = pcm.stride
-            guard frames > 0 else { return 0 }
+            guard frames > 0 else { return (0, 0) }
             for channel in 0..<channels {
                 if let data = pcm.floatChannelData {
-                    var value: Float = 0
-                    vDSP_maxmgv(data[channel], stride, &value, vDSP_Length(frames))
-                    if value.isFinite { peak = max(peak, value) }
-                } else if let data = pcm.int16ChannelData {
-                    for frame in 0..<frames {
-                        peak = max(peak, abs(Float(data[channel][frame * stride])) / 32768)
+                    var squares: Float = 0
+                    vDSP_svesq(data[channel], stride, &squares, vDSP_Length(frames))
+                    squareSum += Double(squares)
+                    if full {
+                        var value: Float = 0
+                        vDSP_maxmgv(data[channel], stride, &value, vDSP_Length(frames))
+                        if value.isFinite { peak = max(peak, value) }
                     }
+                } else if let data = pcm.int16ChannelData {
+                    var sum: Int64 = 0
+                    for frame in 0..<frames {
+                        let sample = Int64(data[channel][frame * stride])
+                        sum += sample * sample
+                        if full { peak = max(peak, abs(Float(sample)) / 32768) }
+                    }
+                    squareSum += Double(sum) / (32768 * 32768)
                 } else if let data = pcm.int32ChannelData {
                     for frame in 0..<frames {
-                        peak = max(peak, abs(Float(data[channel][frame * stride])) / 2147483648)
+                        let sample = Double(data[channel][frame * stride]) / 2147483648
+                        squareSum += sample * sample
+                        if full { peak = max(peak, abs(Float(sample))) }
                     }
                 }
             }
-            return peak
+            let rms = Float(sqrt(squareSum / Double(frames * channels)))
+            return (full ? peak : rms, squareSum)
         }
     }
 
     private let output: FileHandle
+    let minimal: Bool
+    private let limit = 8192
+    private var pending: [[String: Any]] = []
+    private var omitted = 0
     private let writeLock = NSLock()
-    private let hal = AudioCounters()
-    private let speech = AudioCounters()
+    private let hal: AudioCounters
+    private let speech: AudioCounters
     // Only the HAL callback touches this value. The audio unit stops before its callback is replaced.
     private var continuity = CaptureContinuity()
     private let renderErrors = Atomic<UInt64>(0)
@@ -97,10 +125,16 @@ final class TranscriptionTrace: @unchecked Sendable {
         let file = URL(fileURLWithPath: directory, isDirectory: true).appending(path: "capture-\(getpid()).jsonl")
         let descriptor = Darwin.open(file.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC | O_NOFOLLOW, 0o600)
         guard descriptor >= 0 else { return nil }
-        return TranscriptionTrace(output: FileHandle(fileDescriptor: descriptor, closeOnDealloc: true))
+        let minimal = ProcessInfo.processInfo.environment["IC_TRANSCRIPTION_TRACE_MODE"] == "minimal"
+        return TranscriptionTrace(output: FileHandle(fileDescriptor: descriptor, closeOnDealloc: true), minimal: minimal)
     }
 
-    private init(output: FileHandle) { self.output = output }
+    init(output: FileHandle, minimal: Bool) {
+        self.output = output
+        self.minimal = minimal
+        self.hal = AudioCounters(full: !minimal)
+        self.speech = AudioCounters(full: !minimal)
+    }
 
     static func now() -> UInt64 { clock_gettime_nsec_np(CLOCK_UPTIME_RAW) }
 
@@ -189,8 +223,30 @@ final class TranscriptionTrace: @unchecked Sendable {
         var record = details
         record["type"] = type
         record["uptime_ns"] = stamp
+        writeLock.withLock {
+            if !minimal {
+                send(record)
+            } else if pending.count < limit {
+                pending.append(record)
+            } else {
+                omitted += 1
+            }
+        }
+    }
+
+    func flush() {
+        guard minimal else { return }
+        writeLock.withLock {
+            for record in pending { send(record) }
+            pending.removeAll(keepingCapacity: true)
+            if omitted > 0 { send(["type": "trace.omitted", "count": omitted, "uptime_ns": Self.now()]) }
+            omitted = 0
+        }
+    }
+
+    private func send(_ record: [String: Any]) {
         guard var line = try? JSONSerialization.data(withJSONObject: record, options: [.sortedKeys]) else { return }
         line.append(10)
-        writeLock.withLock { try? output.write(contentsOf: line) }
+        try? output.write(contentsOf: line)
     }
 }

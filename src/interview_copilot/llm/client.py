@@ -8,7 +8,6 @@ pipeline.
 
 from __future__ import annotations
 
-import json
 import re
 from collections.abc import AsyncGenerator, Iterator, Sequence
 from contextlib import aclosing
@@ -21,7 +20,7 @@ from openai import OpenAI
 
 from ..config import Settings
 from . import prompts
-from .streaming import ChatStream, StreamMetrics
+from .streaming import ChatStream, StreamMetrics, StreamServerError
 
 
 class LLMError(RuntimeError):
@@ -42,7 +41,27 @@ class LLMConnectionError(LLMError):
 
 
 class LLMTimeoutError(LLMError):
-    """The server did not answer within the configured timeout."""
+    """The connection or response exceeded the configured timeout."""
+
+    def __init__(self, message: str, *, phase: str = "response", hint: str = "") -> None:
+        super().__init__(message, hint=hint)
+        self.phase = phase
+
+
+class LLMStreamInterruptedError(LLMError):
+    """The server disconnected before completing the suggestion."""
+
+
+class LLMResponseError(LLMError):
+    """The server returned a response that does not match the API."""
+
+
+class LLMModelUnavailableError(LLMError):
+    """LM Studio identified the selected model as unavailable."""
+
+
+class LLMServerError(LLMError):
+    """LM Studio sent an error inside a response stream."""
 
 
 class LLMHttpError(LLMError):
@@ -53,25 +72,53 @@ class LLMHttpError(LLMError):
         self.status_code = status_code
 
 
-def _error_body_preview(exc: openai.APIStatusError) -> str:
-    body = exc.body
-    if isinstance(body, str):
-        text = body
-    elif body is None:
-        text = ""
-    else:
-        try:
-            text = json.dumps(body)
-        except (TypeError, ValueError):
-            text = str(body)
-    return " ".join(text.split())[:200]
+def describe_failure(error: Exception) -> tuple[str, str, str]:
+    """Return a protocol code, user message and safe diagnostic, without upstream text."""
+    if isinstance(error, LLMTimeoutError):
+        if error.phase == "connection":
+            return "lm_connection_timeout", "Connecting to LM Studio timed out. Check the local server and try again.", "phase=connect"
+        return "lm_response_timeout", "LM Studio took too long to respond. You can try again when it is ready.", "phase=response"
+    if isinstance(error, LLMConnectionError):
+        return "lm_server_unavailable", "Could not reach LM Studio. Start its local server and request another suggestion.", "phase=connect"
+    if isinstance(error, LLMModelUnavailableError):
+        return "lm_model_unavailable", "The selected model is unavailable. Load it in LM Studio and request another suggestion.", "model_unavailable"
+    if isinstance(error, LLMStreamInterruptedError):
+        return "lm_stream_interrupted", "LM Studio disconnected before the answer finished. Check the server and request another suggestion.", "phase=stream"
+    if isinstance(error, LLMResponseError):
+        return "lm_invalid_response", "LM Studio returned an invalid response. Check the selected API and try again.", "invalid_response"
+    if isinstance(error, LLMHttpError):
+        status = error.status_code
+        if status in (401, 403):
+            return "lm_authentication_failed", "LM Studio denied access. Check the local API token.", f"http_status={status}"
+        if status == 429:
+            return "lm_server_busy", "LM Studio is busy. Wait a moment and request another suggestion.", "http_status=429"
+        if status == 404:
+            return "lm_http_error", "The LM Studio API endpoint was not found. Check the URL and API selection.", "http_status=404"
+        return "lm_http_error", f"LM Studio returned HTTP {status}. Check the local server and try again.", f"http_status={status}"
+    if isinstance(error, LLMServerError):
+        return "lm_server_error", "LM Studio reported a generation error. Check its local server and try again.", "phase=stream"
+    return "answer_failed", "The backend could not generate a suggestion.", "unclassified"
 
 
-def _translate_error(exc: Exception, settings: Settings) -> LLMError:
+def _model_unavailable(detail: object) -> bool:
+    if isinstance(detail, dict):
+        if detail.get("code") in ("model_not_found", "model_not_loaded", "model_unavailable"):
+            return True
+        detail = detail.get("message")
+    if not isinstance(detail, str):
+        return False
+    return re.match(
+        r"^(?:no (?:llm )?models?(?: are| is)? loaded\b|(?:the )?(?:requested |selected )?model\b"
+        r"[^\n]{0,160}\b(?:not (?:found|loaded|available)|does not exist)\b|failed to find (?:a )?model\b)",
+        detail.strip(), flags=re.IGNORECASE,
+    ) is not None
+
+
+def _translate_error(exc: Exception) -> LLMError:
     """Map ``openai`` SDK exceptions onto our friendly, printable hierarchy."""
     if isinstance(exc, openai.APITimeoutError):
         return LLMTimeoutError(
-            f"LM Studio at {settings.base_url} took too long to respond.",
+            "LM Studio took too long to respond.",
             hint=(
                 "The model may still be loading, or the machine is busy. "
                 "Wait a few seconds and try again."
@@ -79,20 +126,14 @@ def _translate_error(exc: Exception, settings: Settings) -> LLMError:
         )
     if isinstance(exc, openai.APIConnectionError):
         return LLMConnectionError(
-            f"Could not connect to LM Studio at {settings.base_url}.",
-            hint=(
-                "Start LM Studio and enable the local server "
-                f"(Settings > Server), then load the model '{settings.model}'."
-            ),
+            "Could not connect to LM Studio.",
+            hint="Start the local LM Studio server and check the selected model.",
         )
     if isinstance(exc, openai.AuthenticationError):
         return LLMHttpError(
             "LM Studio rejected the request (HTTP 401).",
             status_code=401,
-            hint=(
-                "A local LM Studio setup should not need a real API key. "
-                "Check IC_LMSTUDIO_BASE_URL points at your LM Studio server."
-            ),
+            hint="Check the configured LM Studio API token.",
         )
     if isinstance(exc, openai.RateLimitError):
         return LLMHttpError(
@@ -101,17 +142,15 @@ def _translate_error(exc: Exception, settings: Settings) -> LLMError:
             hint="Wait a few seconds and try again.",
         )
     if isinstance(exc, openai.APIStatusError):
-        preview = _error_body_preview(exc)
         return LLMHttpError(
-            f"LM Studio returned HTTP {exc.status_code}"
-            + (f": {preview}" if preview else "."),
+            f"LM Studio returned HTTP {exc.status_code}.",
             status_code=exc.status_code,
             hint=(
                 "If the model id is wrong, check the 'id' shown in LM Studio "
                 "and set IC_LMSTUDIO_MODEL to a loaded model."
             ),
         )
-    return LLMError(f"Unexpected error while talking to LM Studio: {exc!r}")
+    return LLMResponseError("LM Studio returned an invalid response.")
 
 
 class LLMClient:
@@ -168,15 +207,16 @@ class LLMClient:
                 if not response.is_success:
                     response.read()
                     self._check_response(response)
+                self._check_stream_content(response)
                 for line in response.iter_lines():
                     if piece := stream.feed(line):
                         yield piece
                     if metrics.total is not None:
                         return
             ending = "[DONE]" if openai_compatible else "chat.end"
-            raise LLMError(f"LM Studio closed the SSE stream before sending {ending}.")
-        except (httpx2.HTTPError, ValueError, KeyError) as error:
-            raise self._native_error(error) from error
+            raise LLMStreamInterruptedError(f"LM Studio closed the SSE stream before sending {ending}.")
+        except (httpx2.HTTPError, StreamServerError, ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
+            raise self._native_error(error, with_headers=metrics.headers is not None) from error
 
     async def stream_context_suggestion(
         self, transcript: str, metrics: StreamMetrics | None = None,
@@ -200,15 +240,16 @@ class LLMClient:
                 if not response.is_success:
                     await response.aread()
                     self._check_response(response)
+                self._check_stream_content(response)
                 async for line in response.aiter_lines():
                     if piece := stream.feed(line):
                         yield piece
                     if metrics.total is not None:
                         return
             ending = "[DONE]" if openai_compatible else "chat.end"
-            raise LLMError(f"LM Studio closed the SSE stream before sending {ending}.")
-        except (httpx2.HTTPError, ValueError, KeyError) as error:
-            raise self._native_error(error) from error
+            raise LLMStreamInterruptedError(f"LM Studio closed the SSE stream before sending {ending}.")
+        except (httpx2.HTTPError, StreamServerError, ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
+            raise self._native_error(error, with_headers=metrics.headers is not None) from error
 
     def warm_model(self) -> str:
         """Use an existing loaded instance or load the configured model once before measuring."""
@@ -250,14 +291,14 @@ class LLMClient:
             return
         try:
             detail = response.json()["error"]
-            if isinstance(detail, dict):
-                detail = detail.get("message", "")
         except (ValueError, KeyError, TypeError):
             detail = ""
+        if response.status_code in (400, 404, 409, 422, 503) and _model_unavailable(detail):
+            raise LLMModelUnavailableError("The selected model is unavailable in LM Studio.")
+        if isinstance(detail, dict):
+            detail = detail.get("message", "")
         detail_text = " ".join(str(detail).split()) if detail else ""
         message = f"LM Studio returned HTTP {response.status_code}"
-        if detail_text:
-            message += ": " + detail_text[:200]
         hint = ""
         if (
             response.status_code == 400
@@ -270,13 +311,26 @@ class LLMClient:
             hint = "Check IC_LMSTUDIO_API_KEY against the token configured in LM Studio."
         raise LLMHttpError(message, status_code=response.status_code, hint=hint)
 
-    def _native_error(self, error: Exception) -> LLMError:
-        url = self._settings.base_url
+    @staticmethod
+    def _check_stream_content(response: httpx2.Response) -> None:
+        media_type = response.headers.get("content-type", "").partition(";")[0].strip().lower()
+        if media_type in ("application/json", "text/html") or media_type.endswith("+json"):
+            raise LLMResponseError("LM Studio returned a non-streaming response to a streaming request.")
+
+    def _native_error(self, error: Exception, *, with_headers: bool = False) -> LLMError:
+        if isinstance(error, httpx2.ConnectTimeout):
+            return LLMTimeoutError("Connecting to LM Studio timed out.", phase="connection")
         if isinstance(error, httpx2.TimeoutException):
-            return LLMTimeoutError(f"LM Studio at {url} took too long to respond.")
+            return LLMTimeoutError("LM Studio took too long to respond.")
         if isinstance(error, httpx2.ConnectError):
-            return LLMConnectionError(f"Could not connect to LM Studio at {url}.", hint="Start the local LM Studio server.")
-        return LLMError(f"LM Studio stream failed: {error}")
+            return LLMConnectionError("Could not connect to LM Studio.", hint="Start the local LM Studio server.")
+        if isinstance(error, StreamServerError):
+            if _model_unavailable(error.detail):
+                return LLMModelUnavailableError("The selected model is unavailable in LM Studio.")
+            return LLMServerError("LM Studio reported a generation error.")
+        if with_headers and isinstance(error, (httpx2.ReadError, httpx2.RemoteProtocolError)):
+            return LLMStreamInterruptedError("LM Studio disconnected during the answer.")
+        return LLMResponseError("LM Studio returned an invalid response.")
 
     def _client_options(self) -> dict[str, Any]:
         s = self._settings
@@ -315,7 +369,7 @@ class LLMClient:
         try:
             models = self._client.models.list()
         except Exception as exc:
-            error = _translate_error(exc, s)
+            error = _translate_error(exc)
             return False, f"{error.message} {error.hint}".strip()
         for model in models.data:
             if model.id == s.model:

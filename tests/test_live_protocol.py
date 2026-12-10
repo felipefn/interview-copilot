@@ -6,9 +6,13 @@ import subprocess
 import sys
 import unittest
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+import httpx2
+
+from interview_copilot.config import Settings
 from interview_copilot.live import SessionPipeline, run_live_session
 from interview_copilot.live_protocol import (
     MAX_COMMAND_BYTES,
@@ -24,7 +28,7 @@ from interview_copilot.live_protocol import (
     Transcript,
     parse_command,
 )
-from interview_copilot.llm.client import LLMError
+from interview_copilot.llm.client import LLMClient, LLMError
 from interview_copilot.question_detection import QuestionDetector
 from interview_copilot.rag.live_answer import stream_live_answer
 from interview_copilot.transcription.source import AudioCaptureError, AudioSourceInfo, TranscriptionError, TranscriptionEvent
@@ -171,6 +175,80 @@ async def live(source, *, pipeline=None, stream=None, detector=None, validate_au
 
 
 class LiveProtocolTests(unittest.IsolatedAsyncioTestCase):
+    async def test_generation_failure_codes_and_manual_recovery(self):
+        private_detail = "fixture-secret"
+
+        class StalledStream(httpx2.AsyncByteStream):
+            async def __aiter__(self):
+                yield b'data: {"type":"message.delta","content":"partial"}\n\n'
+                raise httpx2.ReadTimeout(private_detail)
+
+        stalled_response = httpx2.Response(200, stream=StalledStream())
+        scenarios = (
+            (httpx2.ConnectError(private_detail), "lm_server_unavailable"),
+            (httpx2.ConnectTimeout(private_detail), "lm_connection_timeout"),
+            (stalled_response, "lm_response_timeout"),
+            (httpx2.Response(200, text='data: {"type":"message.delta","content":"partial"}\n\n'), "lm_stream_interrupted"),
+            (httpx2.Response(200, text='data: ["fixture-secret"]\n\n'), "lm_invalid_response"),
+            (httpx2.Response(200, headers={"content-type": "text/html"}, text=private_detail), "lm_invalid_response"),
+            (httpx2.Response(500, json={"error": private_detail}), "lm_http_error"),
+            (httpx2.Response(404, json={"error": {"code": "model_not_found", "message": private_detail}}), "lm_model_unavailable"),
+            (httpx2.Response(404, json={"error": private_detail}), "lm_http_error"),
+            (httpx2.Response(200, text='data: {"type":"error","error":{"message":"fixture-secret"}}\n\n'), "lm_server_error"),
+        )
+        for first, code in scenarios:
+            with self.subTest(code=code):
+                requests = 0
+
+                async def respond(request):
+                    nonlocal requests
+                    requests += 1
+                    if requests == 1:
+                        if isinstance(first, Exception):
+                            raise first
+                        return first
+                    return httpx2.Response(200, text=(
+                        'data: {"type":"message.delta","content":"Recovered answer."}\n\n'
+                        'data: {"type":"chat.end","result":{}}\n\n'
+                    ))
+
+                client = LLMClient(replace(Settings.from_env(), backend="native"))
+                client.__dict__["_async_http"] = httpx2.AsyncClient(
+                    base_url="http://127.0.0.1:1234/api/v1/", transport=httpx2.MockTransport(respond),
+                )
+                source = QueuedSource()
+
+                async def stream(snapshot, timing, emit):
+                    async for piece in client.astream_messages([
+                        {"role": "system", "content": "Fixture."}, {"role": "user", "content": snapshot[-1].text},
+                    ]):
+                        yield piece
+
+                try:
+                    async with asyncio.timeout(3), live(source, stream=stream) as (writer, events, logs, task):
+                        await events.wait_for("session.ready")
+                        os.write(writer, command("session.start", "start"))
+                        await events.wait_for("session.started")
+                        source.transcript("final", "one", "What is a widget?", 100)
+                        await events.wait_for("transcription.final")
+                        os.write(writer, command("answer.request", "failed"))
+                        failure = await events.wait_for("error")
+                        self.assertEqual(failure["payload"]["code"], code)
+                        self.assertFalse(failure["payload"]["fatal"])
+                        self.assertEqual(requests, 1)
+                        if first is stalled_response:
+                            self.assertTrue(any(event["type"] == "answer.delta" for event in events.events))
+                        source.transcript("final", "two", "What is a future?", 200)
+                        await events.wait_for("transcription.final")
+                        os.write(writer, command("answer.request", "recovered"))
+                        self.assertEqual((await events.wait_for("answer.completed"))["generation_id"], "g2")
+                        self.assertEqual(requests, 2)
+                        self.assertNotIn(private_detail, events.getvalue() + logs.getvalue())
+                        os.write(writer, command("session.stop", "stop"))
+                        self.assertEqual(await task, 0)
+                finally:
+                    await client.aclose()
+
     async def test_source_is_validated_and_reported_before_capture(self):
         source = QueuedSource()
 

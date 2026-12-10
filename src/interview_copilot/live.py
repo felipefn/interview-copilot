@@ -51,7 +51,7 @@ from .live_protocol import (
     Transcript,
 )
 from .live_terminal import LiveTerminal, TerminalSessionOutput
-from .llm.client import LLMClient, LLMError
+from .llm.client import LLMClient, LLMError, describe_failure
 from .llm.streaming import StreamMetrics
 from .question_detection import (
     DEFAULT_QUESTION_SILENCE_MS, DetectedQuestion, QuestionDecision, QuestionDetector, contextual_manual_question,
@@ -199,8 +199,9 @@ class GenerationTrigger:
             raise
         except Exception as error:
             if isinstance(self._output, JsonSessionOutput):
-                self._output.diagnostic(f"[live] answer_failed ({type(error).__name__})")
-                self._emit(generation, Error("answer_failed", "The backend could not generate a suggestion."))
+                code, message, detail = describe_failure(error)
+                self._output.diagnostic(f"[live] {code} ({detail})")
+                self._emit(generation, Error(code, message))
             elif isinstance(error, (LLMError, OSError, ValueError)):
                 message = error.message if isinstance(error, LLMError) else str(error)
                 self._output.diagnostic(f"[error] {message}")
@@ -445,6 +446,9 @@ async def run_live_session(
                 failure = Error("stdin_error", "The backend could not read commands.", fatal=True)
             elif isinstance(error, AudioCaptureError):
                 failure = Error(error.code, str(error), fatal=True)
+            elif isinstance(error, LLMError):
+                code, message, _ = describe_failure(error)
+                failure = Error(code, message, fatal=True)
             elif trigger is None:
                 failure = Error("startup_failed", "The backend could not start the live session.", fatal=True)
             elif isinstance(error, TranscriptionError):

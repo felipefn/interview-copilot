@@ -107,7 +107,7 @@ public enum BackendLaunchError: LocalizedError, Equatable {
     case missingProject, missingLauncher, unsupportedLauncher, missingCapture, invalidEndpoint, missingCandidate
     case invalidSilenceInterval, unreadableCandidate, unreadableJobDescription
     case exited(Int32)
-    case commandUnavailable
+    case commandUnavailable, outputClosed
 
     public var errorDescription: String? {
         switch self {
@@ -120,8 +120,9 @@ public enum BackendLaunchError: LocalizedError, Equatable {
         case .invalidSilenceInterval: "Enter a silence interval greater than zero milliseconds."
         case .unreadableCandidate: "Choose an accessible candidate TOML file or clear the saved selection."
         case .unreadableJobDescription: "Choose an accessible job description file or clear the saved selection."
-        case .exited(let status): "The backend process exited with status \(status)."
+        case .exited: "The Python backend stopped unexpectedly. Start a new practice session."
         case .commandUnavailable: "The backend is no longer accepting commands."
+        case .outputClosed: "The Python backend closed its event stream before ending the session. Start a new practice session."
         }
     }
 }

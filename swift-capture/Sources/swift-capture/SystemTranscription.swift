@@ -74,6 +74,7 @@ struct SystemTranscription {
             input.finish()
             trace?.sample()
             trace?.write("capture.stopped")
+            trace?.flush()
         }
 
         let captureFormat: AVAudioFormat
@@ -88,7 +89,7 @@ struct SystemTranscription {
             Task {
                 while !Task.isCancelled {
                     trace.sample()
-                    do { try await Task.sleep(for: .milliseconds(250)) }
+                    do { try await Task.sleep(for: .milliseconds(trace.minimal ? 1000 : 250)) }
                     catch { break }
                 }
             }

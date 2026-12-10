@@ -32,8 +32,14 @@ Versão incompatível, JSON inválido, campos desconhecidos e comandos fora de
 estado retornam `error` sem fechar a sessão. Os códigos incluem
 `invalid_json`, `invalid_command`, `unsupported_version`, `unknown_command`,
 `line_too_long`, `invalid_state`, `no_transcript`, `answer_in_progress` e
-`no_active_answer`. Uma falha de geração retorna `answer_failed` com o ID da
-geração. Falhas fatais da sessão usam `fatal: true` e são seguidas de encerramento.
+`no_active_answer`. Uma falha de geração tem `generation_id` e `fatal: false`.
+Os códigos incluem `lm_server_unavailable`, `lm_model_unavailable`,
+`lm_connection_timeout`, `lm_response_timeout`, `lm_stream_interrupted`,
+`lm_invalid_response`, `lm_http_error`, `lm_authentication_failed`,
+`lm_server_busy`, `lm_server_error` e `answer_failed`. A captura continua e
+outro `answer.request` pode ser enviado depois da falha. Corpo HTTP, dados SSE
+de erro e mensagens de exceção ficam fora do erro estruturado.
+Falhas fatais da sessão usam `fatal: true` e são seguidas de encerramento.
 
 ## Fonte de áudio
 

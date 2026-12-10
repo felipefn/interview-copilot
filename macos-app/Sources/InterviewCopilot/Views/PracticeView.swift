@@ -123,7 +123,7 @@ struct PracticeView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(message).font(.callout)
-                if let diagnostic = model.diagnostic {
+                if let diagnostic = model.failureDiagnostic {
                     Text(diagnostic).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
                 }
             }

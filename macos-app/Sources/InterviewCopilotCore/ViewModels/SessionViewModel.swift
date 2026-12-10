@@ -54,6 +54,7 @@ public final class SessionViewModel {
     public private(set) var metrics: BackendEvent.Metrics?
     public private(set) var error: String?
     public private(set) var diagnostic: String?
+    public private(set) var failureDiagnostic: String?
     public private(set) var activeModel: String?
     public private(set) var activeAudioSource: AudioSourceOption?
     public private(set) var audioSources: [AudioSourceOption] = []
@@ -224,7 +225,10 @@ public final class SessionViewModel {
         await eventTask?.value
     }
 
-    public func dismissError() { error = nil }
+    public func dismissError() {
+        error = nil
+        failureDiagnostic = nil
+    }
 
     private func consume(_ messages: AsyncThrowingStream<BackendMessage, any Error>, client: any BackendClient) async {
         do {
@@ -237,10 +241,13 @@ public final class SessionViewModel {
                 }
             }
             if !sawStop && state != .stopping && state != .error {
-                fail("The backend closed before finishing the session.")
+                fail(BackendLaunchError.outputClosed.localizedDescription)
             }
         } catch {
             if state != .error {
+                if case BackendLaunchError.exited(let status) = error {
+                    failureDiagnostic = "Backend exit status \(status)"
+                }
                 fail(error.localizedDescription)
             }
             beginShutdown()
@@ -314,6 +321,7 @@ public final class SessionViewModel {
             guard let id = event.generationId else { throw BackendProtocolError.invalidEvent }
             guard state == .listening, seenGenerations.insert(id).inserted else { return }
             activeGeneration = id
+            dismissError()
             answerRequest = nil
             response = ""
             responseCancelled = false
@@ -370,10 +378,15 @@ public final class SessionViewModel {
     }
 
     private func handleFailure(_ event: BackendEvent, _ failure: BackendEvent.Failure) {
+        let code = failure.code
+        let diagnosticCode = code.utf8.count <= 64 && code.utf8.allSatisfy {
+            (97...122).contains($0) || (48...57).contains($0) || $0 == 95
+        } ? code : nil
         if failure.fatal {
             historyRecorder?.pauseCheckpoints()
             historyEnd = (.failed, .now)
             finishGeneration(event, status: .failed)
+            failureDiagnostic = diagnosticCode
             fail(failure.message)
             beginShutdown()
         } else if event.generationId == nil || event.generationId == activeGeneration {
@@ -384,6 +397,7 @@ public final class SessionViewModel {
                     cancellationPending = false
                 }
             }
+            failureDiagnostic = diagnosticCode
             error = failure.message
             finishGeneration(event, status: .failed)
         }
@@ -435,6 +449,7 @@ public final class SessionViewModel {
         metrics = nil
         error = nil
         diagnostic = nil
+        failureDiagnostic = nil
         activeModel = nil
         activeAudioSource = nil
         responseCancelled = false

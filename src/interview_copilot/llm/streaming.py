@@ -43,6 +43,12 @@ def seconds(value: float | None) -> str:
     return f"{value:.3f}s" if value is not None else "n/a"
 
 
+class StreamServerError(RuntimeError):
+    def __init__(self, detail: object) -> None:
+        super().__init__("LM Studio sent an error event.")
+        self.detail = detail
+
+
 class ChatStream:
     def __init__(self, metrics: StreamMetrics, *, openai_compatible: bool = False) -> None:
         self.metrics = metrics
@@ -78,7 +84,7 @@ class ChatStream:
             case "message.delta":
                 return self._message_text(event["content"])
             case "error":
-                raise ValueError(event["error"]["message"])
+                raise StreamServerError(event["error"])
             case "chat.end":
                 self.metrics.mark("total")
                 stats = event.get("result", {}).get("stats", {})
@@ -89,7 +95,7 @@ class ChatStream:
 
     def _openai_event(self, event: dict) -> str:
         if error := event.get("error"):
-            raise ValueError(error.get("message", "Chat completion failed") if isinstance(error, dict) else str(error))
+            raise StreamServerError(error)
 
         if self.metrics.model_instance is None and (model := event.get("model")):
             self.metrics.model_instance = model
