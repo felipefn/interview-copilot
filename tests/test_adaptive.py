@@ -79,15 +79,15 @@ class AdaptiveUnderstandingTests(unittest.TestCase):
         self.assertIn(PREFACE, plan.question)
         self.assertEqual([intent.kind for intent in plan.intents], ["motivation", "implementation", "challenges"])
         prompt = plan.instructions(AnswerStyle.NATURAL)
-        self.assertIn("Leave the premise unconfirmed", prompt)
-        self.assertNotIn("Leave the premise unconfirmed", plan.instructions(AnswerStyle.NATURAL, has_professional_evidence=True))
+        self.assertIn("conditional throughout", prompt)
+        self.assertNotIn("conditional throughout", plan.instructions(AnswerStyle.NATURAL, has_professional_evidence=True))
 
     def test_distinguishes_independent_blocks_and_referential_follow_up(self):
         self.assertTrue(understand_question("What is Flutter? Why is it used?").related)
         plan = understand_question("What is Flutter? How would you design a replicated database?")
         self.assertFalse(plan.related)
         self.assertEqual([item.kind for item in plan.intents], ["definition", "architecture"])
-        self.assertIn("own short block", plan.instructions(AnswerStyle.NATURAL))
+        self.assertIn("their own short block", plan.instructions(AnswerStyle.NATURAL))
 
     def test_styles_and_behavioral_intent(self):
         plan = understand_question("Tell me about a time when you resolved a conflict.")

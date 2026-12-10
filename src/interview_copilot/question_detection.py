@@ -43,6 +43,7 @@ _ENUMERATION = re.compile(
 )
 _RESUME_PREFACE = re.compile(
     r"^(?:i (?:saw|read|noticed)\b.{0,100}\b(?:r[eé]sum[eé]|cv)\b|"
+    r"i (?:saw|read|heard|noticed) that you\b|"
     r"(?:on|in) your (?:r[eé]sum[eé]|cv)\b|your (?:r[eé]sum[eé]|cv)\b|"
     r"you (?:mentioned|said)\b)", re.I,
 )

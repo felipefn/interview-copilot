@@ -11,6 +11,7 @@ from pathlib import Path
 from time import perf_counter
 from urllib.parse import urlsplit
 
+from ..adaptive_question import QuestionPlan
 from ..config import Settings
 from ..llm.client import LLMClient, LLMError
 from ..llm.prompts import Message
@@ -224,7 +225,7 @@ def pack_answer_prompt(
     professional_records: Sequence[ProfessionalRecord] | None = None,
     professional_budget: int = DEFAULT_PROFESSIONAL_BUDGET,
     estimate_bytes_per_token: float = DEFAULT_ESTIMATE_BYTES_PER_TOKEN,
-    live_instructions: str | None = None,
+    live_instructions: str | QuestionPlan | None = None,
 ) -> PreparedAnswerPrompt:
     def pack(active: TokenRuntime) -> PreparedAnswerPrompt:
         recent = history
@@ -262,7 +263,7 @@ def pack_answer_prompt(
 def prepare_answer_prompt(
     question: str, profile: InterviewProfile, retrieval: AnswerRetrieval, runtime: TokenRuntime, *,
     budget: int, reserve: int, no_rag: bool, history: Sequence[Message] = (), professional_block: str | None = None,
-    live_instructions: str | None = None,
+    live_instructions: str | QuestionPlan | None = None,
 ) -> tuple[tuple[Message, Message], EvidenceContext | None, int]:
     if reserve < 1:
         raise ValueError("output token reservation must be positive")
@@ -289,7 +290,7 @@ def prepare_answer_prompt(
 def _pack_professional(
     records: Sequence[ProfessionalRecord], question: str, profile: InterviewProfile, runtime: TokenRuntime, *,
     budget: int, reserve: int, no_rag: bool, history: Sequence[Message] = (),
-    live_instructions: str | None = None,
+    live_instructions: str | QuestionPlan | None = None,
 ) -> ProfessionalContext:
     def fits_prompt(block: str) -> bool:
         messages = format_answer_messages(

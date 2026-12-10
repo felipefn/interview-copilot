@@ -247,7 +247,8 @@ class LiveRAGPreparationTests(unittest.TestCase):
         prepared = session.prepare((TranscriptionEvent("final", "1", "Explain retrieval.", 300),))
         self.assertEqual(prepared.retrieval.strategy, "unavailable")
         self.assertIn("provider is offline", prepared.retrieval.fallback_reason)
-        self.assertIn("No evidence excerpts are available", prepared.prompt.messages[0]["content"])
+        self.assertIn("Use reliable general technical knowledge", prepared.prompt.messages[0]["content"])
+        self.assertNotIn("acknowledge the gap", prepared.prompt.messages[0]["content"])
         self.assertNotIn("<retrieved_evidence>", prepared.prompt.messages[1]["content"])
 
     def test_window_budget_reserves_output_and_drops_technical_evidence_that_will_not_fit(self):

@@ -125,9 +125,8 @@ class LiveAnswerSession:
             question, self.profile, evidence, self.runtime, budget=LIVE_TECHNICAL_BUDGET,
             reserve=self.settings.max_tokens, no_rag=self._technical is None, history=history,
             professional_records=professional_records,
-            live_instructions=plan.instructions(
-                self._style, has_professional_evidence=bool(professional_records),
-            ),
+            live_instructions=plan if self._style is AnswerStyle.NATURAL else plan.instructions(
+                self._style, has_professional_evidence=bool(professional_records)),
         )
         return PreparedLiveAnswer(
             question, retrieval, prompt, technical_ms, professional_ms, (perf_counter() - started) * 1000,
