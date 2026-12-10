@@ -152,3 +152,38 @@ func waitUntil(_ name: String, timeout: Duration = .seconds(3), _ condition: () 
     #expect(model.answerQuestion?.original == "Two, what is Dart?")
     await model.shutdown()
 }
+
+@Test @MainActor func audioSelectionStaysExplicitAcrossDiscoveryAndSession() async throws {
+    let backend = FakeBackend()
+    let player = AudioSourceOption(id: "app:org.example.player", name: "Player", bundleId: "org.example.player")
+    var discoveryCalls = 0
+    var startedSource: String?
+    let model = SessionViewModel(factory: { configuration in
+        startedSource = configuration.audioSourceId
+        return backend
+    }, discoverAudio: { _ in
+        discoveryCalls += 1
+        return discoveryCalls == 1 ? [player] : []
+    })
+    await model.refreshAudioSources()
+    #expect(model.audioSources.map(\.id) == [player.id])
+    model.configuration.audioSourceId = player.id
+    await model.refreshAudioSources()
+    #expect(model.audioSources.isEmpty)
+    #expect(model.configuration.audioSourceId == player.id)
+
+    model.start()
+    backend.emit(.ready)
+    backend.emit(.started(.init(profile: "mobile", model: "configured", strategy: "bm25",
+                                autoQuestion: false, audioSource: player)))
+    try await waitUntil("audio source reported") { model.state == .listening }
+    #expect(startedSource == player.id)
+    #expect(model.activeAudioSource?.id == player.id)
+    await model.refreshAudioSources()
+    #expect(discoveryCalls == 2)
+
+    backend.emit(.failure(.init(code: "audio_permission_denied", message: "Check System Audio Recording access.", fatal: true)))
+    try await waitUntil("capture failure") { model.state == .error && !model.hasSession }
+    #expect(model.error?.contains("System Audio Recording") == true)
+    #expect(model.configuration.audioSourceId == player.id)
+}

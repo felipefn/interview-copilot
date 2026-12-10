@@ -26,8 +26,19 @@ public final class SessionViewModel {
         public let segmentIds: [String]
     }
 
-    public var configuration = SessionConfiguration()
-    public var textSize: Double = 15
+    public var configuration = SessionConfiguration() {
+        didSet {
+            guard configuration != oldValue else { return }
+            backendCheck = nil
+            persistSettings()
+        }
+    }
+    public var textSize = PracticeSettings.defaultTextSize {
+        didSet { if textSize != oldValue { persistSettings() } }
+    }
+    public private(set) var settingsIssue: String?
+    public private(set) var backendCheck: BackendDiagnostic?
+    public private(set) var isCheckingBackend = false
     public private(set) var state: State = .idle
     public private(set) var transcript: [Segment] = []
     public private(set) var latestQuestion: Question?
@@ -40,10 +51,18 @@ public final class SessionViewModel {
     public private(set) var error: String?
     public private(set) var diagnostic: String?
     public private(set) var activeModel: String?
+    public private(set) var activeAudioSource: AudioSourceOption?
+    public private(set) var audioSources: [AudioSourceOption] = []
+    public private(set) var audioDiscoveryError: String?
+    public private(set) var isRefreshingAudio = false
     public private(set) var responseCancelled = false
     public private(set) var cancellationPending = false
 
     @ObservationIgnored private let factory: @MainActor (SessionConfiguration) -> any BackendClient
+    @ObservationIgnored private let discoverAudio: @MainActor (URL?) async throws -> [AudioSourceOption]
+    @ObservationIgnored private let settingsStore: SettingsStore?
+    @ObservationIgnored private let diagnoseBackend: @MainActor (SessionConfiguration) async -> BackendDiagnostic
+    @ObservationIgnored private var restoringSettings = false
     private var client: (any BackendClient)?
     @ObservationIgnored private var eventTask: Task<Void, Never>?
     @ObservationIgnored private var shutdownTask: Task<Void, Never>?
@@ -56,8 +75,82 @@ public final class SessionViewModel {
     @ObservationIgnored private var cancelRequest: String?
     @ObservationIgnored private var sawStop = false
 
-    public init(factory: @escaping @MainActor (SessionConfiguration) -> any BackendClient) {
+    public convenience init(settingsStore: SettingsStore? = nil,
+                            factory: @escaping @MainActor (SessionConfiguration) -> any BackendClient) {
+        self.init(settingsStore: settingsStore, factory: factory, discoverAudio: AudioSourceCatalog.discover)
+    }
+
+    init(settingsStore: SettingsStore? = nil,
+         factory: @escaping @MainActor (SessionConfiguration) -> any BackendClient,
+         discoverAudio: @escaping @MainActor (URL?) async throws -> [AudioSourceOption],
+         diagnoseBackend: @escaping @MainActor (SessionConfiguration) async -> BackendDiagnostic = BackendDiagnostics.check) {
         self.factory = factory
+        self.discoverAudio = discoverAudio
+        self.settingsStore = settingsStore
+        self.diagnoseBackend = diagnoseBackend
+        do {
+            let settings = try settingsStore?.load() ?? PracticeSettings()
+            configuration = settings.session
+            textSize = settings.textSize
+        } catch {
+            settingsIssue = error.localizedDescription
+        }
+    }
+
+    public var hasValidEndpoint: Bool { SessionConfiguration.localEndpoint(configuration.endpoint) != nil }
+    public var hasValidSilenceInterval: Bool { configuration.questionSilenceMS.isFinite && configuration.questionSilenceMS > 0 }
+
+    public func restoreDefaults() {
+        guard !hasSession, !isCheckingBackend else { return }
+        restoringSettings = true
+        defer { restoringSettings = false }
+        var defaults = settingsStore?.restoreDefaults() ?? PracticeSettings()
+        defaults.session.demo = configuration.demo
+        configuration = defaults.session
+        textSize = defaults.textSize
+        backendCheck = nil
+        settingsIssue = nil
+    }
+
+    public func checkBackend() async {
+        guard !hasSession, !configuration.demo, !isCheckingBackend else { return }
+        isCheckingBackend = true
+        backendCheck = nil
+        let checked = configuration
+        defer { isCheckingBackend = false }
+        let result = await diagnoseBackend(checked)
+        guard !Task.isCancelled, !hasSession, checked == configuration else { return }
+        backendCheck = result
+    }
+
+    private func persistSettings() {
+        guard !restoringSettings, let settingsStore else { return }
+        do {
+            try settingsStore.save(.init(session: configuration, textSize: textSize))
+            settingsIssue = nil
+        } catch let error as SettingsStore.StoreError {
+            settingsIssue = error.localizedDescription
+        } catch {
+            settingsIssue = "Preferences could not be saved."
+        }
+    }
+
+    public func refreshAudioSources() async {
+        guard !hasSession, !configuration.demo, !isRefreshingAudio else { return }
+        isRefreshingAudio = true
+        let project = configuration.project
+        defer { isRefreshingAudio = false }
+        do {
+            let sources = try await discoverAudio(project)
+            guard !hasSession, project == configuration.project else { return }
+            audioSources = sources
+            audioDiscoveryError = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            guard !hasSession, project == configuration.project else { return }
+            audioDiscoveryError = error.localizedDescription
+        }
     }
 
     public var canStart: Bool { client == nil && (state == .idle || state == .error) }
@@ -164,6 +257,7 @@ public final class SessionViewModel {
             break
         case .started(let session):
             activeModel = session.model
+            activeAudioSource = session.audioSource
             if state == .preparing { state = .listening }
         case .stopped:
             sawStop = true
@@ -290,6 +384,7 @@ public final class SessionViewModel {
         error = nil
         diagnostic = nil
         activeModel = nil
+        activeAudioSource = nil
         responseCancelled = false
         cancellationPending = false
         sessionId = nil

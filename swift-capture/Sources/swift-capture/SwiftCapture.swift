@@ -22,12 +22,17 @@ struct SwiftCapture {
                                   Nothing is written to disk.
                                   (requires Screen Recording permission)
 
-          capture-system          Monitor stereo system audio with Core Audio Process Taps.
+          list-audio-sources [--json]
+                                  List audio sources registered with Core Audio.
+
+          capture-system [--audio-source <id>]
+                                  Monitor stereo output with Core Audio Process Taps.
                                   Prints buffers, samples, RMS, peak, and format each second.
                                   (requires macOS 14.2+ and System Audio Recording permission)
 
-          transcribe-system --language <locale> [--json]
-                                  Print partial and final on-device transcriptions of system audio.
+          transcribe-system --language <locale> [--json] [--audio-source <id>]
+                                  Print partial and final on-device transcriptions.
+                                  Audio source defaults to system, or use an ID from list-audio-sources.
                                   Use --json for JSON Lines on stdout.
                                   (requires macOS 26+ and System Audio Recording permission)
         """
@@ -42,6 +47,8 @@ struct SwiftCapture {
         switch command {
         case "list-apps":
             await listApps()
+        case "list-audio-sources":
+            listAudioSources(Array(args.dropFirst()))
         case "capture":
             await capture(Array(args.dropFirst()))
         case "capture-system":
@@ -175,8 +182,9 @@ struct SwiftCapture {
     }
 
     static func captureSystem(_ args: [String]) async {
-        guard args.isEmpty else {
-            stderr("Usage: swift-capture capture-system\n")
+        var options = args
+        guard let sourceID = takeSource(&options), options.isEmpty else {
+            stderr("Usage: swift-capture capture-system [--audio-source <id>]\n")
             exit(64)
         }
         guard #available(macOS 14.2, *) else {
@@ -187,22 +195,29 @@ struct SwiftCapture {
         let monitor = AudioMonitor()
         let tap = SystemAudioTap(onAudio: monitor.recordSystemAudio)
         do {
+            let selected = sourceID == "system" ? nil : try AudioSource.discover().resolve(sourceID)
             try await withInterruptHandler { interrupt in
-                let format = try tap.start()
+                let format = try tap.start(source: selected)
+                defer { tap.stop() }
                 monitor.setFormat("\(Int(format.sampleRate)) Hz, \(format.channelCount) ch, float32 planar")
                 let startTime = Date()
 
-                print("Capturing stereo system audio with Core Audio Process Taps.")
+                print("Capturing \(selected?.name ?? "stereo system audio") with Core Audio Process Taps.")
                 print("One line per second below; press Ctrl+C to stop.")
-                await withTaskGroup(of: Void.self) { group in
+                try await withThrowingTaskGroup(of: Void.self) { group in
                     group.addTask { await waitForSignal(interrupt) }
                     group.addTask { await reportAudio(monitor, since: startTime) }
-                    _ = await group.next()
+                    if let selected {
+                        group.addTask { try await tap.maintain(selected, format: format) }
+                    }
+                    _ = try await group.next()
                     group.cancelAll()
                 }
-                tap.stop()
                 printCaptureSummary(monitor, since: startTime)
             }
+        } catch let error as AudioSourceError {
+            stderr("\(error.localizedDescription)\n")
+            exit(error.exitCode)
         } catch {
             stderr("Failed to start system audio capture: \(error.localizedDescription)\n")
             stderr("Check System Settings → Privacy & Security → Screen & System Audio Recording for system audio access.\n")
@@ -214,9 +229,10 @@ struct SwiftCapture {
         var options = args
         let jsonOption = options.firstIndex(of: "--json")
         if let jsonOption { options.remove(at: jsonOption) }
-        guard options.count == 2, options[0] == "--language", !options[1].hasPrefix("--"),
+        guard let sourceID = takeSource(&options), options.count == 2,
+              options[0] == "--language", !options[1].hasPrefix("--"),
               !options[1].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            stderr("Usage: swift-capture transcribe-system --language <locale> [--json] (for example, en-US)\n")
+            stderr("Usage: swift-capture transcribe-system --language <locale> [--json] [--audio-source <id>]\n")
             exit(64)
         }
         guard #available(macOS 26, *) else {
@@ -227,8 +243,11 @@ struct SwiftCapture {
         do {
             let session = try await SystemTranscription.prepare(language: options[1])
             try await withInterruptHandler { interrupt in
-                try await session.run(json: jsonOption != nil) { await waitForSignal(interrupt) }
+                try await session.run(json: jsonOption != nil, sourceID: sourceID) { await waitForSignal(interrupt) }
             }
+        } catch let error as AudioSourceError {
+            stderr("\(error.localizedDescription)\n")
+            exit(error.exitCode)
         } catch {
             stderr("System audio transcription failed: \(error.localizedDescription)\n")
             exit(1)
@@ -236,6 +255,48 @@ struct SwiftCapture {
     }
 
     // MARK: - Helpers
+
+    static func listAudioSources(_ options: [String]) {
+        guard options.isEmpty || options == ["--json"] else {
+            stderr("Usage: swift-capture list-audio-sources [--json]\n")
+            exit(64)
+        }
+        guard #available(macOS 14.2, *) else {
+            stderr("list-audio-sources requires macOS 14.2 or later.\n")
+            exit(1)
+        }
+        do {
+            let sources = try AudioSource.discover().sources
+            if options == ["--json"] {
+                let encoder = JSONEncoder()
+                encoder.keyEncodingStrategy = .convertToSnakeCase
+                var line = try encoder.encode(sources)
+                line.append(10)
+                FileHandle.standardOutput.write(line)
+            } else {
+                print("system\tSystem Audio")
+                for source in sources {
+                    let layout = source.processes.map { "\($0.pid):\($0.audioObjectId)" }.joined(separator: ", ")
+                    print("\(source.id)\t\(source.name)\t\(source.bundleId ?? "—")\t\(layout)")
+                }
+            }
+        } catch let error as AudioSourceError {
+            stderr("\(error.localizedDescription)\n")
+            exit(error.exitCode)
+        } catch {
+            stderr("Could not encode the audio source list.\n")
+            exit(1)
+        }
+    }
+
+    private static func takeSource(_ options: inout [String]) -> String? {
+        guard let index = options.firstIndex(of: "--audio-source") else { return "system" }
+        guard index + 1 < options.count else { return nil }
+        let value = options[index + 1]
+        guard !value.isEmpty, !value.hasPrefix("--") else { return nil }
+        options.removeSubrange(index...(index + 1))
+        return value
+    }
 
     private static func reportAudio(_ monitor: AudioMonitor, since startTime: Date) async {
         while !Task.isCancelled {

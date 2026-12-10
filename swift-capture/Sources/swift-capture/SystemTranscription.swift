@@ -51,7 +51,8 @@ struct SystemTranscription {
         return SystemTranscription(transcriber: transcriber, analyzer: analyzer, format: format, language: language)
     }
 
-    func run(json: Bool, untilInterrupted waitForInterrupt: @escaping @Sendable () async -> Void) async throws {
+    func run(json: Bool, sourceID: String = "system", untilInterrupted waitForInterrupt: @escaping @Sendable () async -> Void) async throws {
+        let selected = sourceID == "system" ? nil : try AudioSource.discover().resolve(sourceID)
         let (buffers, input) = AsyncThrowingStream.makeStream(of: CapturedAudio.self, bufferingPolicy: .bufferingOldest(128))
         let tap = SystemAudioTap { pcm in
             guard pcm.frameLength > 0 else { return }
@@ -70,18 +71,24 @@ struct SystemTranscription {
 
         let captureFormat: AVAudioFormat
         do {
-            captureFormat = try tap.start()
+            captureFormat = try tap.start(source: selected)
         } catch {
             SwiftCapture.stderr("Check System Settings → Privacy & Security → Screen & System Audio Recording for system audio access.\n")
             throw error
         }
         let speechInput = try SpeechAudioSequence(buffers: buffers, from: captureFormat, to: format)
-        SwiftCapture.stderr("Transcribing system audio in \(language). Press Ctrl+C to stop.\n")
+        SwiftCapture.stderr("Transcribing \(selected?.name ?? "system audio") in \(language). Press Ctrl+C to stop.\n")
 
         try await withThrowingTaskGroup(of: Event.self) { group in
             group.addTask {
                 await waitForInterrupt()
                 return .interrupted
+            }
+            if let selected {
+                group.addTask {
+                    try await tap.maintain(selected, format: captureFormat)
+                    return .monitorStopped
+                }
             }
             group.addTask {
                 if let lastSample = try await analyzer.analyzeSequence(speechInput) {
@@ -114,6 +121,8 @@ struct SystemTranscription {
                         input.finish()
                     case .finished:
                         remaining -= 1
+                    case .monitorStopped:
+                        break
                     }
                 }
                 group.cancelAll()
@@ -130,6 +139,7 @@ struct SystemTranscription {
     private enum Event {
         case interrupted
         case finished
+        case monitorStopped
     }
 }
 

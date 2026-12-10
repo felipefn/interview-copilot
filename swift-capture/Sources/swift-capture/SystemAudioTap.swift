@@ -10,46 +10,99 @@ import CoreAudio
 import Foundation
 
 @available(macOS 14.2, *)
-final class SystemAudioTap {
+final class SystemAudioTap: @unchecked Sendable {
     private let onAudio: (AVAudioPCMBuffer) -> Void
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggregateID = AudioObjectID(kAudioObjectUnknown)
     private var audioUnit: AudioUnit?
     private var renderBuffer: AVAudioPCMBuffer?
+    // Control operations are serialized. HAL is stopped before replacing callback resources.
+    private let control = NSLock()
+    private var running = false
 
     init(onAudio: @escaping (AVAudioPCMBuffer) -> Void) {
         self.onAudio = onAudio
     }
 
-    func start() throws -> AVAudioFormat {
-        stop()
+    func start(source: AudioSource? = nil) throws -> AVAudioFormat {
+        try control.withLock {
+            running = false
+            releaseResources()
+            let format = try open(processes: source?.objects)
+            running = true
+            return format
+        }
+    }
+
+    private func open(processes: [AudioObjectID]?) throws -> AVAudioFormat {
         do {
-            let physicalInputChannels = try createAggregate()
+            let physicalInputChannels = try createAggregate(processes: processes)
             return try startHALInput(skipping: physicalInputChannels)
         } catch {
-            stop()
+            releaseResources()
             throw error
         }
     }
 
-    private func createAggregate() throws -> UInt32 {
+    func maintain(_ selected: AudioSource, format: AVAudioFormat) async throws {
+        var current = selected.objects
+        var missingSince: ContinuousClock.Instant?
+        while !Task.isCancelled {
+            do { try await Task.sleep(nanoseconds: 350_000_000) } catch is CancellationError { return }
+            guard control.withLock({ running }) else { return }
+            let snapshot = try AudioSource.discover()
+            let updated = snapshot.sources.first(where: { $0.id == selected.id })?.objects ?? []
+            if updated != current {
+                try control.withLock {
+                    guard running else { return }
+                    releaseResources()
+                    if !updated.isEmpty, try open(processes: updated) != format {
+                        releaseResources()
+                        throw AudioSourceError.configuration("Audio format changed. Restart the session with the selected source.")
+                    }
+                }
+                current = updated
+            }
+            if !updated.isEmpty || snapshot.runningApps.contains(selected.id) {
+                missingSince = nil
+            } else if selected.id.hasPrefix("process:") {
+                throw AudioSourceError.disconnected
+            } else {
+                let now = ContinuousClock.now
+                if let missingSince {
+                    if missingSince.duration(to: now) >= .seconds(4) { throw AudioSourceError.disconnected }
+                } else {
+                    missingSince = now
+                    SwiftCapture.stderr("Selected audio app disconnected. Waiting briefly for it to reopen.\n")
+                }
+            }
+        }
+    }
+
+    private func createAggregate(processes: [AudioObjectID]?) throws -> UInt32 {
         var address = Self.address(kAudioHardwarePropertyDefaultOutputDevice)
         var output = AudioObjectID(kAudioObjectUnknown)
         var size = UInt32(MemoryLayout<AudioObjectID>.size)
         try Self.check(AudioObjectGetPropertyData(AudioObjectID(kAudioObjectSystemObject), &address, 0, nil, &size, &output),
                        "Read default output device")
-        guard output != kAudioObjectUnknown else { throw CaptureError("No default output device is available") }
+        guard output != kAudioObjectUnknown else { throw AudioSourceError.configuration("No default output device is available") }
 
         address = Self.address(kAudioDevicePropertyDeviceUID)
         var uid: Unmanaged<CFString>?
         size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
         try Self.check(AudioObjectGetPropertyData(output, &address, 0, nil, &size, &uid), "Read output device UID")
-        guard let outputUID = uid?.takeRetainedValue() else { throw CaptureError("No output device UID is available") }
+        guard let outputUID = uid?.takeRetainedValue() else { throw AudioSourceError.configuration("No output device UID is available") }
         let physicalInputChannels = try Self.inputChannels(of: output)
 
-        let process = Self.ownProcessObject()
-        let description = CATapDescription(stereoGlobalTapButExcludeProcesses: process.map { [$0] } ?? [])
-        description.name = "Interview Copilot System Audio"
+        let description: CATapDescription
+        if let processes {
+            guard !processes.isEmpty else { throw AudioSourceError.unavailable }
+            description = CATapDescription(stereoMixdownOfProcesses: processes)
+        } else {
+            let process = Self.ownProcessObject()
+            description = CATapDescription(stereoGlobalTapButExcludeProcesses: process.map { [$0] } ?? [])
+        }
+        description.name = "Interview Copilot Audio"
         description.isPrivate = true
         description.muteBehavior = .unmuted
 
@@ -82,9 +135,9 @@ final class SystemAudioTap {
             componentFlags: 0,
             componentFlagsMask: 0
         )
-        guard let hal = AudioComponentFindNext(nil, &component) else { throw CaptureError("HAL Audio Unit is unavailable") }
+        guard let hal = AudioComponentFindNext(nil, &component) else { throw AudioSourceError.configuration("HAL Audio Unit is unavailable") }
         try Self.check(AudioComponentInstanceNew(hal, &audioUnit), "Create HAL Audio Unit")
-        guard let unit = audioUnit else { throw CaptureError("HAL Audio Unit is unavailable") }
+        guard let unit = audioUnit else { throw AudioSourceError.configuration("HAL Audio Unit is unavailable") }
 
         let inputBus: AudioUnitElement = 1
         let outputBus: AudioUnitElement = 0
@@ -107,7 +160,7 @@ final class SystemAudioTap {
         guard hardware.mSampleRate > 0, hardware.mChannelsPerFrame == physicalInputChannels + 2,
               let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: hardware.mSampleRate,
                                          channels: 2, interleaved: false) else {
-            throw CaptureError("Aggregate input does not match the expected physical channels and stereo tap")
+            throw AudioSourceError.configuration("Aggregate input does not match the expected physical channels and stereo tap")
         }
 
         var client = format.streamDescription.pointee
@@ -140,7 +193,7 @@ final class SystemAudioTap {
         try Self.check(AudioUnitGetProperty(unit, kAudioUnitProperty_MaximumFramesPerSlice, kAudioUnitScope_Global, 0,
                                            &maxFrames, &maxFramesSize), "Read HAL render capacity")
         guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: max(maxFrames, 4096)) else {
-            throw CaptureError("Could not allocate the HAL render buffer")
+            throw AudioSourceError.configuration("Could not allocate the HAL render buffer")
         }
         renderBuffer = buffer
 
@@ -160,6 +213,13 @@ final class SystemAudioTap {
     }
 
     func stop() {
+        control.withLock {
+            running = false
+            releaseResources()
+        }
+    }
+
+    private func releaseResources() {
         if let unit = audioUnit {
             AudioOutputUnitStop(unit)
             AudioUnitUninitialize(unit)
@@ -168,11 +228,13 @@ final class SystemAudioTap {
         }
         renderBuffer = nil
         if aggregateID != kAudioObjectUnknown {
-            AudioHardwareDestroyAggregateDevice(aggregateID)
+            let status = AudioHardwareDestroyAggregateDevice(aggregateID)
+            if status != noErr { SwiftCapture.stderr("Could not release the audio aggregate (OSStatus \(status)).\n") }
             aggregateID = kAudioObjectUnknown
         }
         if tapID != kAudioObjectUnknown {
-            AudioHardwareDestroyProcessTap(tapID)
+            let status = AudioHardwareDestroyProcessTap(tapID)
+            if status != noErr { SwiftCapture.stderr("Could not release the audio tap (OSStatus \(status)).\n") }
             tapID = kAudioObjectUnknown
         }
     }
@@ -211,12 +273,6 @@ final class SystemAudioTap {
     }
 
     private static func check(_ status: OSStatus, _ operation: String) throws {
-        if status != noErr { throw CaptureError("\(operation) (OSStatus \(status))") }
-    }
-
-    private struct CaptureError: LocalizedError {
-        let errorDescription: String?
-
-        init(_ message: String) { errorDescription = message }
+        try AudioSourceError.check(status, operation)
     }
 }

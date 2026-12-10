@@ -33,6 +33,7 @@ public struct BackendEvent: Codable, Sendable {
         public let model: String
         public let strategy: String
         public let autoQuestion: Bool
+        public var audioSource: AudioSourceOption? = nil
     }
 
     public struct Transcript: Codable, Sendable {
@@ -117,11 +118,12 @@ public struct BackendEvent: Codable, Sendable {
     public let requestId: String?
     public let generationId: String?
     public let segmentId: String?
+    public let questionIntents: [String]?
     public let payload: Payload
 
     public init(
         sessionId: String, seq: Int, requestId: String? = nil, generationId: String? = nil,
-        segmentId: String? = nil, payload: Payload
+        segmentId: String? = nil, questionIntents: [String]? = nil, payload: Payload
     ) {
         self.version = 1
         self.sessionId = sessionId
@@ -129,6 +131,7 @@ public struct BackendEvent: Codable, Sendable {
         self.requestId = requestId
         self.generationId = generationId
         self.segmentId = segmentId
+        self.questionIntents = questionIntents
         self.payload = payload
     }
 
@@ -155,7 +158,7 @@ public struct BackendEvent: Codable, Sendable {
     }
 
     private struct Empty: Codable {}
-    private struct TextPayload: Codable { let text: String }
+    private struct TextPayload: Codable { let text: String; var intents: [String]? = nil }
     private struct ReasonPayload: Codable { let reason: String }
     private struct CancelPayload: Codable { let reason: String; let cancelRequestId: String? }
 
@@ -168,7 +171,15 @@ public struct BackendEvent: Codable, Sendable {
         requestId = try data.decodeIfPresent(String.self, forKey: .requestId)
         generationId = try data.decodeIfPresent(String.self, forKey: .generationId)
         segmentId = try data.decodeIfPresent(String.self, forKey: .segmentId)
-        switch try data.decode(Kind.self, forKey: .type) {
+        let kind = try data.decode(Kind.self, forKey: .type)
+        if kind == .normalized {
+            let question = try data.decode(TextPayload.self, forKey: .payload)
+            questionIntents = question.intents
+            payload = .normalized(question.text)
+            return
+        }
+        questionIntents = nil
+        switch kind {
         case .ready: _ = try data.decode(Empty.self, forKey: .payload); payload = .ready
         case .starting: _ = try data.decode(Empty.self, forKey: .payload); payload = .starting
         case .started: payload = .started(try data.decode(Session.self, forKey: .payload))
@@ -176,7 +187,7 @@ public struct BackendEvent: Codable, Sendable {
         case .partial: payload = .partial(try data.decode(Transcript.self, forKey: .payload))
         case .final: payload = .final(try data.decode(Transcript.self, forKey: .payload))
         case .detected: payload = .detected(try data.decode(Question.self, forKey: .payload))
-        case .normalized: payload = .normalized(try data.decode(TextPayload.self, forKey: .payload).text)
+        case .normalized: throw BackendProtocolError.invalidEvent
         case .retrieval: payload = .retrieval(try data.decode(Retrieval.self, forKey: .payload))
         case .answerStarted: payload = .answerStarted(try data.decode(Generation.self, forKey: .payload))
         case .delta: payload = .delta(try data.decode(TextPayload.self, forKey: .payload).text)
@@ -205,7 +216,7 @@ public struct BackendEvent: Codable, Sendable {
         case .partial(let value): try Self.encode(.partial, value, into: &data)
         case .final(let value): try Self.encode(.final, value, into: &data)
         case .detected(let value): try Self.encode(.detected, value, into: &data)
-        case .normalized(let text): try Self.encode(.normalized, TextPayload(text: text), into: &data)
+        case .normalized(let text): try Self.encode(.normalized, TextPayload(text: text, intents: questionIntents), into: &data)
         case .retrieval(let value): try Self.encode(.retrieval, value, into: &data)
         case .answerStarted(let value): try Self.encode(.answerStarted, value, into: &data)
         case .delta(let text): try Self.encode(.delta, TextPayload(text: text), into: &data)

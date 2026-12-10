@@ -52,15 +52,22 @@ struct PracticeView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+                if model.hasSession && !model.configuration.demo {
+                    if let source = model.activeAudioSource {
+                        Label(source.name, systemImage: "speaker.wave.2")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
             Spacer()
             ControlGroup {
                 Button { adjustText(-1) } label: { Image(systemName: "textformat.size.smaller") }
-                    .disabled(model.textSize <= 12)
+                    .disabled(model.textSize <= PracticeSettings.textSizeRange.lowerBound)
                     .help("Decrease text size")
                     .accessibilityLabel("Decrease text size")
                 Button { adjustText(1) } label: { Image(systemName: "textformat.size.larger") }
-                    .disabled(model.textSize >= 25)
+                    .disabled(model.textSize >= PracticeSettings.textSizeRange.upperBound)
                     .help("Increase text size")
                     .accessibilityLabel("Increase text size")
             }
@@ -89,7 +96,8 @@ struct PracticeView: View {
     }
 
     private func adjustText(_ amount: Double) {
-        model.textSize = min(25, max(12, model.textSize + amount))
+        let range = PracticeSettings.textSizeRange
+        model.textSize = min(range.upperBound, max(range.lowerBound, model.textSize + amount))
     }
 
     private func errorBanner(_ message: String) -> some View {

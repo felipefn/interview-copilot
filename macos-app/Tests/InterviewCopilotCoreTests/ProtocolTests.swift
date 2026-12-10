@@ -66,3 +66,13 @@ import Testing
     roundTrip.append(10)
     try decoder.receive(roundTrip) { #expect($0.generationId == "g1") }
 }
+
+@Test @MainActor func decodesAudioCatalogWithHelperProcessAndRejectsDuplicateSources() throws {
+    let row = #"{"id":"app:org.example.browser","name":"Browser","bundle_id":"org.example.browser","processes":[{"pid":64,"audio_object_id":80,"name":"Browser Helper","bundle_id":"org.example.browser.helper","is_running_output":true}]}"#
+    let sources = try AudioSourceCatalog.decode(Data("[\(row)]".utf8))
+    #expect(sources.first?.processes?.first?.audioObjectId == 80)
+    #expect(sources.first?.processes?.first?.isRunningOutput == true)
+    #expect(throws: AudioDiscoveryError.self) {
+        try AudioSourceCatalog.decode(Data("[\(row),\(row)]".utf8))
+    }
+}

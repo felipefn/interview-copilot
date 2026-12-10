@@ -8,7 +8,7 @@ import math
 import os
 import signal
 import sys
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import (
     AbstractAsyncContextManager,
@@ -56,7 +56,10 @@ from .llm.streaming import StreamMetrics
 from .question_detection import (
     DEFAULT_QUESTION_SILENCE_MS, DetectedQuestion, QuestionDecision, QuestionDetector, contextual_manual_question,
 )
-from .transcription.source import SwiftTranscriptionSource, TranscriptionError, TranscriptionEvent, TranscriptionSource
+from .transcription.source import (
+    AudioCaptureError, AudioSourceInfo, SwiftTranscriptionSource, TranscriptionError, TranscriptionEvent,
+    TranscriptionSource,
+)
 
 type TranscriptStream = Callable[[str, StreamMetrics], AsyncGenerator[str, None]]
 type Snapshot = tuple[TranscriptionEvent, ...]
@@ -219,6 +222,7 @@ async def run_live_session(
     *, snapshot_stream: SnapshotStream | None = None, terminal: LiveTerminal | None = None,
     detector: QuestionDetector | None = None, protocol: JsonSessionOutput | None = None,
     open_pipeline: Callable[[Callable[[str], None] | None], AbstractAsyncContextManager[SessionPipeline]] | None = None,
+    validate_audio: Callable[[], Awaitable[AudioSourceInfo]] | None = None,
 ) -> int:
     context = ConversationContextManager()
     terminal = terminal or LiveTerminal()
@@ -230,6 +234,7 @@ async def run_live_session(
     stop_id: str | None = None
     stop_reason: StopReason | None = None
     trigger: GenerationTrigger | None = None
+    validating: asyncio.Task[AudioSourceInfo] | None = None
     capturing = False
     pending_input = b""
     input_error: OSError | None = None
@@ -251,6 +256,8 @@ async def run_live_session(
         cancel_timer()
         loop.remove_reader(stdin_fd)
         start_gate.set()
+        if validating is not None:
+            validating.cancel()
         if trigger is not None:
             trigger.stop()
         if capturing:
@@ -381,6 +388,16 @@ async def run_live_session(
                     output.emit(SessionReady())
                     await start_gate.wait()
                 pipeline = None
+                audio_source = None
+                if stop_reason is None and validate_audio is not None:
+                    validating = asyncio.create_task(validate_audio())
+                    try:
+                        audio_source = await validating
+                    except asyncio.CancelledError:
+                        if stop_reason is None:
+                            raise
+                    finally:
+                        validating = None
                 if stop_reason is None and open_pipeline is not None:
                     reporter = None if protocol is not None else output.diagnostic
                     if reporter is not None:
@@ -396,11 +413,12 @@ async def run_live_session(
                     if pipeline is not None or protocol is not None:
                         output.emit(SessionStarted(
                             pipeline.profile if pipeline else "", pipeline.model if pipeline else "",
-                            pipeline.strategy if pipeline else "", detector is not None,
+                            pipeline.strategy if pipeline else "", detector is not None, audio_source,
                         ), request_id=start_id)
                     if protocol is None:
                         loop.add_reader(stdin_fd, on_input)
-                        output.diagnostic("[live] Transcribing system audio. Enter requests a suggestion. /cancel cancels it. Ctrl+C stops the session.")
+                        label = audio_source.name if audio_source is not None and audio_source.id != "system" else "system audio"
+                        output.diagnostic(f"[live] Transcribing {label}. Enter requests a suggestion. /cancel cancels it. Ctrl+C stops the session.")
                     if detector is not None:
                         output.diagnostic(f"[live] Automatic question detection enabled | silence {detector.silence * 1000:g} ms")
                     capturing = True
@@ -425,6 +443,8 @@ async def run_live_session(
                 raise
             if input_error is not None:
                 failure = Error("stdin_error", "The backend could not read commands.", fatal=True)
+            elif isinstance(error, AudioCaptureError):
+                failure = Error(error.code, str(error), fatal=True)
             elif trigger is None:
                 failure = Error("startup_failed", "The backend could not start the live session.", fatal=True)
             elif isinstance(error, TranscriptionError):
@@ -491,13 +511,16 @@ def run_live(args: list[str]) -> int:
     parser.add_argument("--question-silence-ms", type=float, default=DEFAULT_QUESTION_SILENCE_MS,
                         help=f"quiet time to confirm complete wording (default: {DEFAULT_QUESTION_SILENCE_MS} ms)")
     parser.add_argument("--json", action="store_true", help="use the versioned JSON Lines session protocol")
+    parser.add_argument("--audio-source", default="system", help="system or an ID from swift-capture list-audio-sources")
     with redirect_stdout(sys.stderr) if "--json" in args else nullcontext():
         options = parser.parse_args(args)
     if options.top_k < 1:
         parser.error("--top-k must be positive")
     if not math.isfinite(options.question_silence_ms) or options.question_silence_ms <= 0:
         parser.error("--question-silence-ms must be positive and finite")
-    source = SwiftTranscriptionSource(options.swift_binary, options.language)
+    if not options.audio_source.strip():
+        parser.error("--audio-source must not be empty")
+    source = SwiftTranscriptionSource(options.swift_binary, options.language, audio_source=options.audio_source)
     detector = QuestionDetector(options.question_silence_ms) if options.auto_question else None
     protocol = JsonSessionOutput(sys.stdout, sys.stderr) if options.json else None
 
@@ -516,8 +539,8 @@ def run_live(args: list[str]) -> int:
 
                 async def stream(snapshot: Snapshot, request: StreamMetrics, emit: Callable[[Payload], None]):
                     prepared = await _run_in_worker(pool, lambda: state.prepare(snapshot))
-                    if prepared.question != snapshot[-1].text:
-                        emit(QuestionNormalized(prepared.question))
+                    if protocol is not None:
+                        emit(QuestionNormalized(prepared.question, prepared.intent_kinds))
                     technical = prepared.prompt.technical
                     professional = prepared.prompt.professional
                     used = {entry.chunk.id for entry in technical.entries} if technical else set()
@@ -558,7 +581,7 @@ def run_live(args: list[str]) -> int:
                 await _run_in_worker(pool, resources.close)
 
         return await run_live_session(source, None, sys.stdin.fileno(), detector=detector, protocol=protocol,
-                                      open_pipeline=open_pipeline)
+                                      open_pipeline=open_pipeline, validate_audio=source.validate_audio_source)
 
     try:
         with redirect_stdout(sys.stderr) if options.json else nullcontext():

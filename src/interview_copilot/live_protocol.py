@@ -11,6 +11,8 @@ from enum import StrEnum
 from typing import ClassVar, Literal, TextIO
 from uuid import uuid4
 
+from .transcription.source import AudioSourceInfo
+
 VERSION = 1
 MAX_COMMAND_BYTES = 16_384
 _REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
@@ -122,6 +124,7 @@ class SessionStarted:
     model: str
     strategy: str
     auto_question: bool
+    audio_source: AudioSourceInfo | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -156,6 +159,7 @@ class QuestionDetected:
 class QuestionNormalized:
     type: ClassVar[str] = "question.normalized"
     text: str
+    intents: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

@@ -35,6 +35,19 @@ estado retornam `error` sem fechar a sessão. Os códigos incluem
 `no_active_answer`. Uma falha de geração retorna `answer_failed` com o ID da
 geração. Falhas fatais da sessão usam `fatal: true` e são seguidas de encerramento.
 
+## Fonte de áudio
+
+`live --audio-source <id>` fixa a fonte até o encerramento. Os IDs são
+listados por `swift-capture list-audio-sources --json`. O padrão explícito
+é `system`. A disponibilidade de uma fonte selecionada é validada após
+`session.start` e antes de preparar o modelo. A abertura do tap ainda pode
+falhar ou pedir acesso de gravação depois de `session.started`.
+
+Falhas de descoberta, indisponibilidade, desconexão, permissão explícita e
+captura são fatais e podem usar, respectivamente, `audio_source_discovery_failed`,
+`audio_source_unavailable`, `audio_source_disconnected`, `audio_permission_denied`
+e `audio_capture_failed`. A fonte escolhida é mantida até o encerramento.
+
 ## Eventos
 
 Todo evento tem `version`, `type`, `session_id`, `seq` e `payload`. A sequência
@@ -45,7 +58,7 @@ no envelope quando aplicáveis. `session.stopped` é o último evento da sessão
 | Evento | Campos de `payload` |
 | --- | --- |
 | `session.ready`, `session.starting` | Objeto vazio |
-| `session.started` | `profile`, `model`, estratégia configurada (`strategy`) e `auto_question` |
+| `session.started` | `profile`, `model`, estratégia configurada (`strategy`), `auto_question` e, quando informado, `audio_source` com `id`, `name` e `bundle_id` |
 | `transcription.partial`, `transcription.final` | `text`, `timestamp_ms` e `final`. O timestamp é o início do segmento no áudio |
 | `question.detected` | Pergunta original (`text`), `kind`, `reason`, `segment_ids`, `deferred` e `replaces_segment_ids` quando disponível |
 | `question.normalized` | `text` com a interpretação utilizada quando a normalização altera a pergunta |

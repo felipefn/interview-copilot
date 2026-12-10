@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 
 struct SidebarView: View {
     @Bindable var model: SessionViewModel
+    @State private var confirmRestore = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -21,20 +22,72 @@ struct SidebarView: View {
                             ForEach(SessionConfiguration.AnswerStyle.allCases) { Text($0.title).tag($0) }
                         }
                         Toggle("Detect questions automatically", isOn: $model.configuration.autoQuestion)
+                        TextField("Silence (ms)", value: $model.configuration.questionSilenceMS, format: .number)
+                            .disabled(!model.configuration.autoQuestion)
+                        if !model.hasValidSilenceInterval {
+                            Text("Enter a silence interval greater than zero.").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Toggle("Normalize technical terms", isOn: $model.configuration.normalizeTechnicalTerms)
                         Toggle("Use knowledge base (RAG)", isOn: $model.configuration.rag)
                         Toggle("Demo backend", isOn: $model.configuration.demo)
                     }
 
+                    Section("Audio source") {
+                        Picker("Capture", selection: $model.configuration.audioSourceId) {
+                            Text("System Audio").tag("system")
+                            ForEach(model.audioSources) { source in
+                                let active = source.processes?.contains { $0.isRunningOutput } == true
+                                Text(active ? source.name + " · Playing" : source.name).tag(source.id)
+                            }
+                            if model.configuration.audioSourceId != "system",
+                               !model.audioSources.contains(where: { $0.id == model.configuration.audioSourceId }) {
+                                Text("Selected source unavailable").tag(model.configuration.audioSourceId)
+                            }
+                        }
+                        Button("Refresh audio sources", systemImage: "arrow.clockwise") {
+                            Task { await model.refreshAudioSources() }
+                        }
+                        .disabled(model.isRefreshingAudio)
+                        if let error = model.audioDiscoveryError {
+                            Text(error).font(.caption).foregroundStyle(.secondary)
+                        } else if model.audioSources.isEmpty && !model.isRefreshingAudio {
+                            Text("Play audio in an app to make it available.").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .disabled(model.configuration.demo)
+
                     Section("Local backend") {
                         TextField("LM Studio URL", text: $model.configuration.endpoint)
                             .textFieldStyle(.roundedBorder)
+                        if !model.hasValidEndpoint {
+                            Text("Enter a local HTTP URL without credentials, such as http://127.0.0.1:1234/v1.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                         Picker("API", selection: $model.configuration.api) {
                             ForEach(SessionConfiguration.API.allCases) { Text($0.title).tag($0) }
                         }
                         FileChoice("Project folder", value: $model.configuration.project, directory: true)
                         FileChoice("Python or uv", value: $model.configuration.launcher)
+                        Button("Check Backend", systemImage: "stethoscope") {
+                            Task { await model.checkBackend() }
+                        }
+                        .disabled(model.isCheckingBackend)
+                        if model.isCheckingBackend {
+                            ProgressView("Checking local backend…").controlSize(.small)
+                        } else if let result = model.backendCheck {
+                            Label(result.message, systemImage: result.isReady ? "checkmark.circle" : "exclamationmark.circle")
+                                .font(.caption)
+                        }
                     }
                     .disabled(model.configuration.demo)
+
+                    Section {
+                        Button("Restore Defaults") { confirmRestore = true }
+                            .disabled(model.isCheckingBackend)
+                        if let issue = model.settingsIssue {
+                            Label(issue, systemImage: "exclamationmark.circle").font(.caption)
+                        }
+                    }
 
                     Section("Professional context") {
                         FileChoice("Candidate TOML", value: $model.configuration.candidate,
@@ -64,6 +117,17 @@ struct SidebarView: View {
             .disabled(model.state == .stopping)
             .padding(14)
             .help("For interview practice and authorized use")
+        }
+        .confirmationDialog("Restore default preferences?", isPresented: $confirmRestore, titleVisibility: .visible) {
+            Button("Restore Defaults", role: .destructive) { model.restoreDefaults() }
+        } message: {
+            Text("This clears your saved setup and restores the default session and text settings.")
+        }
+        .task(id: model.configuration.project) {
+            while !Task.isCancelled {
+                await model.refreshAudioSources()
+                try? await Task.sleep(for: .seconds(4))
+            }
         }
         .navigationSplitViewColumnWidth(min: 238, ideal: 268, max: 330)
     }

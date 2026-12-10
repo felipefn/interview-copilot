@@ -27,7 +27,7 @@ from interview_copilot.live_protocol import (
 from interview_copilot.llm.client import LLMError
 from interview_copilot.question_detection import QuestionDetector
 from interview_copilot.rag.live_answer import stream_live_answer
-from interview_copilot.transcription.source import TranscriptionError, TranscriptionEvent
+from interview_copilot.transcription.source import AudioCaptureError, AudioSourceInfo, TranscriptionError, TranscriptionEvent
 
 
 def command(kind, request_id):
@@ -141,7 +141,7 @@ class EventLog(io.StringIO):
 
 
 @asynccontextmanager
-async def live(source, *, pipeline=None, stream=None, detector=None):
+async def live(source, *, pipeline=None, stream=None, detector=None, validate_audio=None):
     if pipeline is None:
         @asynccontextmanager
         async def pipeline(report):
@@ -153,7 +153,7 @@ async def live(source, *, pipeline=None, stream=None, detector=None):
     logs = io.StringIO()
     task = asyncio.create_task(run_live_session(
         source, None, reader, protocol=JsonSessionOutput(events, logs), open_pipeline=pipeline,
-        detector=detector,
+        detector=detector, validate_audio=validate_audio,
     ))
     try:
         yield writer, events, logs, task
@@ -166,6 +166,64 @@ async def live(source, *, pipeline=None, stream=None, detector=None):
 
 
 class LiveProtocolTests(unittest.IsolatedAsyncioTestCase):
+    async def test_source_is_validated_and_reported_before_capture(self):
+        source = QueuedSource()
+
+        async def validate():
+            self.assertFalse(source.opened)
+            return AudioSourceInfo("app:org.example.player", "Player", "org.example.player")
+
+        async with asyncio.timeout(3), live(source, validate_audio=validate) as (writer, events, _, task):
+            os.write(writer, command("session.start", "start"))
+            started = await events.wait_for("session.started")
+            self.assertEqual(started["payload"]["audio_source"], {
+                "id": "app:org.example.player", "name": "Player", "bundle_id": "org.example.player",
+            })
+            source.items.put_nowait(AudioCaptureError("audio_source_disconnected", "Selected source disconnected."))
+            error = await events.wait_for("error")
+            self.assertEqual(error["payload"]["code"], "audio_source_disconnected")
+            self.assertTrue(error["payload"]["fatal"])
+            self.assertEqual(await task, 1)
+
+    async def test_denial_in_source_preflight_does_not_open_pipeline(self):
+        source = QueuedSource()
+
+        async def validate():
+            raise AudioCaptureError("audio_permission_denied", "Check audio access.")
+
+        @asynccontextmanager
+        async def pipeline(report):
+            yield self.fail("An unavailable audio source must not start the pipeline")
+
+        async with asyncio.timeout(3), live(source, pipeline=pipeline, validate_audio=validate) as (writer, events, _, task):
+            os.write(writer, command("session.start", "start"))
+            event = await events.wait_for("error")
+            self.assertEqual(event["request_id"], "start")
+            self.assertEqual(event["payload"]["code"], "audio_permission_denied")
+            self.assertEqual(await task, 1)
+            self.assertFalse(source.opened)
+
+    async def test_stop_cancels_source_validation(self):
+        started = asyncio.Event()
+        cancelled = asyncio.Event()
+        source = QueuedSource()
+
+        async def validate():
+            started.set()
+            try:
+                await asyncio.Future()
+            finally:
+                cancelled.set()
+
+        async with asyncio.timeout(3), live(source, validate_audio=validate) as (writer, events, _, task):
+            os.write(writer, command("session.start", "start"))
+            await started.wait()
+            os.write(writer, command("session.stop", "stop"))
+            await cancelled.wait()
+            self.assertEqual((await events.wait_for("session.stopped"))["payload"]["reason"], "requested")
+            self.assertEqual(await task, 0)
+            self.assertFalse(source.opened)
+
     async def test_transcription_stream_order_metrics_and_generation_ids(self):
         source = QueuedSource()
 

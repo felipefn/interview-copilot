@@ -10,12 +10,11 @@ struct BackendLaunch {
         let files = FileManager.default
         let home = files.homeDirectoryForCurrentUser
         let repo = try project(configuration.project, home: home, bundle: Bundle.main.bundleURL)
-        let endpoint = configuration.endpoint.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let url = URLComponents(string: endpoint),
-              url.scheme == "http", let host = url.host,
-              ["127.0.0.1", "localhost", "::1", "[::1]"].contains(host.lowercased()),
-              url.user == nil, url.password == nil, url.query == nil, url.fragment == nil else {
+        guard let endpoint = SessionConfiguration.localEndpoint(configuration.endpoint) else {
             throw BackendLaunchError.invalidEndpoint
+        }
+        guard configuration.questionSilenceMS.isFinite, configuration.questionSilenceMS > 0 else {
+            throw BackendLaunchError.invalidSilenceInterval
         }
 
         let localPython = repo.appending(path: ".venv/bin/python")
@@ -25,12 +24,12 @@ struct BackendLaunch {
         ]
         let executable = configuration.launcher ?? ([localPython] + uvCandidates)
             .first { files.isExecutableFile(atPath: $0.path) }
-        guard let executable, files.isExecutableFile(atPath: executable.path) else {
+        guard let executable, SessionConfiguration.localFile(executable),
+              executable.isRegularFile, files.isExecutableFile(atPath: executable.path) else {
             throw BackendLaunchError.missingLauncher
         }
 
-        let swiftCapture = repo.appending(path: "swift-capture/.build/debug/swift-capture")
-        guard files.isExecutableFile(atPath: swiftCapture.path) else { throw BackendLaunchError.missingCapture }
+        let swiftCapture = try captureBinary(in: repo)
 
         var arguments: [String]
         switch executable.lastPathComponent {
@@ -46,11 +45,20 @@ struct BackendLaunch {
 
         arguments += ["live", "--json", "--profile", configuration.profile.rawValue, "--language", "en-US",
                       "--swift-binary", swiftCapture.path, configuration.autoQuestion ? "--auto-question" : "--no-auto-question",
-                      "--answer-style", configuration.answerStyle.rawValue]
+                      "--answer-style", configuration.answerStyle.rawValue,
+                      "--question-silence-ms", String(configuration.questionSilenceMS)]
         if !configuration.rag { arguments.append("--no-rag") }
+        if !configuration.normalizeTechnicalTerms { arguments.append("--no-normalization") }
+        if configuration.audioSourceId != "system" {
+            arguments += ["--audio-source", configuration.audioSourceId]
+        }
         if let candidate = configuration.candidate {
+            guard candidate.isReadableLocalFile else { throw BackendLaunchError.unreadableCandidate }
             arguments += ["--candidate", candidate.path]
-            if let job = configuration.jobDescription { arguments += ["--job-description", job.path] }
+            if let job = configuration.jobDescription {
+                guard job.isReadableLocalFile else { throw BackendLaunchError.unreadableJobDescription }
+                arguments += ["--job-description", job.path]
+            }
         } else if configuration.jobDescription != nil {
             throw BackendLaunchError.missingCandidate
         }
@@ -64,10 +72,19 @@ struct BackendLaunch {
         return Self(executable: executable, arguments: arguments, directory: repo, environment: environment)
     }
 
+    static func captureBinary(in project: URL) throws -> URL {
+        let binary = project.appending(path: "swift-capture/.build/debug/swift-capture")
+        guard binary.isRegularFile, FileManager.default.isExecutableFile(atPath: binary.path) else {
+            throw BackendLaunchError.missingCapture
+        }
+        return binary
+    }
+
     static func project(_ explicit: URL?, home: URL, bundle: URL) throws -> URL {
         func isProject(_ url: URL) -> Bool {
             let files = FileManager.default
-            return files.fileExists(atPath: url.appending(path: "pyproject.toml").path)
+            return SessionConfiguration.localFile(url)
+                && files.fileExists(atPath: url.appending(path: "pyproject.toml").path)
                 && files.fileExists(atPath: url.appending(path: "knowledge/profiles").path)
                 && files.fileExists(atPath: url.appending(path: "swift-capture/Package.swift").path)
         }
@@ -86,8 +103,9 @@ struct BackendLaunch {
     }
 }
 
-public enum BackendLaunchError: LocalizedError {
+public enum BackendLaunchError: LocalizedError, Equatable {
     case missingProject, missingLauncher, unsupportedLauncher, missingCapture, invalidEndpoint, missingCandidate
+    case invalidSilenceInterval, unreadableCandidate, unreadableJobDescription
     case exited(Int32)
     case commandUnavailable
 
@@ -99,8 +117,21 @@ public enum BackendLaunchError: LocalizedError {
         case .missingCapture: "Build the capture CLI with swift build --package-path swift-capture."
         case .invalidEndpoint: "Use a local LM Studio HTTP URL, for example http://127.0.0.1:1234/v1."
         case .missingCandidate: "Select a candidate profile before adding a job description."
+        case .invalidSilenceInterval: "Enter a silence interval greater than zero milliseconds."
+        case .unreadableCandidate: "Choose an accessible candidate TOML file or clear the saved selection."
+        case .unreadableJobDescription: "Choose an accessible job description file or clear the saved selection."
         case .exited(let status): "The backend process exited with status \(status)."
         case .commandUnavailable: "The backend is no longer accepting commands."
         }
+    }
+}
+
+private extension URL {
+    var isRegularFile: Bool {
+        (try? resolvingSymlinksInPath().resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
+    }
+
+    var isReadableLocalFile: Bool {
+        SessionConfiguration.localFile(self) && isRegularFile && FileManager.default.isReadableFile(atPath: path)
     }
 }

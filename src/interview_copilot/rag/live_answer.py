@@ -61,6 +61,7 @@ class PreparedLiveAnswer:
     interpretation: InterpretedQuestion | None = None
     history_interpretation: InterpretedQuestion | None = None
     understanding_ms: float | None = None
+    intent_kinds: tuple[str, ...] = ()
 
 
 class LiveAnswerSession:
@@ -130,7 +131,7 @@ class LiveAnswerSession:
         )
         return PreparedLiveAnswer(
             question, retrieval, prompt, technical_ms, professional_ms, (perf_counter() - started) * 1000,
-            interpretation, history_interpretation, understanding_ms,
+            interpretation, history_interpretation, understanding_ms, tuple(intent.kind for intent in plan.intents),
         )
 
     def _retrieve(self, plan: QuestionPlan, follow_up: str | None) -> AnswerRetrieval:

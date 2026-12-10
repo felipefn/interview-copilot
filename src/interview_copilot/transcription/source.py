@@ -16,6 +16,27 @@ class TranscriptionError(Exception):
     """The transcription process or its event stream failed."""
 
 
+class AudioCaptureError(TranscriptionError):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code = code
+
+
+_CAPTURE_ERRORS = {
+    75: ("audio_source_unavailable", "Selected audio source is unavailable. Play audio in the app and refresh the source list."),
+    76: ("audio_source_disconnected", "Selected audio source disconnected. Reopen the app or select another source, then restart the session."),
+    77: ("audio_permission_denied", "System audio recording permission was denied. Check Screen & System Audio Recording in System Settings."),
+    78: ("audio_capture_failed", "Core Audio could not capture the selected source. Check the output device and System Audio Recording access."),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class AudioSourceInfo:
+    id: str
+    name: str
+    bundle_id: str | None = None
+
+
 @dataclass(frozen=True, slots=True)
 class TranscriptionEvent:
     type: Literal["partial", "final"]
@@ -83,12 +104,54 @@ class TranscriptionSource(Protocol):
 class SwiftTranscriptionSource:
     """Owns one Swift process per event stream. Close the iterator if leaving early."""
 
-    def __init__(self, binary: Path, language: str) -> None:
+    def __init__(self, binary: Path, language: str, *, audio_source: str = "system") -> None:
         self.binary = binary.expanduser().absolute()
         self.language = language
+        self.audio_source = audio_source
         self.segments = TranscriptSegments()
         self._stop_requested = asyncio.Event()
         self._running = False
+
+    async def validate_audio_source(self) -> AudioSourceInfo:
+        """Check the selected source before warming the live pipeline."""
+        if self.audio_source == "system":
+            return AudioSourceInfo("system", "System Audio")
+        try:
+            process = await asyncio.create_subprocess_exec(
+                str(self.binary), "list-audio-sources", "--json",
+                stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE,
+            )
+        except OSError as error:
+            raise AudioCaptureError("audio_source_discovery_failed", "Could not start the Swift audio discovery CLI.") from error
+        try:
+            output, _ = await asyncio.wait_for(process.communicate(), timeout=8)
+        except (TimeoutError, asyncio.CancelledError) as error:
+            with suppress(ProcessLookupError):
+                process.kill()
+            await process.communicate()
+            if isinstance(error, asyncio.CancelledError):
+                raise
+            raise AudioCaptureError("audio_source_discovery_failed", "Core Audio source discovery timed out.") from error
+        if process.returncode in _CAPTURE_ERRORS:
+            raise AudioCaptureError(*_CAPTURE_ERRORS[process.returncode])
+        try:
+            sources = json.loads(output)
+            if process.returncode != 0 or not isinstance(sources, list):
+                raise ValueError("Invalid source list")
+            for item in sources:
+                if not isinstance(item, dict):
+                    raise ValueError("Invalid source")
+                if item.get("id") != self.audio_source:
+                    continue
+                name, bundle_id = item.get("name"), item.get("bundle_id")
+                if not isinstance(name, str) or not name or (bundle_id is not None and not isinstance(bundle_id, str)):
+                    raise ValueError("Invalid source metadata")
+                if not isinstance(item.get("processes"), list) or not item["processes"]:
+                    break
+                return AudioSourceInfo(self.audio_source, name, bundle_id)
+        except (ValueError, RecursionError) as error:
+            raise AudioCaptureError("audio_source_discovery_failed", "The Swift CLI returned an invalid audio source list. Rebuild swift-capture.") from error
+        raise AudioCaptureError(*_CAPTURE_ERRORS[75])
 
     def request_stop(self) -> None:
         self._stop_requested.set()
@@ -107,9 +170,12 @@ class SwiftTranscriptionSource:
             self._stop_requested = asyncio.Event()
 
     async def _stream_events(self) -> AsyncGenerator[TranscriptionEvent, None]:
+        args = ["transcribe-system", "--language", self.language, "--json"]
+        if self.audio_source != "system":
+            args += ["--audio-source", self.audio_source]
         try:
             process = await asyncio.create_subprocess_exec(
-                str(self.binary), "transcribe-system", "--language", self.language, "--json",
+                str(self.binary), *args,
                 stdin=asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.PIPE,
                 start_new_session=True,
@@ -135,6 +201,8 @@ class SwiftTranscriptionSource:
             code = await process.wait()
             interrupted = code == -signal.SIGINT and self._stop_requested.is_set()
             if code != 0 and not interrupted:
+                if code in _CAPTURE_ERRORS:
+                    raise AudioCaptureError(*_CAPTURE_ERRORS[code])
                 raise TranscriptionError(f"Swift transcription exited with status {code}.")
         finally:
             self.request_stop()

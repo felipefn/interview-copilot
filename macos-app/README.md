@@ -53,9 +53,40 @@ os testes com `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
 - Se o macOS solicitar acesso de áudio, use **System Settings → Privacy &
   Security → Screen & System Audio Recording**. Conceda acesso ao aplicativo
   ou ao processo que o macOS indicar e reinicie a sessão.
-- A captura é do áudio do sistema. As fontes técnicas mostram os chunks
-  recuperados e quais entraram no prompt. O app mantém transcrição, perguntas
-  e sugestões em memória durante a execução.
+- Na seção **Audio source**, escolha **System Audio** ou um aplicativo
+  antes de iniciar. A lista mostra clientes Core Audio e indica aqueles
+  com saída ativa. Reproduza áudio e clique em **Refresh audio sources**
+  se um aplicativo recém-aberto ainda estiver ausente. As opções ficam
+  desabilitadas enquanto a sessão está ativa. A fonte em uso aparece
+  junto ao status na área principal. [Seleção de fonte](../docs/application-audio.md)
+- As fontes técnicas mostram os chunks recuperados e quais entraram no
+  prompt. O app mantém transcrição, perguntas e sugestões em memória
+  durante a execução.
+
+## Preferências e diagnóstico
+
+O app restaura as preferências da última execução pelo `UserDefaults`,
+incluindo a origem de áudio, estilo de resposta, tamanho do texto e
+referências locais ao perfil profissional e à descrição da vaga. Para
+configurar a detecção, use **Silence (ms)** na seção **Practice setup**.
+**Normalize technical terms** controla a normalização com ou sem detecção
+automática.
+
+O app salva somente os caminhos dos arquivos de contexto. Quando a
+autenticação do LM Studio estiver habilitada, forneça
+`IC_LMSTUDIO_API_KEY` no ambiente do processo. O modo demo vale durante
+a execução atual. **Restore Defaults**, no fim da sidebar, restaura a
+configuração inicial após confirmação.
+
+Antes de iniciar uma sessão, use **Check Backend** na seção **Local backend**.
+A verificação confere os caminhos e executáveis configurados, consulta o
+catálogo do LM Studio e informa se o modelo selecionado está disponível.
+A API nativa distingue modelos carregados de modelos presentes no catálogo.
+A API OpenAI-compatible confirma apenas se o modelo está listado.
+O diagnóstico usa uma consulta de leitura. As permissões de captura e
+a execução do backend Python são verificadas ao iniciar a sessão.
+[API nativa](https://lmstudio.ai/docs/developer/rest/list) ·
+[API OpenAI-compatible](https://lmstudio.ai/docs/developer/openai-compat/models)
 
 ## Componentes e testes
 

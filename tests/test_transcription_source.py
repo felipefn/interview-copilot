@@ -8,6 +8,7 @@ from contextlib import aclosing
 from pathlib import Path
 
 from interview_copilot.transcription.source import (
+    AudioCaptureError,
     SwiftTranscriptionSource,
     TranscriptSegments,
     TranscriptionError,
@@ -147,3 +148,46 @@ class SwiftTranscriptionSourceTests(unittest.IsolatedAsyncioTestCase):
         source = SwiftTranscriptionSource(self.binary, "en-US")
         with self.assertRaisesRegex(TranscriptionError, "Could not start Swift CLI"):
             await anext(source.events())
+
+    def _selected(self, script, identifier="app:org.example.player"):
+        self.binary.write_text(f"#!{sys.executable}\n" + textwrap.dedent(script), encoding="utf-8")
+        self.binary.chmod(0o700)
+        return SwiftTranscriptionSource(self.binary, "en-US", audio_source=identifier)
+
+    async def test_application_discovery_and_explicit_transcription_argument(self):
+        source = self._selected("""
+            import json, sys
+            args = sys.argv[1:]
+            if args == ["list-audio-sources", "--json"]:
+                print(json.dumps([{"id":"app:org.example.player", "name":"Test Player",
+                                   "bundle_id":"org.example.player", "processes":[{"pid":64}]}]))
+            else:
+                assert args == ["transcribe-system", "--language", "en-US", "--json",
+                                "--audio-source", "app:org.example.player"]
+                print(json.dumps(dict(type="final", segment_id="1", text="Selected app", timestamp_ms=0)))
+        """)
+        info = await source.validate_audio_source()
+        self.assertEqual((info.id, info.name, info.bundle_id), ("app:org.example.player", "Test Player", "org.example.player"))
+        for _ in range(2):
+            self.assertEqual([event.text async for event in source.events()], ["Selected app"])
+
+    async def test_absence_produces_an_error_and_never_uses_system_instead(self):
+        source = self._selected("""
+            import sys
+            assert sys.argv[1:] == ["list-audio-sources", "--json"]
+            print("[]")
+        """)
+        with self.assertRaises(AudioCaptureError) as raised:
+            await source.validate_audio_source()
+        self.assertEqual(raised.exception.code, "audio_source_unavailable")
+
+    async def test_swift_status_identifies_permission_and_disconnect(self):
+        for code, expected in ((76, "audio_source_disconnected"), (77, "audio_permission_denied"), (78, "audio_capture_failed")):
+            source = self._selected(f"""
+                import sys
+                assert sys.argv[-2:] == ["--audio-source", "app:org.example.player"]
+                sys.exit({code})
+            """)
+            with self.assertRaises(AudioCaptureError) as raised:
+                _ = [event async for event in source.events()]
+            self.assertEqual(raised.exception.code, expected)
