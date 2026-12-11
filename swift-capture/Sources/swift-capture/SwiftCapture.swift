@@ -25,6 +25,9 @@ struct SwiftCapture {
           list-audio-sources [--json]
                                   List audio sources registered with Core Audio.
 
+          check-audio-source <id>
+                                  Check discoverability without recording or requesting capture permission.
+
           capture-system [--audio-source <id>]
                                   Monitor stereo output with Core Audio Process Taps.
                                   Prints buffers, samples, RMS, peak, and format each second.
@@ -49,6 +52,8 @@ struct SwiftCapture {
             await listApps()
         case "list-audio-sources":
             listAudioSources(Array(args.dropFirst()))
+        case "check-audio-source":
+            checkAudioSource(Array(args.dropFirst()))
         case "capture":
             await capture(Array(args.dropFirst()))
         case "capture-system":
@@ -286,6 +291,18 @@ struct SwiftCapture {
         } catch {
             stderr("Could not encode the audio source list.\n")
             exit(1)
+        }
+    }
+
+    static func checkAudioSource(_ options: [String]) {
+        guard options.count == 1, let id = options.first, !id.isEmpty else { exit(64) }
+        guard #available(macOS 26, *) else { exit(69) }
+        do {
+            try AudioSource.checkAvailability(id)
+        } catch let error as AudioSourceError {
+            exit(error.exitCode)
+        } catch {
+            exit(78)
         }
     }
 

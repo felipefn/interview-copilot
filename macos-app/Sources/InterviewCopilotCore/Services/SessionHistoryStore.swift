@@ -123,7 +123,12 @@ public actor SessionHistoryStore {
         guard create || FileManager.default.fileExists(atPath: file.path) else { return nil }
         do {
             let db = try HistoryDatabase(file: file)
-            try db.run("PRAGMA foreign_keys = ON; PRAGMA journal_mode = DELETE; PRAGMA secure_delete = ON; PRAGMA synchronous = FULL;")
+            try db.run("PRAGMA foreign_keys = ON; PRAGMA synchronous = FULL; PRAGMA temp_store = MEMORY;")
+            let mode = try db.fetch("PRAGMA journal_mode = DELETE") { try $0.requiredText(0) }.first
+            let secureDelete = try db.fetch("PRAGMA secure_delete = ON") { $0.integer(0) }.first
+            // Some SQLite VFS implementations retain the private WAL index (-shm).
+            // A remaining WAL data file would undermine the deletion guarantees.
+            guard mode == "delete", secureDelete == 1, !hasSidecar("-wal") else { throw HistoryError.unavailable }
             let version = try db.fetch("PRAGMA user_version") { $0.integer(0) }.first ?? 0
             if version == 0 {
                 try db.transaction { try db.run(Self.schema) }
@@ -131,10 +136,6 @@ public actor SessionHistoryStore {
                 throw HistoryError.unsupportedVersion(version)
             }
             try recover(db)
-            var directory = file.deletingLastPathComponent()
-            var resource = URLResourceValues()
-            resource.isExcludedFromBackup = true
-            try? directory.setResourceValues(resource)
             database = db
             return db
         } catch let error as HistoryError {
@@ -144,8 +145,16 @@ public actor SessionHistoryStore {
         }
     }
 
+    private func hasSidecar(_ suffix: String) -> Bool {
+        FileManager.default.fileExists(atPath: file.path + suffix)
+    }
+
     private func recover(_ db: HistoryDatabase) throws {
         try db.transaction {
+            // SQLite has already read the schema version and rolled back any hot journal.
+            // A cold journal can survive a read or a no-op transaction. Let SQLite retire
+            // it through a real DELETE-mode commit, even if all sessions are closed.
+            if hasSidecar("-journal") { try db.run("PRAGMA user_version = 1") }
             let unfinished = try db.fetch("SELECT id, activity_at FROM sessions WHERE ended_at IS NULL") {
                 (try $0.requiredText(0), $0.date(1))
             }

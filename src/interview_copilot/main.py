@@ -101,6 +101,10 @@ def main() -> None:
         from .live import run_live
 
         raise SystemExit(run_live(sys.argv[2:]))
+    if sys.argv[1:2] == ["check-backend"]:
+        from .diagnostics import run_diagnostics
+
+        raise SystemExit(run_diagnostics(sys.argv[2:]))
     if sys.argv[1:2] == ["benchmark"]:
         from .llm.benchmark import run_benchmark
 

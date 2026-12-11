@@ -70,6 +70,20 @@ struct AudioSource: Encodable, Sendable {
         }
     }
 
+    static func checkAvailability(_ id: String) throws {
+        if id == "system" {
+            let system = AudioObjectID(kAudioObjectSystemObject)
+            var address = property(kAudioHardwarePropertyDefaultOutputDevice)
+            var device = AudioObjectID(kAudioObjectUnknown)
+            var size = UInt32(MemoryLayout<AudioObjectID>.size)
+            try AudioSourceError.check(AudioObjectGetPropertyData(system, &address, 0, nil, &size, &device),
+                                       "Read default output device")
+            guard device != kAudioObjectUnknown else { throw AudioSourceError.unavailable }
+        } else {
+            _ = try discover().resolve(id)
+        }
+    }
+
     static func discover() throws -> Snapshot {
         let apps = NSWorkspace.shared.runningApplications
         let roots = apps.compactMap(AppOwner.init).sorted { $0.path.count < $1.path.count }

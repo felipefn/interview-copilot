@@ -76,8 +76,20 @@ struct SidebarView: View {
                         if model.isCheckingBackend {
                             ProgressView("Checking local backend…").controlSize(.small)
                         } else if let result = model.backendCheck {
-                            Label(result.message, systemImage: result.isReady ? "checkmark.circle" : "exclamationmark.circle")
+                            ForEach(result.checks) { check in
+                                Label {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(check.id.rawValue).fontWeight(.medium)
+                                        Text("\(check.requirement.rawValue) · \(check.message)")
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    .fixedSize(horizontal: false, vertical: true)
+                                } icon: {
+                                    Image(systemName: check.status.icon)
+                                        .accessibilityLabel(check.status.rawValue)
+                                }
                                 .font(.caption)
+                            }
                         }
                     }
                     .disabled(model.configuration.demo)

@@ -8,10 +8,11 @@ private final class FakeBackend: BackendClient {
     var shutdowns = 0
     var output: AsyncThrowingStream<BackendMessage, any Error>.Continuation?
     var sequence = 0
-    let session = "practice"
+    var session = "practice"
 
     func launch(_ configuration: SessionConfiguration) throws -> AsyncThrowingStream<BackendMessage, any Error> {
         let (stream, continuation) = AsyncThrowingStream<BackendMessage, any Error>.makeStream()
+        sequence = 0
         output = continuation
         return stream
     }
@@ -61,6 +62,44 @@ enum WaitError: Error { case expired(String) }
     #expect(reopened.historyEnabled)
     reopened.restoreDefaults()
     #expect(try !preferences.load().historyEnabled)
+}
+
+@Test @MainActor func disablingHistoryStopsNewQuestionsAndAnswersFromReachingAnExistingDatabase() async throws {
+    let path = FileManager.default.temporaryDirectory.appending(path: "ic-opt-out-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: path) }
+    let store = SessionHistoryStore(directory: path)
+    let backend = FakeBackend()
+    let model = SessionViewModel(historyStore: store) { _ in backend }
+    let database = path.appending(path: "sessions.sqlite3")
+    func practice(_ marker: String) async throws {
+        model.start()
+        backend.ready()
+        backend.emit(.detected(.init(text: marker + "-question", kind: "direct", reason: "fixture",
+                                    segmentIds: ["one"], deferred: false)))
+        backend.emit(.answerStarted(.init(origin: "automatic", segmentIds: ["one"])), generation: "answer")
+        backend.emit(.delta(marker + "-response"), generation: "answer")
+        backend.emit(.completed, generation: "answer")
+        backend.emit(.stopped(reason: "requested"))
+        backend.output?.finish()
+        try await waitUntil("practice ended") { !model.hasSession }
+        #expect(model.response == marker + "-response")
+    }
+
+    try await practice("FICTITIOUS_DISABLED_5D12")
+    #expect(!FileManager.default.fileExists(atPath: database.path))
+    model.setHistoryEnabled(true)
+    backend.session = "recorded"
+    try await practice("FICTITIOUS_SAVED_66B1")
+    let original = try Data(contentsOf: database)
+    #expect(original.range(of: Data("FICTITIOUS_SAVED_66B1-response".utf8)) != nil)
+
+    model.setHistoryEnabled(false)
+    backend.session = "after-opt-out"
+    try await practice("FICTITIOUS_OPT_OUT_74C6")
+    #expect(model.historyIssue == nil)
+    #expect(try await store.sessions().map(\.id) == ["recorded"])
+    #expect(try Data(contentsOf: database) == original)
+    #expect(try Set(FileManager.default.contentsOfDirectory(atPath: path.path)) == [".lock", "sessions.sqlite3"])
 }
 
 @Test @MainActor func historyKeepsFinalAndCancelledAnswersWhileStreamingContinues() async throws {

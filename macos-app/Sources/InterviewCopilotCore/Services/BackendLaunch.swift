@@ -17,31 +17,9 @@ struct BackendLaunch {
             throw BackendLaunchError.invalidSilenceInterval
         }
 
-        let localPython = repo.appending(path: ".venv/bin/python")
-        let uvCandidates = [
-            URL(fileURLWithPath: "/opt/homebrew/bin/uv"), URL(fileURLWithPath: "/usr/local/bin/uv"),
-            home.appending(path: ".local/bin/uv"), home.appending(path: ".cargo/bin/uv"),
-        ]
-        let executable = configuration.launcher ?? ([localPython] + uvCandidates)
-            .first { files.isExecutableFile(atPath: $0.path) }
-        guard let executable, SessionConfiguration.localFile(executable),
-              executable.isRegularFile, files.isExecutableFile(atPath: executable.path) else {
-            throw BackendLaunchError.missingLauncher
-        }
-
+        let launcher = try launcher(configuration.launcher, in: repo)
         let swiftCapture = try captureBinary(in: repo)
-
-        var arguments: [String]
-        switch executable.lastPathComponent {
-        case "uv":
-            arguments = ["run", "--no-sync", "interview-copilot"]
-        case "interview-copilot":
-            arguments = []
-        case let name where name.hasPrefix("python"):
-            arguments = ["-c", "from interview_copilot import main; main()"]
-        default:
-            throw BackendLaunchError.unsupportedLauncher
-        }
+        var arguments = launcher.arguments
 
         arguments += ["live", "--json", "--profile", configuration.profile.rawValue, "--language", "en-US",
                       "--swift-binary", swiftCapture.path, configuration.autoQuestion ? "--auto-question" : "--no-auto-question",
@@ -69,7 +47,28 @@ struct BackendLaunch {
         environment["IC_LMSTUDIO_BACKEND"] = configuration.api.rawValue
         // Native Qwen 9B uses the configured local template with thinking disabled.
         environment["IC_DISABLE_THINKING"] = configuration.model == .qwen9B && configuration.api == .native ? "0" : "1"
-        return Self(executable: executable, arguments: arguments, directory: repo, environment: environment)
+        return Self(executable: launcher.executable, arguments: arguments, directory: repo, environment: environment)
+    }
+
+    static func launcher(_ explicit: URL?, in project: URL?) throws -> (executable: URL, arguments: [String]) {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let candidates = [project?.appending(path: ".venv/bin/python"),
+                          URL(fileURLWithPath: "/opt/homebrew/bin/uv"), URL(fileURLWithPath: "/usr/local/bin/uv"),
+                          home.appending(path: ".local/bin/uv"), home.appending(path: ".cargo/bin/uv")]
+        func isExecutable(_ url: URL) -> Bool {
+            SessionConfiguration.localFile(url) && url.isRegularFile && FileManager.default.isExecutableFile(atPath: url.path)
+        }
+        guard let executable = explicit ?? candidates.compactMap({ $0 }).first(where: isExecutable),
+              isExecutable(executable) else { throw BackendLaunchError.missingLauncher }
+        let arguments: [String]
+        switch executable.lastPathComponent {
+        case "uv": arguments = ["run", "--no-sync", "interview-copilot"]
+        case "interview-copilot": arguments = []
+        case let name where name.hasPrefix("python"):
+            arguments = ["-c", "from interview_copilot import main; main()"]
+        default: throw BackendLaunchError.unsupportedLauncher
+        }
+        return (executable, arguments)
     }
 
     static func captureBinary(in project: URL) throws -> URL {
@@ -82,11 +81,13 @@ struct BackendLaunch {
 
     static func project(_ explicit: URL?, home: URL, bundle: URL) throws -> URL {
         func isProject(_ url: URL) -> Bool {
-            let files = FileManager.default
+            let profiles = url.appending(path: "knowledge/profiles")
+            var isDirectory: ObjCBool = false
             return SessionConfiguration.localFile(url)
-                && files.fileExists(atPath: url.appending(path: "pyproject.toml").path)
-                && files.fileExists(atPath: url.appending(path: "knowledge/profiles").path)
-                && files.fileExists(atPath: url.appending(path: "swift-capture/Package.swift").path)
+                && url.appending(path: "pyproject.toml").isReadableLocalFile
+                && url.appending(path: "swift-capture/Package.swift").isReadableLocalFile
+                && FileManager.default.fileExists(atPath: profiles.path, isDirectory: &isDirectory)
+                && isDirectory.boolValue && FileManager.default.isReadableFile(atPath: profiles.path)
         }
         if let explicit {
             guard isProject(explicit) else { throw BackendLaunchError.missingProject }
@@ -127,7 +128,7 @@ public enum BackendLaunchError: LocalizedError, Equatable {
     }
 }
 
-private extension URL {
+extension URL {
     var isRegularFile: Bool {
         (try? resolvingSymlinksInPath().resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
     }

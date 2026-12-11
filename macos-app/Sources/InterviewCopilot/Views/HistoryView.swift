@@ -18,6 +18,7 @@ struct HistoryView: View {
     @State private var refresh = 0
     @State private var issue: String?
     @State private var pendingDeletion: Deletion?
+    @State private var confirmsDeletion = false
     @State private var editingFeedback: HistoryGeneration?
     @State private var showExport = false
     @State private var format = HistoryExport.Format.markdown
@@ -62,7 +63,8 @@ struct HistoryView: View {
             HStack {
                 Text("Session History").font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
                 Spacer()
-                Button("Delete All…", systemImage: "trash", role: .destructive) { pendingDeletion = .all }
+                Button("Delete All…", systemImage: "trash", role: .destructive) { confirmDeletion(.all) }
+                    .accessibilityLabel("Delete all saved sessions")
                     .disabled(model.hasSession)
             }
             if !model.historyEnabled {
@@ -83,13 +85,12 @@ struct HistoryView: View {
             await loadSessions()
         }
         .task(id: DetailRequest(id: selected, revision: refresh)) { await loadDetail() }
-        .alert(pendingDeletion?.title ?? "Delete history?", isPresented: Binding(
-            get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } }
-        ), presenting: pendingDeletion) { deletion in
+        .alert(pendingDeletion?.title ?? "Delete history?", isPresented: $confirmsDeletion,
+               presenting: pendingDeletion) { deletion in
             Button("Delete", role: .destructive) { Task { await delete(deletion) } }
             Button("Cancel", role: .cancel) {}
         } message: { _ in
-            Text("Saved questions, answers and feedback will be permanently removed from local history. Exported files remain where you saved them.")
+            Text("This removes the selected history from the app. Exported files, backups and snapshots may still contain copies.")
         }
         .sheet(item: $editingFeedback) { generation in
             if let session = detail?.session {
@@ -212,8 +213,11 @@ struct HistoryView: View {
                         }
                         .padding().frame(width: 290)
                     }
-                Button("Delete…", systemImage: "trash", role: .destructive) { pendingDeletion = .one(detail.session.id) }
-                    .disabled(model.hasSession)
+                Button("Delete…", systemImage: "trash", role: .destructive) {
+                    confirmDeletion(.one(detail.session.id))
+                }
+                .accessibilityLabel("Delete the selected session")
+                .disabled(model.hasSession)
             }
         }
     }
@@ -245,13 +249,23 @@ struct HistoryView: View {
         }
     }
 
+    private func confirmDeletion(_ deletion: Deletion) {
+        pendingDeletion = deletion
+        confirmsDeletion = true
+    }
+
     private func delete(_ deletion: Deletion) async {
         guard !model.hasSession else { return }
         issue = nil
         do {
             switch deletion {
-            case .one(let id): try await store.delete(id)
-            case .all: try await store.deleteAll()
+            case .one(let id):
+                try await store.delete(id)
+                if selected == id { selected = nil; detail = nil }
+            case .all:
+                try await store.deleteAll()
+                selected = nil
+                detail = nil
             }
             refresh += 1
         } catch {

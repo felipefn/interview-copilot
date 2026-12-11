@@ -79,12 +79,18 @@ a execução atual. **Restore Defaults**, no fim da sidebar, restaura a
 configuração inicial após confirmação.
 
 Antes de iniciar uma sessão, use **Check Backend** na seção **Local backend**.
-A verificação confere os caminhos e executáveis configurados, consulta o
-catálogo do LM Studio e informa se o modelo selecionado está disponível.
-A API nativa distingue modelos carregados de modelos presentes no catálogo.
-A API OpenAI-compatible confirma apenas se o modelo está listado.
-O diagnóstico usa uma consulta de leitura. As permissões de captura e
-a execução do backend Python são verificadas ao iniciar a sessão.
+O app testa o inicializador Python ou uv, valida os arquivos do projeto e
+o contexto profissional selecionado, e usa o Swift Capture para descobrir a
+fonte de áudio atual. Os resultados distinguem itens obrigatórios, opcionais
+e não aplicáveis. O modelo de embeddings é verificado quando a estratégia de
+retrieval o usa. BM25 e sessões com retrieval técnico desativado dispensam
+essa consulta.
+
+A API nativa distingue modelos carregados de modelos baixados. A API
+OpenAI-compatible informa a presença no catálogo, que pode listar modelos
+ainda não carregados. A consulta é local e somente de leitura. As rotas de
+geração e embeddings, a abertura do tap de áudio e as permissões de gravação
+são verificadas ao usar esses recursos em uma sessão autorizada.
 [API nativa](https://lmstudio.ai/docs/developer/rest/list) ·
 [API OpenAI-compatible](https://lmstudio.ai/docs/developer/openai-compat/models)
 

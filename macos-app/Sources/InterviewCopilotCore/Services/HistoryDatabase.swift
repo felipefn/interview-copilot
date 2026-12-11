@@ -53,20 +53,26 @@ final class HistoryDatabase {
         let directoryFD = open(directory.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard directoryFD >= 0 else { throw HistoryError.unavailable }
         defer { Darwin.close(directoryFD) }
-        guard fchmod(directoryFD, 0o700) == 0 else { throw HistoryError.unavailable }
+        var attributes = stat()
+        guard fstat(directoryFD, &attributes) == 0, attributes.st_uid == geteuid(),
+              fchmod(directoryFD, 0o700) == 0 else { throw HistoryError.unavailable }
+        var backupDirectory = directory
+        var resource = URLResourceValues()
+        resource.isExcludedFromBackup = true
+        try? backupDirectory.setResourceValues(resource)
 
-        let lock = openat(directoryFD, ".lock", O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0o600)
-        guard lock >= 0 else { throw HistoryError.unavailable }
+        let lock = try Self.privateFile(in: directoryFD, named: ".lock", create: true)
         var opened = false
         defer { if !opened { Darwin.close(lock) } }
         guard flock(lock, LOCK_EX | LOCK_NB) == 0 else { throw HistoryError.unavailable }
 
-        let databaseFD = openat(directoryFD, file.lastPathComponent, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0o600)
-        guard databaseFD >= 0 else { throw HistoryError.unavailable }
+        let databaseFD = try Self.privateFile(in: directoryFD, named: file.lastPathComponent, create: true)
         defer { Darwin.close(databaseFD) }
-        var attributes = stat()
-        guard fstat(databaseFD, &attributes) == 0, attributes.st_mode & S_IFMT == S_IFREG,
-              attributes.st_nlink == 1, fchmod(databaseFD, 0o600) == 0 else { throw HistoryError.unavailable }
+        // SQLite may need these files for recovery. Tighten access before SQLite reads them.
+        for suffix in ["-journal", "-wal", "-shm"] {
+            let fd = try Self.privateFile(in: directoryFD, named: file.lastPathComponent + suffix, create: false)
+            if fd >= 0 { Darwin.close(fd) }
+        }
 
         // macOS may expose the real parent through an ancestor alias such as /var.
         // Resolve that parent while keeping the database filename subject to NOFOLLOW.
@@ -82,6 +88,20 @@ final class HistoryDatabase {
         self.lock = lock
         self.connection = connection
         opened = true
+    }
+
+    private static func privateFile(in directory: Int32, named name: String, create: Bool) throws -> Int32 {
+        let flags = O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK | (create ? O_RDWR | O_CREAT : O_RDONLY)
+        let fd = openat(directory, name, flags, 0o600)
+        if fd < 0 && !create && errno == ENOENT { return -1 }
+        guard fd >= 0 else { throw HistoryError.unavailable }
+        var attributes = stat()
+        guard fstat(fd, &attributes) == 0, attributes.st_mode & S_IFMT == S_IFREG,
+              attributes.st_nlink == 1, attributes.st_uid == geteuid(), fchmod(fd, 0o600) == 0 else {
+            Darwin.close(fd)
+            throw HistoryError.unavailable
+        }
+        return fd
     }
 
     deinit {

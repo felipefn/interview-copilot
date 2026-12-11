@@ -18,11 +18,12 @@
    deseja anonimizar os metadados e use **Choose Location…**. O arquivo
    contém a sessão inteira, mesmo quando a lista foi filtrada por pergunta.
 
-**Delete…** exclui a sessão selecionada. **Delete All…** exige confirmação
-e exclui todas as sessões salvas, inclusive as que estiverem fora do filtro.
-Cópias previamente exportadas continuam no destino escolhido. Desativar
-o histórico interrompe a gravação nas próximas sessões e mantém as
-sessões existentes disponíveis para consulta e exclusão.
+Na tela **History**, **Delete…** exclui a sessão selecionada e
+**Delete All…** exclui todas as sessões salvas, inclusive as que estiverem
+fora do filtro. As duas opções pedem confirmação e ficam disponíveis entre
+sessões de prática. O histórico começa desativado. Desative **Save local
+session history** entre sessões para impedir novas gravações. As sessões
+salvas continuam disponíveis para consulta e exclusão.
 
 ## Armazenamento
 
@@ -31,8 +32,9 @@ um actor para o banco, e o gravador enfileira atualizações sem esperar por I/O
 ao renderizar tokens. O banco é criado quando uma sessão com histórico
 habilitado começa. O caminho padrão é
 `~/Library/Application Support/local.interviewcopilot.practice/History/sessions.sqlite3`.
-O diretório usa permissões `0700` e o banco usa `0600`. O diretório é marcado
-para exclusão do Time Machine, e o app não oferece sincronização do histórico.
+O diretório usa permissões `0700`. O banco, o arquivo de bloqueio e os
+arquivos auxiliares usam `0600`. O app solicita a exclusão do diretório do
+Time Machine e mantém o histórico local.
 
 O schema SQLite v1 usa as seguintes tabelas.
 
@@ -43,7 +45,13 @@ O schema SQLite v1 usa as seguintes tabelas.
 | `generations` | `session_id` e `id`, chave da pergunta, texto interpretado para pesquisa e payload JSON tipado com estado, origem, intenções, resposta, fontes técnicas, métricas e avaliação humana opcional |
 
 O SQLite usa transações, chaves estrangeiras com exclusão em cascata e
-`secure_delete`. Um bloqueio local impede duas instâncias do app de tratar a
+`secure_delete`, que sobrescreve os registros excluídos nas páginas do banco.
+O modo `DELETE` remove o rollback journal após a confirmação de uma transação.
+Após uma queda, o journal pode conter texto até a próxima abertura bem-sucedida,
+quando o SQLite recupera o banco e descarta o arquivo de rollback. Excluir
+sessões no app não garante exclusão forense de blocos APFS, snapshots,
+backups ou cópias exportadas.
+Um bloqueio local impede duas instâncias do app de tratar a
 mesma sessão como interrompida enquanto uma delas continua gravando.
 O gravador escreve nos marcos da sessão e da geração, salva o texto em curso
 aproximadamente a cada segundo e sinaliza atividade ociosa a cada dez
