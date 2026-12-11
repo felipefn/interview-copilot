@@ -9,6 +9,7 @@ from time import perf_counter
 from typing import Self
 
 from .embeddings import EmbeddingProvider, EmbeddingUnavailableError
+from .inspection import current_inspection
 from .ingestion import Chunk
 from .retrieval import DEFAULT_TOP_K, BM25Retriever, Retriever, SearchHit, SearchResults
 
@@ -143,6 +144,8 @@ class HybridRetriever:
             hits.append(HybridHit(hit.chunk, score, lexical_entry, semantic_entry))
 
         hits.sort(key=lambda hit: (-hit.score, hit.chunk.path, hit.chunk.id))
+        if (inspector := current_inspection()) is not None:
+            inspector.fusion = tuple(hits)
         return tuple(hits[:top_k])
 
 

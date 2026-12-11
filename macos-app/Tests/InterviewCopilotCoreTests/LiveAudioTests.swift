@@ -18,6 +18,7 @@ func qwen9BPracticeWithSystemAudio() async throws {
     model.configuration.profile = .ai
     model.configuration.model = .qwen9B
     model.configuration.autoQuestion = true
+    model.configuration.inspectAnswers = true
 
     model.start()
     do {
@@ -51,6 +52,8 @@ func qwen9BPracticeWithSystemAudio() async throws {
             Transcript: \(model.transcript.map(\.text))
             Chunk count: \(model.retrieval?.chunksRetrieved ?? 0)
             """)
+        try await waitUntil("completed inspection") { model.answerInspection?.status == "completed" }
+        #expect(model.answerInspection?.sections.first(where: { $0.id == "Displayed answer" })?.text == model.response)
         let timing = try #require(model.metrics)
         print("Live audio · \(model.activeModel ?? "") · \(model.transcript.count) segment(s) · "
               + "\(model.retrieval?.sources?.count ?? 0) sources · first visible \(timing.firstVisibleMs ?? 0) ms "

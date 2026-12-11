@@ -17,7 +17,10 @@ public enum HistoryExport {
     }
 
     public static func write(_ detail: HistoryDetail, format: Format, anonymized: Bool, to url: URL) throws {
-        let data = try make(detail, format: format, anonymized: anonymized)
+        try writePrivate(try make(detail, format: format, anonymized: anonymized), to: url)
+    }
+
+    static func writePrivate(_ data: Data, to url: URL) throws {
         let temporary = url.deletingLastPathComponent().appending(path: ".interview-export-\(UUID())")
         let fd = open(temporary.path, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
         guard fd >= 0 else { throw HistoryError.unavailable }

@@ -12,6 +12,7 @@ import re
 from collections.abc import AsyncGenerator, Iterator, Sequence
 from contextlib import aclosing
 from functools import cached_property
+from time import perf_counter
 from typing import Any
 
 import httpx2
@@ -201,8 +202,8 @@ class LLMClient:
         openai_compatible = self._settings.backend == "openai"
         stream = ChatStream(metrics, openai_compatible=openai_compatible)
         try:
-            request = self._request(messages)
-            with self._http.stream("POST", self._chat_endpoint(), json=request) as response:
+            request, endpoint = self._prepared_request(messages, metrics)
+            with self._http.stream("POST", endpoint, json=request) as response:
                 metrics.mark("headers")
                 if not response.is_success:
                     response.read()
@@ -234,8 +235,8 @@ class LLMClient:
         openai_compatible = self._settings.backend == "openai"
         stream = ChatStream(metrics, openai_compatible=openai_compatible)
         try:
-            request = self._request(messages)
-            async with self._async_http.stream("POST", self._chat_endpoint(), json=request) as response:
+            request, endpoint = self._prepared_request(messages, metrics)
+            async with self._async_http.stream("POST", endpoint, json=request) as response:
                 metrics.mark("headers")
                 if not response.is_success:
                     await response.aread()
@@ -342,6 +343,15 @@ class LLMClient:
                 connect=s.connect_timeout, read=s.read_timeout, write=s.connect_timeout, pool=s.connect_timeout,
             ),
         }
+
+    def _prepared_request(self, messages: Sequence[prompts.Message], metrics: StreamMetrics) -> tuple[dict, str]:
+        started = perf_counter() if metrics.inspector is not None else None
+        request, endpoint = self._request(messages), self._chat_endpoint()
+        if metrics.inspector is not None and started is not None:
+            metrics.request_preparation_ms = (perf_counter() - started) * 1000
+            effective_endpoint = endpoint if self._settings.backend == "openai" else f"{self._server_root()}/api/v1/{endpoint}"
+            metrics.inspector.record_request(request, effective_endpoint, self._settings.backend)
+        return request, endpoint
 
     def _request(self, messages: Sequence[prompts.Message]) -> dict[str, Any]:
         s = self._settings

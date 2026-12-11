@@ -1,0 +1,296 @@
+[
+  {
+    "case": "q01-rag",
+    "first": "on",
+    "on": {
+      "technical_retrieval_ms": 0.6556250154972076,
+      "professional_retrieval_ms": 0.05208398215472698,
+      "context_ms": 34.44758302066475,
+      "first_visible_ms": 815.6113749719225,
+      "generation_ms": 2603.0582919484004,
+      "end_to_end_ms": 2640.4032920254394,
+      "question_understanding_ms": 0.6814170046709478,
+      "cited_source_ids": [
+        "12ae6a92cf7b005e0c07665d78fe58ee638532d1052311f41f22a80bccc9165a"
+      ],
+      "client_request_to_completion_ms": 2641.238916956354,
+      "client_completion_to_diagnostic_ms": 2.9124170541763306
+    },
+    "off": {
+      "technical_retrieval_ms": 0.4729999927803874,
+      "professional_retrieval_ms": 0.026875000912696123,
+      "context_ms": 23.02383299684152,
+      "first_visible_ms": 703.8319589919411,
+      "generation_ms": 2494.544167013373,
+      "end_to_end_ms": 2519.3115000147372,
+      "question_understanding_ms": 0.22549997083842754,
+      "cited_source_ids": [
+        "12ae6a92cf7b005e0c07665d78fe58ee638532d1052311f41f22a80bccc9165a"
+      ],
+      "client_request_to_completion_ms": 2520.074125030078,
+      "client_completion_to_diagnostic_ms": null
+    }
+  },
+  {
+    "case": "q01-no-rag",
+    "first": "off",
+    "off": {
+      "technical_retrieval_ms": null,
+      "professional_retrieval_ms": 0.04304095637053251,
+      "context_ms": 21.468000020831823,
+      "first_visible_ms": 674.393333029002,
+      "generation_ms": 2333.066958002746,
+      "end_to_end_ms": 2355.513709015213,
+      "question_understanding_ms": 0.27429196052253246,
+      "cited_source_ids": [],
+      "client_request_to_completion_ms": 2355.852916953154,
+      "client_completion_to_diagnostic_ms": null
+    },
+    "on": {
+      "technical_retrieval_ms": null,
+      "professional_retrieval_ms": 0.05062500713393092,
+      "context_ms": 18.896875029895455,
+      "first_visible_ms": 670.9207500098273,
+      "generation_ms": 2326.673750008922,
+      "end_to_end_ms": 2346.7290409607813,
+      "question_understanding_ms": 0.3344580181874335,
+      "cited_source_ids": [],
+      "client_request_to_completion_ms": 2347.0587499905378,
+      "client_completion_to_diagnostic_ms": 1.8949579680338502
+    }
+  },
+  {
+    "case": "q02-rag",
+    "first": "off",
+    "off": {
+      "technical_retrieval_ms": 0.3545420477166772,
+      "professional_retrieval_ms": 0.024042034056037664,
+      "context_ms": 25.92391602229327,
+      "first_visible_ms": 451.0662090033293,
+      "generation_ms": 3961.3172500394285,
+      "end_to_end_ms": 3988.672083010897,
+      "question_understanding_ms": 0.19120797514915466,
+      "cited_source_ids": [
+        "bdaaa89285a35d264647cf27da1e1ac4b81ca1ebe1a08eed5c7c50282f8dcf3e"
+      ],
+      "client_request_to_completion_ms": 3989.1131659969687,
+      "client_completion_to_diagnostic_ms": null
+    },
+    "on": {
+      "technical_retrieval_ms": 0.2728329855017364,
+      "professional_retrieval_ms": 0.026416964828968048,
+      "context_ms": 26.525916007813066,
+      "first_visible_ms": 450.92987501993775,
+      "generation_ms": 3967.0560840168037,
+      "end_to_end_ms": 3995.2804170316085,
+      "question_understanding_ms": 0.30629104003310204,
+      "cited_source_ids": [
+        "bdaaa89285a35d264647cf27da1e1ac4b81ca1ebe1a08eed5c7c50282f8dcf3e"
+      ],
+      "client_request_to_completion_ms": 3995.965250011068,
+      "client_completion_to_diagnostic_ms": 2.792667015455663
+    }
+  },
+  {
+    "case": "q02-no-rag",
+    "first": "on",
+    "on": {
+      "technical_retrieval_ms": null,
+      "professional_retrieval_ms": 0.0433750101365149,
+      "context_ms": 7.70616700174287,
+      "first_visible_ms": 110.97349994815886,
+      "generation_ms": 1869.9809999670833,
+      "end_to_end_ms": 1878.709540993441,
+      "question_understanding_ms": 0.3167919931001961,
+      "cited_source_ids": [],
+      "client_request_to_completion_ms": 1879.1557499789633,
+      "client_completion_to_diagnostic_ms": 1.7534579965285957
+    },
+    "off": {
+      "technical_retrieval_ms": null,
+      "professional_retrieval_ms": 0.039375037886202335,
+      "context_ms": 9.750958997756243,
+      "first_visible_ms": 109.71795895602554,
+      "generation_ms": 1869.3915419862606,
+      "end_to_end_ms": 1879.9851249787025,
+      "question_understanding_ms": 0.1978750224225223,
+      "cited_source_ids": [],
+      "client_request_to_completion_ms": 1880.3099999786355,
+      "client_completion_to_diagnostic_ms": null
+    }
+  },
+  {
+    "case": "q03-rag",
+    "first": "on",
+    "on": {
+      "technical_retrieval_ms": 0.3336670342832804,
+      "professional_retrieval_ms": 0.028499984182417393,
+      "context_ms": 64.27916599204764,
+      "first_visible_ms": 617.4178750370629,
+      "generation_ms": 3625.9366670274176,
+      "end_to_end_ms": 3692.074958991725,
+      "question_understanding_ms": 0.32900000223889947,
+      "cited_source_ids": [
+        "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+        "93c538560a0f619798a4e3d87571a3263869100ef0e2fc454927dfa35e5fab1f"
+      ],
+      "client_request_to_completion_ms": 3692.5492500304244,
+      "client_completion_to_diagnostic_ms": 2.3891250020824373
+    },
+    "off": {
+      "technical_retrieval_ms": 0.3808329929597676,
+      "professional_retrieval_ms": 0.027375004719942808,
+      "context_ms": 70.55075000971556,
+      "first_visible_ms": 620.2205829904415,
+      "generation_ms": 3847.472583001945,
+      "end_to_end_ms": 3919.4038750138134,
+      "question_understanding_ms": 0.23370899725705385,
+      "cited_source_ids": [
+        "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+        "93c538560a0f619798a4e3d87571a3263869100ef0e2fc454927dfa35e5fab1f"
+      ],
+      "client_request_to_completion_ms": 3919.79725001147,
+      "client_completion_to_diagnostic_ms": null
+    }
+  },
+  {
+    "case": "q03-no-rag",
+    "first": "off",
+    "off": {
+      "technical_retrieval_ms": null,
+      "professional_retrieval_ms": 0.042249972466379404,
+      "context_ms": 18.850957974791527,
+      "first_visible_ms": 680.323916953057,
+      "generation_ms": 3380.3764999611303,
+      "end_to_end_ms": 3400.378040969372,
+      "question_understanding_ms": 0.2727500395849347,
+      "cited_source_ids": [],
+      "client_request_to_completion_ms": 3400.8662499836646,
+      "client_completion_to_diagnostic_ms": null
+    },
+    "on": {
+      "technical_retrieval_ms": null,
+      "professional_retrieval_ms": 0.06320903776213527,
+      "context_ms": 16.89904200611636,
+      "first_visible_ms": 685.1538330083713,
+      "generation_ms": 3425.455291988328,
+      "end_to_end_ms": 3443.586207984481,
+      "question_understanding_ms": 0.37295802030712366,
+      "cited_source_ids": [],
+      "client_request_to_completion_ms": 3443.906041968148,
+      "client_completion_to_diagnostic_ms": 1.3238330138847232
+    }
+  },
+  {
+    "case": "q04-rag",
+    "first": "off",
+    "off": {
+      "technical_retrieval_ms": 0.3835840034298599,
+      "professional_retrieval_ms": 0.02741703065112233,
+      "context_ms": 5.312875029630959,
+      "first_visible_ms": 146.98808296816424,
+      "generation_ms": 2075.4129159613512,
+      "end_to_end_ms": 2082.2073750314303,
+      "question_understanding_ms": 0.264208996668458,
+      "cited_source_ids": [],
+      "client_request_to_completion_ms": 2082.7439589775167,
+      "client_completion_to_diagnostic_ms": null
+    },
+    "on": {
+      "technical_retrieval_ms": 0.24020799901336432,
+      "professional_retrieval_ms": 0.026250025257468224,
+      "context_ms": 10.336207982618362,
+      "first_visible_ms": 127.43266602046788,
+      "generation_ms": 2042.3924580099992,
+      "end_to_end_ms": 2054.2613330180757,
+      "question_understanding_ms": 0.34920801408588886,
+      "cited_source_ids": [],
+      "client_request_to_completion_ms": 2054.6888330136426,
+      "client_completion_to_diagnostic_ms": 1.3535419711843133
+    }
+  },
+  {
+    "case": "q04-no-rag",
+    "first": "on",
+    "on": {
+      "technical_retrieval_ms": null,
+      "professional_retrieval_ms": 0.05416700150817633,
+      "context_ms": 8.678292040713131,
+      "first_visible_ms": 100.53229198092595,
+      "generation_ms": 1783.1935419817455,
+      "end_to_end_ms": 1793.12749998644,
+      "question_understanding_ms": 0.4570409655570984,
+      "cited_source_ids": [],
+      "client_request_to_completion_ms": 1793.5142500209622,
+      "client_completion_to_diagnostic_ms": 0.9885419858619571
+    },
+    "off": {
+      "technical_retrieval_ms": null,
+      "professional_retrieval_ms": 0.044584041461348534,
+      "context_ms": 10.853208019398153,
+      "first_visible_ms": 109.73770898999646,
+      "generation_ms": 1758.8523339945823,
+      "end_to_end_ms": 1770.6243750290014,
+      "question_understanding_ms": 0.24733401369303465,
+      "cited_source_ids": [],
+      "client_request_to_completion_ms": 1770.9905420197174,
+      "client_completion_to_diagnostic_ms": null
+    }
+  },
+  {
+    "case": "q05-rag",
+    "first": "on",
+    "on": {
+      "technical_retrieval_ms": 0.2880420070141554,
+      "professional_retrieval_ms": 0.024291046429425478,
+      "context_ms": 6.30033400375396,
+      "first_visible_ms": 169.29412499302998,
+      "generation_ms": 1529.4161660131067,
+      "end_to_end_ms": 1537.1241250541061,
+      "question_understanding_ms": 0.363041996024549,
+      "cited_source_ids": [],
+      "client_request_to_completion_ms": 1537.6382080139592,
+      "client_completion_to_diagnostic_ms": 1.2712919851765037
+    },
+    "off": {
+      "technical_retrieval_ms": 0.45554101234301925,
+      "professional_retrieval_ms": 0.03062502946704626,
+      "context_ms": 6.840291025582701,
+      "first_visible_ms": 162.39499999210238,
+      "generation_ms": 1516.7873339960352,
+      "end_to_end_ms": 1525.2193339983933,
+      "question_understanding_ms": 0.27291697915643454,
+      "cited_source_ids": [],
+      "client_request_to_completion_ms": 1525.846874981653,
+      "client_completion_to_diagnostic_ms": null
+    }
+  },
+  {
+    "case": "q05-no-rag",
+    "first": "off",
+    "off": {
+      "technical_retrieval_ms": null,
+      "professional_retrieval_ms": 0.049124995712190866,
+      "context_ms": 5.393291008658707,
+      "first_visible_ms": 110.62470899196342,
+      "generation_ms": 1565.1605419698171,
+      "end_to_end_ms": 1571.4357090182602,
+      "question_understanding_ms": 0.23500004317611456,
+      "cited_source_ids": [],
+      "client_request_to_completion_ms": 1571.7661660164595,
+      "client_completion_to_diagnostic_ms": null
+    },
+    "on": {
+      "technical_retrieval_ms": null,
+      "professional_retrieval_ms": 0.05724997026845813,
+      "context_ms": 5.993750004563481,
+      "first_visible_ms": 108.88129199156538,
+      "generation_ms": 1579.7958750044927,
+      "end_to_end_ms": 1587.0412919903174,
+      "question_understanding_ms": 0.3484579501673579,
+      "cited_source_ids": [],
+      "client_request_to_completion_ms": 1587.5222089816816,
+      "client_completion_to_diagnostic_ms": 1.0571660241112113
+    }
+  }
+]

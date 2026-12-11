@@ -45,6 +45,9 @@ private struct TemporaryBackend {
     #expect(launch.arguments.contains("--no-normalization"))
     #expect(launch.arguments.contains("--auto-question"))
     #expect(launch.arguments.contains("--no-rag"))
+    #expect(!launch.arguments.contains("--inspect-answers"))
+    configuration.inspectAnswers = true
+    #expect(try BackendLaunch.resolve(configuration).arguments.contains("--inspect-answers"))
     #expect(launch.arguments.contains("app:org.example.player"))
 
     configuration.questionSilenceMS = 0

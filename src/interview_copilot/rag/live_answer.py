@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import AsyncGenerator, Callable, Iterator, Sequence
 from contextlib import ExitStack, aclosing, closing, contextmanager
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from time import perf_counter
 
@@ -33,6 +33,7 @@ from .answer import (
 )
 from .answer_prompt import CitationStream
 from .embeddings import EmbeddingError
+from .inspection import GenerationInspection, observe
 from .professional import CandidateProfile, retrieve_professional
 from .profiles import InterviewProfile, load_profiles
 from .retrieval import DEFAULT_TOP_K
@@ -81,8 +82,17 @@ class LiveAnswerSession:
         self._vocabulary = vocabulary
         self._style = style
 
-    def prepare(self, snapshot: Sequence[TranscriptionEvent]) -> PreparedLiveAnswer:
+    def prepare(
+        self, snapshot: Sequence[TranscriptionEvent], *, inspector: GenerationInspection | None = None,
+    ) -> PreparedLiveAnswer:
+        with observe(inspector):
+            return self._prepare(snapshot, inspector)
+
+    def _prepare(
+        self, snapshot: Sequence[TranscriptionEvent], inspector: GenerationInspection | None,
+    ) -> PreparedLiveAnswer:
         question, history = select_live_question(snapshot)
+        original = question
         started = perf_counter()
         interpretation = history_interpretation = None
         earlier = tuple(message["content"] for message in history)
@@ -106,16 +116,19 @@ class LiveAnswerSession:
             retrieval = evidence = AnswerRetrieval("disabled")
         else:
             started = perf_counter()
-            retrieval = self._retrieve(plan, follow_up)
+            retrieval = self._retrieve(plan, follow_up, inspector)
             evidence = replace(retrieval, hits=select_evidence(
                 retrieval.hits, plan, top_k=self._top_k, follow_up=follow_up,
             ))
             technical_ms = (perf_counter() - started) * 1000
         professional_records = None
+        professional_query = None
         if self._candidate is not None:
+            professional_query = question
             started = perf_counter()
             professional_records = retrieve_professional(self._candidate, question, self.profile.id, self._job_description)
             if not professional_records and follow_up is not None:
+                professional_query = follow_up
                 professional_records = retrieve_professional(
                     self._candidate, follow_up, self.profile.id, self._job_description,
                 )
@@ -129,17 +142,33 @@ class LiveAnswerSession:
             live_instructions=plan if self._style is AnswerStyle.NATURAL else plan.instructions(
                 self._style, has_professional_evidence=bool(professional_records)),
         )
+        context_ms = (perf_counter() - started) * 1000
+        if inspector is not None:
+            inspector.question.update(
+                original=original, interpreted=question, normalized_before_planning=interpretation.interpreted if interpretation else None,
+                corrections=[asdict(item) for item in interpretation.corrections] if interpretation else None,
+                intents=[asdict(item) for item in plan.intents], related=plan.related, personal=plan.personal,
+                asks_about_experience=plan.asks_about_experience,
+            )
+            inspector.latencies.update(question_understanding=understanding_ms, technical_retrieval=technical_ms,
+                                       professional_retrieval=professional_ms, context_builder=context_ms)
+            inspector.record_prompt(prompt, retrieval, evidence,
+                                    requested=inspector.requested_strategy, professional_query=professional_query)
         return PreparedLiveAnswer(
-            question, retrieval, prompt, technical_ms, professional_ms, (perf_counter() - started) * 1000,
+            question, retrieval, prompt, technical_ms, professional_ms, context_ms,
             interpretation, history_interpretation, understanding_ms, tuple(intent.kind for intent in plan.intents),
         )
 
-    def _retrieve(self, plan: QuestionPlan, follow_up: str | None) -> AnswerRetrieval:
+    def _retrieve(
+        self, plan: QuestionPlan, follow_up: str | None, inspector: GenerationInspection | None,
+    ) -> AnswerRetrieval:
         assert self._technical is not None
         try:
             primary = self._technical(plan.question)
         except (EmbeddingError, OSError, sqlite3.Error) as error:
-            return AnswerRetrieval("unavailable", fallback_reason=str(error))
+            primary = AnswerRetrieval("unavailable", fallback_reason=str(error))
+        if inspector is not None:
+            inspector.record_query(plan.question, primary)
         if primary.strategy == "unavailable":
             return primary
         reason = primary.fallback_reason
@@ -149,7 +178,11 @@ class LiveAnswerSession:
                 secondary = self._technical(query)
             except (EmbeddingError, OSError, sqlite3.Error) as error:
                 reason = reason or str(error)
+                if inspector is not None:
+                    inspector.record_query(query, AnswerRetrieval("unavailable", fallback_reason=str(error)))
                 continue
+            if inspector is not None:
+                inspector.record_query(query, secondary)
             reason = reason or secondary.fallback_reason
             for hit in secondary.hits:
                 results.setdefault(hit.chunk.id, hit)
@@ -208,7 +241,7 @@ class LiveAnswerTiming:
 
 async def stream_live_answer(
     prepared: PreparedLiveAnswer, client: LLMClient, triggered_at: float, report: Callable[[str], None] | None,
-    *, on_timing: Callable[[LiveAnswerTiming], None] | None = None,
+    *, on_timing: Callable[[LiveAnswerTiming], None] | None = None, inspector: GenerationInspection | None = None,
 ) -> AsyncGenerator[str, None]:
     if report is not None:
         if prepared.interpretation is not None:
@@ -227,29 +260,46 @@ async def stream_live_answer(
     professional = prepared.prompt.professional
     entries = technical.entries if technical is not None else ()
     citations = CitationStream() if entries else None
-    metrics = StreamMetrics()
-    first_visible = None
-    cited = ()
-    async with aclosing(client.astream_messages(prepared.prompt.messages, metrics)) as stream:
-        async for piece in stream:
-            visible = citations.feed(piece) if citations else piece
-            if visible:
-                if visible.strip() and first_visible is None:
+    metrics = StreamMetrics(inspector=inspector)
+    first_visible = final_ms = None
+    cited = cited_sources = ()
+    try:
+        async with aclosing(client.astream_messages(prepared.prompt.messages, metrics)) as stream:
+            async for piece in stream:
+                if inspector is not None:
+                    inspector.raw.append(piece)
+                visible = citations.feed(piece) if citations else piece
+                if visible:
+                    if visible.strip() and first_visible is None:
+                        first_visible = (perf_counter() - metrics.started_at) * 1000
+                    if inspector is not None:
+                        inspector.visible.append(visible)
+                    yield visible
+        final_started = perf_counter() if inspector is not None else None
+        if citations is not None:
+            tail, cited = citations.finish(entry.label for entry in entries)
+            if final_started is not None:
+                final_ms = (perf_counter() - final_started) * 1000
+            if tail:
+                if tail.strip() and first_visible is None:
                     first_visible = (perf_counter() - metrics.started_at) * 1000
-                yield visible
-    if citations is not None:
-        tail, cited = citations.finish(entry.label for entry in entries)
-        if tail:
-            if tail.strip() and first_visible is None:
-                first_visible = (perf_counter() - metrics.started_at) * 1000
-            yield tail
-    if first_visible is None:
-        raise LLMError("LM Studio completed the stream without a spoken answer.")
-    total_ms = (metrics.total * 1000) if metrics.total is not None else (perf_counter() - metrics.started_at) * 1000
-    end_to_end = (perf_counter() - triggered_at) * 1000
-    if on_timing is not None:
-        cited_sources = tuple(entry.chunk.id for entry in entries if entry.label in cited)
-        on_timing(LiveAnswerTiming(first_visible, total_ms, end_to_end, cited_sources))
+                if inspector is not None:
+                    inspector.visible.append(tail)
+                yield tail
+        if first_visible is None:
+            raise LLMError("LM Studio completed the stream without a spoken answer.")
+        total_ms = (metrics.total * 1000) if metrics.total is not None else (perf_counter() - metrics.started_at) * 1000
+        end_to_end = (perf_counter() - triggered_at) * 1000
+        if on_timing is not None or inspector is not None:
+            cited_sources = tuple(entry.chunk.id for entry in entries if entry.label in cited)
+        if on_timing is not None:
+            on_timing(LiveAnswerTiming(first_visible, total_ms, end_to_end, cited_sources))
+    finally:
+        if inspector is not None:
+            inspector.citation_filter = citations is not None
+            inspector.cited = cited_sources
+            inspector.record_stream(metrics, started=triggered_at, first_visible=first_visible,
+                                    final_ms=final_ms, ended=perf_counter())
     if report is None:
         return
     if cited:

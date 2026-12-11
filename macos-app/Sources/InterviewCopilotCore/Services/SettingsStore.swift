@@ -26,6 +26,7 @@ public struct PracticeSettings: Codable, Equatable, Sendable {
     fileprivate func validated(fallingBackTo fallback: Self) -> Self {
         var result = self
         result.session.demo = false
+        result.session.inspectAnswers = false
         result.session.endpoint = SessionConfiguration.localEndpoint(session.endpoint) ?? fallback.session.endpoint
         if !SessionConfiguration.validAudioSource(session.audioSourceId) {
             result.session.audioSourceId = fallback.session.audioSourceId

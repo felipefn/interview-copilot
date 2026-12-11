@@ -223,6 +223,15 @@ class AnswerMetrics:
 
 
 @dataclass(frozen=True, slots=True)
+class AnswerInspection:
+    type: ClassVar[str] = "answer.inspection"
+    index: int
+    final: bool
+    text: str = ""
+    unavailable: bool = False
+
+
+@dataclass(frozen=True, slots=True)
 class Error:
     type: ClassVar[str] = "error"
     code: str
@@ -233,7 +242,7 @@ class Error:
 type Payload = (
     SessionReady | SessionStarting | SessionStarted | SessionStopped | Transcript | QuestionDetected
     | QuestionNormalized | Retrieval | AnswerStarted | AnswerDelta | AnswerCompleted | AnswerCancelled
-    | AnswerMetrics | Error
+    | AnswerMetrics | AnswerInspection | Error
 )
 
 
@@ -270,6 +279,10 @@ class JsonSessionOutput:
         self._disconnected = False
         self._transcription_trace = transcription_trace()
         self.on_disconnect: Callable[[], None] | None = None
+
+    @property
+    def session_id(self) -> str:
+        return self._session_id
 
     def emit(
         self, payload: Payload, *, request_id: str | None = None,

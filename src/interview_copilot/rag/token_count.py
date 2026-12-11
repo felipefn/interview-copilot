@@ -15,6 +15,8 @@ import httpx2
 from ..config import Settings
 from ..llm.prompts import Message
 
+from .inspection import current_inspection
+
 if TYPE_CHECKING:
     from lmstudio import LLM
 
@@ -76,7 +78,10 @@ class LMStudioTokenCounter:
             rendered = self.model.apply_prompt_template({"messages": list(messages)})
         except Exception as error:
             raise TokenizerUnavailable("LM Studio could not format the supplied message history") from error
-        return self.count_text(rendered)
+        count = self.count_text(rendered)
+        if (inspector := current_inspection()) is not None:
+            inspector.rendered(messages, rendered)
+        return count
 
 
 @dataclass(frozen=True, slots=True)

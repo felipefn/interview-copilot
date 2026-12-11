@@ -20,9 +20,12 @@ from contextlib import (
     redirect_stdout,
     suppress,
 )
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
+from uuid import NAMESPACE_OID, uuid5
+
 from .adaptive_question import AnswerStyle
 
 from .config import Settings
@@ -31,6 +34,7 @@ from .live_protocol import (
     AnswerCancelled,
     AnswerCompleted,
     AnswerDelta,
+    AnswerInspection,
     AnswerMetrics,
     AnswerStarted,
     Command,
@@ -53,6 +57,7 @@ from .live_protocol import (
 from .live_terminal import LiveTerminal, TerminalSessionOutput
 from .llm.client import LLMClient, LLMError, describe_failure
 from .llm.streaming import StreamMetrics
+from .rag.inspection import GenerationInspection
 from .question_detection import (
     DEFAULT_QUESTION_SILENCE_MS, DetectedQuestion, QuestionDecision, QuestionDetector, contextual_manual_question,
 )
@@ -70,11 +75,20 @@ type StopReason = Literal["requested", "eof", "interrupted", "source_ended", "er
 
 
 @dataclass(frozen=True, slots=True)
+class InspectionSettings:
+    profile: str
+    style: str
+    strategy: str
+    key: str = field(repr=False)
+
+
+@dataclass(frozen=True, slots=True)
 class SessionPipeline:
     profile: str
     model: str
     strategy: str
     stream: PipelineStream
+    inspection: InspectionSettings | None = None
 
 
 @dataclass(slots=True)
@@ -96,6 +110,7 @@ class GenerationTrigger:
         terminal: LiveTerminal,
         *, snapshot_stream: SnapshotStream | None = None, pipeline_stream: PipelineStream | None = None,
         output: SessionOutput | None = None, on_idle: Callable[[], None] | None = None,
+        inspection: InspectionSettings | None = None,
     ) -> None:
         self._context = context
         self._stream = stream
@@ -103,6 +118,8 @@ class GenerationTrigger:
         self._pipeline_stream = pipeline_stream
         self._output = output if output is not None else TerminalSessionOutput(terminal)
         self._on_idle = on_idle
+        self._inspection = inspection
+        self._inspection_task: asyncio.Task[None] | None = None
         self._task: asyncio.Task[None] | None = None
         self._generation: Generation | None = None
         self._next_generation = 1
@@ -115,6 +132,7 @@ class GenerationTrigger:
     def request(
         self, snapshot: Snapshot | None = None, *, request_id: str | None = None,
         origin: Literal["manual", "automatic"] = "manual", segment_ids: tuple[str, ...] = (),
+        classification: str | None = None,
     ) -> bool:
         if self._stopping:
             return False
@@ -131,6 +149,20 @@ class GenerationTrigger:
         generation = Generation(f"g{self._next_generation}", request_id, snapshot[-1].segment_id)
         self._next_generation += 1
         self._generation = generation
+        if self._inspection_task is not None:
+            self._inspection_task.cancel()
+            self._inspection_task = None
+        if self._inspection is not None and isinstance(self._output, JsonSessionOutput):
+            session_id = self._output.session_id
+            segments = segment_ids or (generation.segment_id,)
+            question_id = uuid5(NAMESPACE_OID, repr((session_id, segments))).hex
+            metrics.inspector = GenerationInspection(
+                session_id, question_id, generation.id, {
+                    "original": snapshot[-1].text, "interpreted": None, "corrections": None, "intents": None,
+                    "classification": classification, "estimated_complexity": None, "origin": origin, "segment_ids": segments,
+                }, self._inspection.profile, self._inspection.style, self._inspection.key,
+                requested_strategy=self._inspection.strategy,
+            )
         self._task = asyncio.create_task(self._generate(snapshot, metrics, generation))
         if self._on_idle is not None:
             self._task.add_done_callback(lambda _: self._on_idle())
@@ -163,6 +195,9 @@ class GenerationTrigger:
         if self._task is not None:
             with suppress(asyncio.CancelledError):
                 await self._task
+        if self._inspection_task is not None:
+            with suppress(asyncio.CancelledError):
+                await self._inspection_task
 
     def _emit(self, generation: Generation, payload: Payload, *, with_segment: bool = False) -> None:
         self._output.emit(
@@ -170,10 +205,29 @@ class GenerationTrigger:
             segment_id=generation.segment_id if with_segment else None,
         )
 
+    async def _publish_inspection(self, generation: Generation, inspector: GenerationInspection) -> None:
+        try:
+            data = await asyncio.to_thread(inspector.to_json)
+            if len(data.encode("utf-8")) > 1_048_576:
+                self._emit(generation, AnswerInspection(0, True, unavailable=True))
+                return
+        except (ValueError, TypeError, UnicodeError):
+            self._emit(generation, AnswerInspection(0, True, unavailable=True))
+            return
+        # The answer is already terminal. Bound each IPC write and give capture
+        # and a subsequent user request a chance to run between fragments.
+        for index, start in enumerate(range(0, len(data), 4096)):
+            self._emit(generation, AnswerInspection(index, start + 4096 >= len(data), data[start:start + 4096]))
+            await asyncio.sleep(0)
+
     async def _generate(self, snapshot: Snapshot, metrics: StreamMetrics, generation: Generation) -> None:
         generation.entered = True
+        inspector = metrics.inspector
         if generation.cancellation is not None:
             self._emit(generation, generation.cancellation)
+            if inspector is not None:
+                inspector.status = "cancelled"
+                self._inspection_task = asyncio.create_task(self._publish_inspection(generation, inspector))
             return
 
         legacy = self._snapshot_stream is None and self._pipeline_stream is None
@@ -195,9 +249,13 @@ class GenerationTrigger:
                         metrics.mark("visible")
                     self._emit(generation, AnswerDelta(piece))
         except asyncio.CancelledError:
+            if inspector is not None:
+                inspector.status = "cancelled"
             self._emit(generation, generation.cancellation or AnswerCancelled("session_stopped"))
             raise
         except Exception as error:
+            if inspector is not None:
+                inspector.status = "failed"
             if isinstance(self._output, JsonSessionOutput):
                 code, message, detail = describe_failure(error)
                 self._output.diagnostic(f"[live] {code} ({detail})")
@@ -213,7 +271,12 @@ class GenerationTrigger:
             if legacy:
                 metrics.mark("total")
                 self._output.diagnostic(f"[timing] {metrics.summary()}")
+            if inspector is not None:
+                inspector.status = "completed"
             self._emit(generation, AnswerCompleted())
+        finally:
+            if inspector is not None:
+                self._inspection_task = asyncio.create_task(self._publish_inspection(generation, inspector))
 
 
 async def run_live_session(
@@ -270,7 +333,7 @@ async def run_live_session(
             return
         question, waiting_question = waiting_question, None
         trigger.request(question.snapshot(context.snapshot()), origin="automatic",
-                        segment_ids=tuple(event.segment_id for event in question.segments))
+                        segment_ids=tuple(event.segment_id for event in question.segments), classification=question.kind)
 
     def handle_decision(decision: QuestionDecision) -> None:
         nonlocal waiting_question
@@ -319,7 +382,8 @@ async def run_live_session(
         if question is not None:
             snapshot = question.snapshot(snapshot)
             segment_ids = tuple(event.segment_id for event in question.segments)
-        if trigger.request(snapshot, request_id=request_id, segment_ids=segment_ids) and detector is not None:
+        if trigger.request(snapshot, request_id=request_id, segment_ids=segment_ids,
+                           classification=question.kind if question is not None else None) and detector is not None:
             detector.mark_submitted(snapshot)
             waiting_question = None
             schedule_silence()
@@ -409,6 +473,7 @@ async def run_live_session(
                         context, stream, terminal, snapshot_stream=snapshot_stream, output=output,
                         pipeline_stream=pipeline.stream if pipeline is not None else None,
                         on_idle=submit_waiting_question if detector is not None else None,
+                        inspection=pipeline.inspection if pipeline is not None else None,
                     )
                     resources.push_async_callback(trigger.close)
                     if pipeline is not None or protocol is not None:
@@ -515,9 +580,13 @@ def run_live(args: list[str]) -> int:
     parser.add_argument("--question-silence-ms", type=float, default=DEFAULT_QUESTION_SILENCE_MS,
                         help=f"quiet time to confirm complete wording (default: {DEFAULT_QUESTION_SILENCE_MS} ms)")
     parser.add_argument("--json", action="store_true", help="use the versioned JSON Lines session protocol")
+    parser.add_argument("--inspect-answers", action="store_true",
+                        help="include private Answer Inspector events in the JSON stream for this session")
     parser.add_argument("--audio-source", default="system", help="system or an ID from swift-capture list-audio-sources")
     with redirect_stdout(sys.stderr) if "--json" in args else nullcontext():
         options = parser.parse_args(args)
+    if options.inspect_answers and not options.json:
+        parser.error("--inspect-answers requires --json")
     if options.top_k < 1:
         parser.error("--top-k must be positive")
     if not math.isfinite(options.question_silence_ms) or options.question_silence_ms <= 0:
@@ -533,16 +602,24 @@ def run_live(args: list[str]) -> int:
         async def open_pipeline(report: Callable[[str], None] | None):
             resources = ExitStack()
             try:
-                state = await _run_in_worker(pool, lambda: resources.enter_context(open_live_answer_session(
-                    Path("knowledge"), Settings.from_env(), profile=options.profile, strategy=options.strategy,
-                    top_k=options.top_k, no_rag=options.no_rag, candidate_path=options.candidate, job_path=options.job_description,
-                    vocabulary_dir=options.vocabulary_dir, normalize=not options.no_normalization,
-                    style=options.answer_style,
-                )))
+                def prepare_session():
+                    settings = Settings.from_env()
+                    if options.inspect_answers:
+                        endpoint = urlsplit(settings.base_url)
+                        if endpoint.scheme != "http" or endpoint.hostname not in ("127.0.0.1", "::1", "localhost"):
+                            raise ValueError("Answer Inspector requires a local HTTP loopback endpoint")
+                    return resources.enter_context(open_live_answer_session(
+                        Path("knowledge"), settings, profile=options.profile, strategy=options.strategy,
+                        top_k=options.top_k, no_rag=options.no_rag, candidate_path=options.candidate,
+                        job_path=options.job_description, vocabulary_dir=options.vocabulary_dir,
+                        normalize=not options.no_normalization, style=options.answer_style,
+                    ))
+
+                state = await _run_in_worker(pool, prepare_session)
                 client = LLMClient(state.settings)
 
                 async def stream(snapshot: Snapshot, request: StreamMetrics, emit: Callable[[Payload], None]):
-                    prepared = await _run_in_worker(pool, lambda: state.prepare(snapshot))
+                    prepared = await _run_in_worker(pool, lambda: state.prepare(snapshot, inspector=request.inspector))
                     if protocol is not None:
                         emit(QuestionNormalized(prepared.question, prepared.intent_kinds))
                     technical = prepared.prompt.technical
@@ -571,14 +648,16 @@ def run_live(args: list[str]) -> int:
                         ))
 
                     async with aclosing(stream_live_answer(
-                        prepared, client, request.started_at, report, on_timing=timing,
+                        prepared, client, request.started_at, report, on_timing=timing, inspector=request.inspector,
                     )) as answer:
                         async for piece in answer:
                             yield piece
 
                 try:
                     technique = "disabled" if options.no_rag else answer_strategy(options.profile, options.strategy)
-                    yield SessionPipeline(options.profile, state.settings.model, technique, stream)
+                    inspection = InspectionSettings(options.profile, options.answer_style.value, technique,
+                                                    state.settings.api_key) if options.inspect_answers else None
+                    yield SessionPipeline(options.profile, state.settings.model, technique, stream, inspection)
                 finally:
                     await client.aclose()
             finally:

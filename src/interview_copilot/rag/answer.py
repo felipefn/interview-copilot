@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from time import perf_counter
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 from ..adaptive_question import QuestionPlan
 from ..config import Settings
@@ -22,6 +23,7 @@ from .embeddings import EmbeddingError
 from .hybrid import HybridOptions
 from .ingestion import Chunk, ingest_knowledge
 from .profiles import InterviewProfile, load_profiles
+from .inspection import GenerationInspection, export_inspection, observe
 from .professional import (
     CandidateProfile,
     DEFAULT_PROFESSIONAL_BUDGET,
@@ -95,7 +97,8 @@ def run_answer(
     context_window: int | None = None, estimate_bytes_per_token: float = DEFAULT_ESTIMATE_BYTES_PER_TOKEN,
     output_json: Path | None = None, settings: Settings | None = None,
     candidate_path: Path | None = None, job_path: Path | None = None,
-    professional_budget: int = DEFAULT_PROFESSIONAL_BUDGET,
+    professional_budget: int = DEFAULT_PROFESSIONAL_BUDGET, inspect: bool = False,
+    inspect_json: Path | None = None,
 ) -> int:
     started = perf_counter()
     if not question.strip():
@@ -110,35 +113,61 @@ def run_answer(
         source is not None and source.resolve() == output_json.resolve() for source in (candidate_path, job_path)
     ):
         raise ValueError("Use a report path separate from the candidate and job files")
+    if inspect_json is not None and (
+        inspect_json.exists() or inspect_json.is_symlink() or
+        any(path is not None and path.resolve() == inspect_json.resolve()
+            for path in (output_json, candidate_path, job_path))
+    ):
+        raise ValueError("Choose a new diagnostic export path separate from other inputs and reports")
     root = Path("knowledge")
     profiles = load_profiles(root)
     if profile not in profiles:
         raise ValueError(f"Unknown interview profile {profile!r}. Available profiles: {', '.join(sorted(profiles))}")
     selected_profile = profiles[profile]
     settings = settings or Settings.from_env()
+    inspector = None
+    if inspect or inspect_json is not None:
+        endpoint = urlsplit(settings.base_url)
+        if endpoint.scheme != "http" or endpoint.hostname not in ("127.0.0.1", "::1", "localhost"):
+            raise ValueError("Answer Inspector requires a local HTTP loopback endpoint")
+        inspector = GenerationInspection(None, uuid4().hex, uuid4().hex, {
+            "original": question, "interpreted": None, "corrections": None, "intents": None,
+            "classification": None, "estimated_complexity": None,
+        }, profile, None, settings.api_key)
+
     candidate, vacancy = load_professional_inputs(settings, candidate_path, job_path)
+    professional_started = perf_counter() if inspector is not None and candidate is not None else None
     professional_records = retrieve_professional(candidate, question, profile, vacancy) if candidate is not None else None
+    professional_ms = (perf_counter() - professional_started) * 1000 if professional_started is not None else None
     requested = answer_strategy(profile, strategy)
-    if no_rag:
-        retrieval, retrieval_ms = AnswerRetrieval("disabled"), None
-    else:
-        retrieval_started = perf_counter()
-        retrieval = retrieve_for_answer(root, question, profile, requested, top_k, settings)
-        retrieval_ms = (perf_counter() - retrieval_started) * 1000
+    with observe(inspector):
+        if no_rag:
+            retrieval, retrieval_ms = AnswerRetrieval("disabled"), None
+        else:
+            retrieval_started = perf_counter()
+            retrieval = retrieve_for_answer(root, question, profile, requested, top_k, settings)
+            retrieval_ms = (perf_counter() - retrieval_started) * 1000
+            if inspector is not None:
+                inspector.record_query(question, retrieval)
 
-    prompt_started = perf_counter()
-
-    with token_runtime(settings, window_cap=context_window, estimate_bytes_per_token=estimate_bytes_per_token) as runtime:
-        packed = pack_answer_prompt(
-            question, selected_profile, retrieval, runtime, budget=budget, reserve=settings.max_tokens, no_rag=no_rag,
-            professional_records=professional_records, professional_budget=professional_budget,
-            estimate_bytes_per_token=estimate_bytes_per_token,
-        )
+        prompt_started = perf_counter()
+        with token_runtime(settings, window_cap=context_window, estimate_bytes_per_token=estimate_bytes_per_token) as runtime:
+            packed = pack_answer_prompt(
+                question, selected_profile, retrieval, runtime, budget=budget, reserve=settings.max_tokens, no_rag=no_rag,
+                professional_records=professional_records, professional_budget=professional_budget,
+                estimate_bytes_per_token=estimate_bytes_per_token,
+            )
     messages, context, prompt_tokens, private_context, runtime = (
         packed.messages, packed.technical, packed.prompt_tokens, packed.professional, packed.runtime,
     )
     settings = replace(settings, model=runtime.model_id)
     prompt_ms = (perf_counter() - prompt_started) * 1000
+
+    if inspector is not None:
+        inspector.record_prompt(packed, retrieval, retrieval, requested=None if no_rag else requested,
+                                professional_query=question if candidate is not None else None)
+        inspector.latencies.update(question_understanding=None, technical_retrieval=retrieval_ms,
+                                   professional_retrieval=professional_ms, context_builder=prompt_ms)
 
     print(f"Profile: {selected_profile.name} ({profile})")
     print(f"Model: {settings.model} | Backend: {settings.backend}")
@@ -159,22 +188,32 @@ def run_answer(
     citations = CitationStream() if context is not None and context.entries else None
     spoken: list[str] = []
     with closing(LLMClient(settings)) as client:
-        metrics = StreamMetrics()
+        metrics = StreamMetrics(inspector=inspector)
+        first_visible = None
         with closing(client.stream_messages(messages, metrics)) as stream:
             for piece in stream:
+                if inspector is not None:
+                    inspector.raw.append(piece)
                 visible = citations.feed(piece) if citations else piece
                 if visible:
+                    if inspector is not None and first_visible is None and visible.strip():
+                        first_visible = (perf_counter() - metrics.started_at) * 1000
                     spoken.append(visible)
                     print(visible, end="", flush=True)
+        final_started = perf_counter() if inspector is not None else None
         cited: tuple[str, ...] = ()
         if citations is not None and context is not None:
             tail, cited = citations.finish(entry.label for entry in context.entries)
             if tail:
+                if inspector is not None and first_visible is None and tail.strip():
+                    first_visible = (perf_counter() - metrics.started_at) * 1000
                 spoken.append(tail)
                 print(tail, end="", flush=True)
-        end_to_end_ms = (perf_counter() - started) * 1000
+        ended = perf_counter()
+        end_to_end_ms = (ended - started) * 1000
     print()
-    answer_text = "".join(spoken).strip()
+    untrimmed = "".join(spoken)
+    answer_text = untrimmed.strip()
     if not answer_text:
         raise LLMError("LM Studio completed the stream without a spoken answer.")
 
@@ -188,6 +227,18 @@ def run_answer(
         print(f"{label.replace('_', ' ').capitalize()}: {_duration(value)}")
     if metrics.input_tokens is not None:
         print(f"Prompt tokens reported by LM Studio: {metrics.input_tokens}")
+    if inspector is not None:
+        inspector.visible = spoken
+        inspector.trimmed = answer_text != untrimmed
+        inspector.citation_filter = citations is not None
+        inspector.cited = tuple(entry.chunk.id for entry in context.entries if entry.label in cited) if context else ()
+        inspector.status = "completed"
+        inspector.record_stream(metrics, started=started, first_visible=first_visible,
+                                final_ms=(ended - final_started) * 1000 if final_started is not None else None,
+                                ended=ended)
+        summary = inspector.to_json()
+        if inspect_json is not None:
+            export_inspection(inspect_json, summary)
     if output_json is not None:
         report = {
             "profile": profile, "question": question, "model": settings.model, "backend": settings.backend,

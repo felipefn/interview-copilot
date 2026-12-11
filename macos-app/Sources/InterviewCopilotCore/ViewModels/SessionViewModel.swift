@@ -30,6 +30,7 @@ public final class SessionViewModel {
         didSet {
             guard configuration != oldValue else { return }
             backendCheck = nil
+            if oldValue.inspectAnswers && !configuration.inspectAnswers { clearInspection() }
             persistSettings()
         }
     }
@@ -52,6 +53,8 @@ public final class SessionViewModel {
     public private(set) var response = ""
     public private(set) var retrieval: BackendEvent.Retrieval?
     public private(set) var metrics: BackendEvent.Metrics?
+    public private(set) var answerInspection: AnswerInspection?
+    public private(set) var inspectionUnavailable = false
     public private(set) var error: String?
     public private(set) var diagnostic: String?
     public private(set) var failureDiagnostic: String?
@@ -75,6 +78,10 @@ public final class SessionViewModel {
     @ObservationIgnored private var sessionId: String?
     @ObservationIgnored private var lastSequence = 0
     @ObservationIgnored private var activeGeneration: String?
+    @ObservationIgnored private var inspectionGeneration: String?
+    @ObservationIgnored private var inspectionData = Data()
+    @ObservationIgnored private var nextInspectionPart = 0
+    @ObservationIgnored private var inspectionTask: Task<Void, Never>?
     @ObservationIgnored private var seenGenerations = Set<String>()
     private var answerRequest: String?
     @ObservationIgnored private var cancelRequest: String?
@@ -321,6 +328,8 @@ public final class SessionViewModel {
             guard let id = event.generationId else { throw BackendProtocolError.invalidEvent }
             guard state == .listening, seenGenerations.insert(id).inserted else { return }
             activeGeneration = id
+            clearInspection()
+            if configuration.inspectAnswers { inspectionGeneration = id }
             dismissError()
             answerRequest = nil
             response = ""
@@ -353,6 +362,8 @@ public final class SessionViewModel {
             guard belongsToAnswer(event), !cancellationPending else { return }
             metrics = timing
             historyRecorder?.timing(timing)
+        case .inspection(let part):
+            receiveInspection(part, event: event)
         case .completed:
             finishGeneration(event, status: .completed)
         case .cancelled:
@@ -361,6 +372,43 @@ public final class SessionViewModel {
             finishGeneration(event, status: .cancelled)
         case .failure(let failure):
             handleFailure(event, failure)
+        }
+    }
+
+    private func clearInspection() {
+        inspectionTask?.cancel()
+        inspectionTask = nil
+        inspectionGeneration = nil
+        inspectionData = Data()
+        nextInspectionPart = 0
+        answerInspection = nil
+        inspectionUnavailable = false
+    }
+
+    private func receiveInspection(_ part: BackendEvent.InspectionPart, event: BackendEvent) {
+        guard configuration.inspectAnswers, let id = inspectionGeneration, id == event.generationId,
+              activeGeneration != id, !inspectionUnavailable, answerInspection == nil, inspectionTask == nil else { return }
+        guard !part.unavailable, part.index == nextInspectionPart,
+              inspectionData.count + part.text.utf8.count <= 1_048_576 else {
+            inspectionData = Data()
+            inspectionUnavailable = true
+            return
+        }
+        nextInspectionPart += 1
+        inspectionData.append(contentsOf: part.text.utf8)
+        guard part.final else { return }
+        let data = inspectionData
+        let displayed = response
+        let session = event.sessionId
+        inspectionData = Data()
+        inspectionTask = Task { [weak self] in
+            let report = await Task.detached {
+                try? AnswerInspection(data: data, sessionID: session, generationID: id, displayedResponse: displayed)
+            }.value
+            guard let self, !Task.isCancelled, self.sessionId == session, self.inspectionGeneration == id else { return }
+            self.answerInspection = report
+            self.inspectionUnavailable = report == nil
+            self.inspectionTask = nil
         }
     }
 
@@ -459,6 +507,7 @@ public final class SessionViewModel {
         sawStop = false
         historyEnd = nil
         historyIssue = nil
+        clearInspection()
         seenGenerations.removeAll()
     }
 }

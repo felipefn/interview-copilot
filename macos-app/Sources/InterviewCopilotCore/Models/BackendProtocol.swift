@@ -94,6 +94,13 @@ public struct BackendEvent: Codable, Sendable {
         public let fatal: Bool
     }
 
+    public struct InspectionPart: Codable, Sendable {
+        public let index: Int
+        public let final: Bool
+        public let text: String
+        public let unavailable: Bool
+    }
+
     public enum Payload: Sendable {
         case ready
         case starting
@@ -107,6 +114,7 @@ public struct BackendEvent: Codable, Sendable {
         case answerStarted(Generation)
         case delta(String)
         case metrics(Metrics)
+        case inspection(InspectionPart)
         case completed
         case cancelled(reason: String, requestId: String?)
         case failure(Failure)
@@ -152,6 +160,7 @@ public struct BackendEvent: Codable, Sendable {
         case answerStarted = "answer.started"
         case delta = "answer.delta"
         case metrics = "answer.metrics"
+        case inspection = "answer.inspection"
         case completed = "answer.completed"
         case cancelled = "answer.cancelled"
         case failure = "error"
@@ -188,6 +197,7 @@ public struct BackendEvent: Codable, Sendable {
         case .answerStarted: payload = .answerStarted(try data.decode(Generation.self, forKey: .payload))
         case .delta: payload = .delta(try data.decode(TextPayload.self, forKey: .payload).text)
         case .metrics: payload = .metrics(try data.decode(Metrics.self, forKey: .payload))
+        case .inspection: payload = .inspection(try data.decode(InspectionPart.self, forKey: .payload))
         case .completed: _ = try data.decode(Empty.self, forKey: .payload); payload = .completed
         case .cancelled:
             let cancellation = try data.decode(CancelPayload.self, forKey: .payload)
@@ -218,6 +228,7 @@ public struct BackendEvent: Codable, Sendable {
         case .answerStarted(let value): try Self.encode(.answerStarted, value, into: &data)
         case .delta(let text): try Self.encode(.delta, TextPayload(text: text), into: &data)
         case .metrics(let value): try Self.encode(.metrics, value, into: &data)
+        case .inspection(let value): try Self.encode(.inspection, value, into: &data)
         case .completed: try Self.encode(.completed, Empty(), into: &data)
         case .cancelled(let reason, let id):
             try Self.encode(.cancelled, CancelPayload(reason: reason, cancelRequestId: id), into: &data)

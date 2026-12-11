@@ -94,6 +94,19 @@ são verificadas ao usar esses recursos em uma sessão autorizada.
 [API nativa](https://lmstudio.ai/docs/developer/rest/list) ·
 [API OpenAI-compatible](https://lmstudio.ai/docs/developer/openai-compat/models)
 
+### Answer Inspector
+
+Expanda **Answer Inspector**, abaixo da sugestão, e confirme **Collect
+detailed diagnostics** antes de iniciar uma prática local. O diagnóstico da
+última geração aparece após o desfecho, inclusive se ela for cancelada.
+Uma nova geração substitui o diagnóstico anterior. A opção começa desligada
+em cada execução do app e os dados ficam fora do histórico SQLite.
+
+Use **Export JSON…** para salvar uma cópia após ler o aviso de privacidade.
+O arquivo pode conter perguntas, contexto profissional e prompts. O CLI
+`rag answer --inspect-json` exporta os mesmos grupos de dados para o fluxo
+standalone. [Schema, exemplos e avaliação](../evaluation/answer-inspector/REPORT.md)
+
 ## Componentes e testes
 
 Para arquivar uma sessão, habilite **Save local session history** em

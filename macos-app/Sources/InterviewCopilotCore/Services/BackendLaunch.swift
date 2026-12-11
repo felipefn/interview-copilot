@@ -26,6 +26,7 @@ struct BackendLaunch {
                       "--answer-style", configuration.answerStyle.rawValue,
                       "--question-silence-ms", String(configuration.questionSilenceMS)]
         if !configuration.rag { arguments.append("--no-rag") }
+        if configuration.inspectAnswers { arguments.append("--inspect-answers") }
         if !configuration.normalizeTechnicalTerms { arguments.append("--no-normalization") }
         if configuration.audioSourceId != "system" {
             arguments += ["--audio-source", configuration.audioSourceId]

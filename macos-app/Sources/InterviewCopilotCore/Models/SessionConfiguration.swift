@@ -49,6 +49,7 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
     public var rag = true
     public var answerStyle: AnswerStyle = .natural
     public var demo = false
+    public var inspectAnswers = false
     public var project: URL?
     public var launcher: URL?
     public var candidate: URL?

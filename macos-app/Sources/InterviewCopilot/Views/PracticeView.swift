@@ -259,6 +259,7 @@ private struct AnswerView: View {
                     if let result = model.retrieval {
                         sources(result)
                     }
+                    AnswerInspectorView(model: model)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)

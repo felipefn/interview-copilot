@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sqlite3
+import sys
 from collections import Counter
 from contextlib import closing
 from pathlib import Path
@@ -79,6 +80,9 @@ def run_rag(args: list[str]) -> int:
     answer.add_argument("--estimate-bytes-per-token", type=float, default=DEFAULT_ESTIMATE_BYTES_PER_TOKEN,
                         help="Calibrate the fallback estimate used when the local tokenizer is unavailable.")
     answer.add_argument("--output-json", type=Path, metavar="PATH", help="Save the answer, sources, and metrics as JSON.")
+    answer.add_argument("--inspect", action="store_true", help="Collect detailed diagnostics in memory for this generation.")
+    answer.add_argument("--inspect-json", type=Path, metavar="NEW_PATH",
+                        help="Export private Answer Inspector data to a new JSON file.")
     answer.add_argument("--no-rag", action="store_true", help="Generate for the same profile without technical retrieval.")
     answer.add_argument("--candidate", type=Path, metavar="TOML", help="Use a local file of confirmed professional records.")
     answer.add_argument("--job-description", type=Path, metavar="FILE", help="Prioritize candidates using a local job description.")
@@ -135,12 +139,16 @@ def run_rag(args: list[str]) -> int:
         from .answer import run_answer
 
         try:
+            if options.inspect_json is not None:
+                from .inspection import EXPORT_WARNING
+
+                print(EXPORT_WARNING, file=sys.stderr, flush=True)
             return run_answer(
                 options.question, profile=options.profile, strategy=options.strategy,
                 top_k=options.top_k, budget=options.context_budget, no_rag=options.no_rag,
                 context_window=options.context_window, estimate_bytes_per_token=options.estimate_bytes_per_token,
                 output_json=options.output_json, candidate_path=options.candidate, job_path=options.job_description,
-                professional_budget=options.professional_budget,
+                professional_budget=options.professional_budget, inspect=options.inspect, inspect_json=options.inspect_json,
             )
         except LLMError as error:
             hint = f"\n{error.hint}" if error.hint else ""

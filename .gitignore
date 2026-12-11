@@ -21,3 +21,6 @@ wheels/
 # Default filenames for private session exports
 *.interview-session.md
 *.interview-session.jsonl
+
+# Default filename for private Answer Inspector exports
+*.interview-inspection.json

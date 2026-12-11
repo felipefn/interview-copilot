@@ -5,6 +5,11 @@ from __future__ import annotations
 import json
 import time
 from dataclasses import dataclass, field
+from math import isfinite
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ..rag.inspection import GenerationInspection
 
 
 @dataclass
@@ -20,6 +25,10 @@ class StreamMetrics:
     reasoning_tokens: int | None = None
     input_tokens: int | None = None
     output_tokens: int | None = None
+    inspector: GenerationInspection | None = field(default=None, repr=False)
+    request_preparation_ms: float | None = None
+    backend_ttft_ms: float | None = None
+    inline_thinking_filtered: bool = False
 
     def mark(self, name: str) -> None:
         if getattr(self, name) is None:
@@ -91,6 +100,10 @@ class ChatStream:
                 self.metrics.reasoning_tokens = stats.get("reasoning_output_tokens")
                 self.metrics.input_tokens = stats.get("input_tokens")
                 self.metrics.output_tokens = stats.get("total_output_tokens")
+                if self.metrics.inspector is not None:
+                    ttft = stats.get("time_to_first_token_seconds")
+                    if type(ttft) in (float, int) and isfinite(ttft) and ttft >= 0:
+                        self.metrics.backend_ttft_ms = ttft * 1000
         return ""
 
     def _openai_event(self, event: dict) -> str:
@@ -132,6 +145,8 @@ class ChatStream:
                 before, self._pending = (before[:-keep], before[-keep:]) if keep else (before, "")
             else:
                 self._pending = after
+                if self.metrics.inspector is not None:
+                    self.metrics.inline_thinking_filtered = True
 
             if not self._thinking:
                 visible.append(before)

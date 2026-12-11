@@ -102,6 +102,80 @@ enum WaitError: Error { case expired(String) }
     #expect(try Set(FileManager.default.contentsOfDirectory(atPath: path.path)) == [".lock", "sessions.sqlite3"])
 }
 
+@Test @MainActor func inspectorIsOptInAndDoesNotPersistAsAPreference() throws {
+    var configuration = SessionConfiguration()
+    #expect(!configuration.inspectAnswers)
+    configuration.inspectAnswers = true
+    let restored = try JSONDecoder().decode(SessionConfiguration.self, from: JSONEncoder().encode(configuration))
+    #expect(!restored.inspectAnswers)
+
+    let backend = FakeBackend()
+    let model = SessionViewModel { _ in backend }
+    #expect(!model.configuration.inspectAnswers)
+    #expect(model.answerInspection == nil)
+}
+
+@Test @MainActor func inspectorKeepsCancelledAndNewAnswersBoundToTheRightGeneration() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: "inspector-history-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = SessionHistoryStore(directory: directory)
+    let backend = FakeBackend()
+    let model = SessionViewModel(historyStore: store) { _ in backend }
+    model.setHistoryEnabled(true)
+    model.configuration.inspectAnswers = true
+    model.start()
+    backend.ready()
+    try await waitUntil("listening") { model.state == .listening }
+
+    func report(_ id: String, _ status: String) -> String {
+        """
+        {"schema_version":1,"session_id":"practice","generation_id":"\(id)","status":"\(status)",
+        "question_id":"fake-q","output":{"raw_visible_model_text":"Fixture raw","processed_text":"Fixture streamed"}}
+        """
+    }
+    func start(_ id: String) {
+        backend.emit(.answerStarted(.init(origin: "manual", segmentIds: ["one"])), generation: id)
+        backend.emit(.delta("Visible " + id), generation: id)
+    }
+    func part(_ text: String, index: Int, final: Bool, id: String) {
+        backend.emit(.inspection(.init(index: index, final: final, text: text, unavailable: false)), generation: id)
+    }
+
+    start("cancelled")
+    backend.emit(.cancelled(reason: "requested", requestId: nil), generation: "cancelled")
+    let cancelled = report("cancelled", "cancelled")
+    part(String(cancelled.prefix(50)), index: 0, final: false, id: "cancelled")
+    part(String(cancelled.dropFirst(50)), index: 1, final: true, id: "cancelled")
+    try await waitUntil("cancelled inspection") { model.answerInspection?.status == "cancelled" }
+    #expect(model.answerInspection?.sections.first(where: { $0.id == "Displayed answer" })?.text == "Visible cancelled")
+
+    start("next")
+    backend.emit(.completed, generation: "next")
+    part(cancelled, index: 0, final: true, id: "cancelled")
+    part(report("next", "completed"), index: 0, final: true, id: "next")
+    try await waitUntil("latest inspection") { model.answerInspection?.generationID == "next" }
+    let inspection = try #require(model.answerInspection)
+    #expect(inspection.sections.first(where: { $0.id == "Displayed answer" })?.text == "Visible next")
+
+    let file = FileManager.default.temporaryDirectory.appending(path: "inspector-test-\(UUID()).json")
+    defer { try? FileManager.default.removeItem(at: file) }
+    try inspection.write(to: file)
+    #expect(try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int == 0o600)
+    let json = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+    #expect(json["generation_id"] as? String == "next")
+
+    backend.emit(.stopped(reason: "requested"))
+    backend.output?.finish()
+    try await waitUntil("stopped") { !model.hasSession }
+    let saved = try #require(try await store.detail(backend.session))
+    #expect(saved.generations.map(\.response) == ["Visible cancelled", "Visible next"])
+    let database = try Data(contentsOf: directory.appending(path: "sessions.sqlite3"))
+    #expect(database.range(of: Data("Fixture raw".utf8)) == nil)
+    #expect(database.range(of: Data("raw_visible_model_text".utf8)) == nil)
+    model.configuration.inspectAnswers = false
+    #expect(model.answerInspection == nil)
+}
+
 @Test @MainActor func historyKeepsFinalAndCancelledAnswersWhileStreamingContinues() async throws {
     let directory = FileManager.default.temporaryDirectory.appending(path: "ic-record-test-\(UUID())")
     defer { try? FileManager.default.removeItem(at: directory) }

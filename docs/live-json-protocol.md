@@ -98,11 +98,26 @@ profissional transmite apenas contagens. O campo opcional `sources` contém
 `chunk_id`, `title`, `section`, `category` e `used` para cada resultado técnico.
 `used` indica inclusão no prompt. `cited_source_ids` contém os IDs que o
 modelo citou. A citação não confirma que a fonte sustente a afirmação.
-O campo é compatível com clientes v1 que
-consomem apenas as contagens. O protocolo omite currículo, descrição
-da vaga, histórico do prompt, trechos recuperados, chaves e conteúdo de
-reasoning. Diagnósticos vão para stderr. Erros estruturados omitem a mensagem
-bruta da exceção e o comando bruto recebido.
+O protocolo padrão omite o prompt completo, os trechos recuperados e o texto
+profissional. Diagnósticos operacionais vão para stderr. Erros estruturados
+omitem a mensagem bruta da exceção e o comando bruto recebido.
+
+### Answer Inspector
+
+Em um cliente que suporte o Inspector, inicie `live --json --inspect-answers`
+somente após consentimento explícito. Essa opção privada habilita
+`answer.inspection`, um evento opcional enviado após o desfecho da geração,
+com o mesmo `session_id` e `generation_id`. O payload traz `index` iniciado
+em zero, `final`, `text` e `unavailable`. Concatene `text` dos fragmentos
+em ordem até `final: true` e então leia o JSON do Inspector. Uma nova
+geração pode substituir uma inspeção ainda em entrega. Descarte fragmentos
+incompletos ou de outra geração. Um documento acima de 1 MiB ou impossível
+de serializar retorna `unavailable: true` com texto vazio.
+
+O evento pode conter perguntas, trechos de conversa, evidências autorizadas,
+prompts e respostas. Chaves configuradas, cabeçalhos e conteúdo privado de
+reasoning ficam fora dos diagnósticos. O app mantém o último diagnóstico em
+memória e exporta apenas por ação explícita. [Schema e avaliação](../evaluation/answer-inspector/REPORT.md)
 
 ## Exemplo completo
 
