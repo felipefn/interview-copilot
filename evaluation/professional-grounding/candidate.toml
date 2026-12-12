@@ -1,0 +1,61 @@
+# Synthetic only. Treat marked facts as verified within the experiment.
+version = 1
+
+[candidate]
+display_name = "Synthetic grounding candidate"
+
+[[records]]
+id = "test-map-rollback"
+kind = "experience"
+profiles = ["mobile", "hybrid"]
+title = "Led a map feature rollback during production release"
+skills = ["mobile", "rollback", "production"]
+role = "Mobile engineer"
+details = "I investigated slower app startup after enabling a new map feature and led a feature flag rollback after comparing startup traces."
+results = ["I verified that startup returned to the previous baseline after the rollback."]
+confirmed = true
+
+[[records]]
+id = "test-field-queue"
+kind = "experience"
+profiles = ["hybrid"]
+title = "Verified recovery of mobile edits through a disconnect"
+skills = ["offline", "mobile", "data recovery"]
+details = "I persisted draft edits to a durable offline queue before showing them as pending. I tested data recovery by disconnecting a fixture device, terminating the app before the acknowledgement, and reopening it."
+results = ["The queued draft appeared after restart and replayed once when the connection returned."]
+confirmed = true
+
+[[records]]
+id = "partial-search"
+kind = "experience"
+profiles = ["ai"]
+title = "Investigated repeated search requests"
+skills = ["search", "retry"]
+details = "I reproduced duplicate search requests in staging using request logs."
+confirmed = true
+
+[[records]]
+id = "study-kotlin"
+kind = "learning"
+profiles = ["mobile"]
+title = "Studying Kotlin coroutines"
+skills = ["Kotlin", "coroutines"]
+details = "I am working through tutorials on coroutine cancellation."
+confirmed = true
+
+[[records]]
+id = "skill-sql"
+kind = "professional_skill"
+profiles = ["ai"]
+title = "SQL query analysis"
+skills = ["SQL"]
+details = "Can read query plans to identify table scans."
+confirmed = true
+
+[[records]]
+id = "private-unconfirmed-draft"
+kind = "experience"
+profiles = ["mobile"]
+title = "Unverified draft"
+details = "DRAFT_ONLY_SENTINEL"
+confirmed = false

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from contextlib import closing
 from typing import TYPE_CHECKING
 
 from .config import Settings
@@ -40,6 +41,7 @@ def run(settings: Settings) -> int:
     """Run the REPL until the user quits; return a process exit code."""
     from .llm.client import LLMClient, LLMError
     from .llm.streaming import StreamMetrics
+    from .rag.answer_output import AnswerOutput
 
     client = LLMClient(settings)
     source = TerminalQuestionSource()
@@ -67,16 +69,23 @@ def run(settings: Settings) -> int:
             continue
 
         print("Suggestion: ", end="", flush=True)
+        output = AnswerOutput(question)
         try:
             metrics = StreamMetrics()
-            for piece in client.stream_suggestion(question, metrics):
-                print(piece, end="", flush=True)
+            with closing(client.stream_suggestion(question, metrics)) as stream:
+                for piece in stream:
+                    if visible := output.feed(piece):
+                        print(visible, end="", flush=True)
+            tail, _ = output.finish()
+            print(tail, end="", flush=True)
             print(f"\n[timing] {metrics.summary()}", flush=True)
         except LLMError as error:
             print()
             _print_error(error)
         except KeyboardInterrupt:
             print("\n(interrupted — try again)\n")
+        finally:
+            output.interrupt()
 
     print("Good luck with your interviews!")
     client.close()

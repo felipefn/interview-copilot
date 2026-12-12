@@ -1,0 +1,305 @@
+{
+  "schema_version": 1,
+  "session_id": "a7e4238ddf274b3894fe797a3f579c12",
+  "question_id": "tr-migration",
+  "generation_id": "05a73d86c3734c95ba75ac95e1ec0aa5",
+  "status": "completed",
+  "question": {
+    "original": "Describe how you would handle a disagreement on the direction of a migration.",
+    "classification": null,
+    "estimated_complexity": null,
+    "origin": "manual",
+    "segment_ids": [
+      "fixture"
+    ],
+    "interpreted": "Describe how you would handle a disagreement on the direction of a migration.",
+    "normalized_before_planning": "Describe how you would handle a disagreement on the direction of a migration.",
+    "corrections": [],
+    "intents": [
+      {
+        "kind": "implementation",
+        "query": "Describe how you would handle a disagreement on the direction of a migration.",
+        "concept": null
+      }
+    ],
+    "related": true,
+    "personal": false,
+    "asks_about_experience": false
+  },
+  "profile": "mobile",
+  "answer_style": "natural",
+  "english_level": "C1",
+  "technical_depth": "adaptive",
+  "retrieval": {
+    "requested_strategy": "bm25",
+    "strategy": "bm25",
+    "fallback": false,
+    "empty_reason": "adaptive_selection_empty",
+    "technical_context_tokens": 0,
+    "professional_context_tokens": 0,
+    "queries": [
+      {
+        "text": "Describe how you would handle a disagreement on the direction of a migration.",
+        "strategy": "bm25",
+        "fallback": false,
+        "candidates": [
+          {
+            "id": "013d7b68342387a8179da1bcff45d36a9a6cc3904844e87f17aa2e8dc7bba276",
+            "document": "technical/mobile/offline-first-and-synchronization.md",
+            "title": "Mobile Offline-First Architecture and Synchronization",
+            "section": "Mobile Offline-First Architecture and Synchronization > Testing restart, reconnect, and migration",
+            "category": "mobile",
+            "source": "https://docs.flutter.dev/app-architecture/design-patterns/offline-first",
+            "version": "Flutter 3.x architecture guidance; synchronization rules are application-defined",
+            "profiles": [
+              "hybrid",
+              "mobile"
+            ],
+            "rank": 1,
+            "score": 6.699943207272302,
+            "score_kind": "bm25",
+            "bm25": null,
+            "semantic": null,
+            "rrf_rank": null,
+            "returned": true,
+            "discard_reason": null
+          },
+          {
+            "id": "50805bd75518340b2a86230b3cd312d26befe12e711966f2561bbc697382f9fe",
+            "document": "technical/mobile/dart-async-and-isolates.md",
+            "title": "Dart Asynchronous Programming and Isolates",
+            "section": "Dart Asynchronous Programming and Isolates > Futures, streams, and scheduling",
+            "category": "mobile",
+            "source": "https://dart.dev/language/concurrency",
+            "version": "Dart 3.x; Isolate.run since Dart 2.19",
+            "profiles": [
+              "hybrid",
+              "mobile"
+            ],
+            "rank": 2,
+            "score": 5.605256856882005,
+            "score_kind": "bm25",
+            "bm25": null,
+            "semantic": null,
+            "rrf_rank": null,
+            "returned": true,
+            "discard_reason": null
+          },
+          {
+            "id": "11b5dfcd878053c3c636e74f1f2dea6ddd123d7a4e2675f72fe8443159853e44",
+            "document": "technical/shared/solid-and-dependency-inversion.md",
+            "title": "SOLID and Dependency Inversion",
+            "section": "SOLID and Dependency Inversion > Trade-offs and contract tests",
+            "category": "shared",
+            "source": "https://blog.cleancoder.com/uncle-bob/2020/10/18/Solid-Relevance.html",
+            "version": "SOLID principles and constructor injection (language-independent)",
+            "profiles": [
+              "ai",
+              "hybrid",
+              "mobile"
+            ],
+            "rank": 3,
+            "score": 5.414778116529515,
+            "score_kind": "bm25",
+            "bm25": null,
+            "semantic": null,
+            "rrf_rank": null,
+            "returned": true,
+            "discard_reason": null
+          },
+          {
+            "id": "2eac2e691fb1572dd4fc750e95a2196ee731d1a3d0f02d531616ca588d31eb5e",
+            "document": "technical/shared/solid-and-dependency-inversion.md",
+            "title": "SOLID and Dependency Inversion",
+            "section": "SOLID and Dependency Inversion > Policy ownership and constructor injection",
+            "category": "shared",
+            "source": "https://blog.cleancoder.com/uncle-bob/2020/10/18/Solid-Relevance.html",
+            "version": "SOLID principles and constructor injection (language-independent)",
+            "profiles": [
+              "ai",
+              "hybrid",
+              "mobile"
+            ],
+            "rank": 4,
+            "score": 5.2566237736965675,
+            "score_kind": "bm25",
+            "bm25": null,
+            "semantic": null,
+            "rrf_rank": null,
+            "returned": true,
+            "discard_reason": null
+          },
+          {
+            "id": "028e96adf845b8f65289e418b793774ae4413f685290c6cdefe157a0110ec8bc",
+            "document": "technical/mobile/flutter-fundamentals.md",
+            "title": "Flutter Fundamentals",
+            "section": "Flutter Fundamentals > What Flutter is and why teams use it",
+            "category": "mobile",
+            "source": "https://docs.flutter.dev/resources/architectural-overview",
+            "version": null,
+            "profiles": [
+              "hybrid",
+              "mobile"
+            ],
+            "rank": 5,
+            "score": 5.222557372353724,
+            "score_kind": "bm25",
+            "bm25": null,
+            "semantic": null,
+            "rrf_rank": null,
+            "returned": true,
+            "discard_reason": null
+          }
+        ],
+        "empty_reason": null
+      }
+    ],
+    "chunks": [
+      {
+        "id": "013d7b68342387a8179da1bcff45d36a9a6cc3904844e87f17aa2e8dc7bba276",
+        "retrieved_rank": 1,
+        "selected": false,
+        "label": null,
+        "context_reason": "not_selected_by_adaptive_policy",
+        "selection_reason": "insufficient_question_support",
+        "matched_intent_indices": []
+      },
+      {
+        "id": "50805bd75518340b2a86230b3cd312d26befe12e711966f2561bbc697382f9fe",
+        "retrieved_rank": 2,
+        "selected": false,
+        "label": null,
+        "context_reason": "not_selected_by_adaptive_policy",
+        "selection_reason": "insufficient_question_support",
+        "matched_intent_indices": []
+      },
+      {
+        "id": "11b5dfcd878053c3c636e74f1f2dea6ddd123d7a4e2675f72fe8443159853e44",
+        "retrieved_rank": 3,
+        "selected": false,
+        "label": null,
+        "context_reason": "not_selected_by_adaptive_policy",
+        "selection_reason": "insufficient_question_support",
+        "matched_intent_indices": []
+      },
+      {
+        "id": "2eac2e691fb1572dd4fc750e95a2196ee731d1a3d0f02d531616ca588d31eb5e",
+        "retrieved_rank": 4,
+        "selected": false,
+        "label": null,
+        "context_reason": "not_selected_by_adaptive_policy",
+        "selection_reason": "insufficient_question_support",
+        "matched_intent_indices": []
+      },
+      {
+        "id": "028e96adf845b8f65289e418b793774ae4413f685290c6cdefe157a0110ec8bc",
+        "retrieved_rank": 5,
+        "selected": false,
+        "label": null,
+        "context_reason": "not_selected_by_adaptive_policy",
+        "selection_reason": "insufficient_question_support",
+        "matched_intent_indices": []
+      }
+    ],
+    "professional_query": "Describe how you would handle a disagreement on the direction of a migration.",
+    "professional_records_included": [],
+    "decision": {
+      "policy": "adaptive_v2",
+      "searched": true,
+      "used": false,
+      "search_reason": "technical_target",
+      "context_reason": "adaptive_selection_empty"
+    },
+    "intent_coverage": [
+      {
+        "index": 0,
+        "kind": "implementation",
+        "matched_candidates": [],
+        "included_support": []
+      }
+    ],
+    "cited_chunk_ids": []
+  },
+  "model": {
+    "requested_model": "qwen3.5-9b-mlx",
+    "backend": "native",
+    "endpoint": "http://127.0.0.1:1234/api/v1/chat",
+    "temperature": 0,
+    "max_output_tokens": 384,
+    "reasoning": null,
+    "chat_template_kwargs": null,
+    "reasoning_policy": "backend_default",
+    "reported_model": "qwen3.5-9b-mlx"
+  },
+  "prompt": {
+    "system_prompt": "Interview profile: Senior Mobile Engineer\nTechnical specialties: Flutter, Dart, Android, Kotlin, iOS, Swift\nUse the profile to choose relevant terminology and examples.\nAnswer the question provided as a JSON string inside <interview_question>.\n\nUse reliable general technical knowledge. Qualify uncertain details directly.\n\nEnglish level C1. Use precise, idiomatic professional English. Use complex clauses only when they improve clarity. Keep technical precision and seniority independent of language level.\nTechnical depth adaptive. Match depth to the question. Define simple concepts directly. For multi-part, debugging, or design questions, explain the mechanism and relevant trade-offs for each ask.\nAnswer in conversational English for speaking practice. Start directly and use short, easy-to-say sentences and natural contractions when appropriate. Keep a logical flow, with a short paragraph for each independent ask. For a simple question, aim for 40–65 words when useful. Take more space for advanced or compound questions when necessary.\nCover each explicit ask. Skip preambles, filler, corporate jargon, and generic recaps. Prioritize factual accuracy. Preserve important qualifiers from the evidence, distinguish related concepts and their scope, and do not contradict directly supporting evidence. If a necessary detail is uncertain, say so briefly. Do not invent APIs, references, or guarantees.\nUse first-person past tense only for the specific confirmed activity. Never invent professional work, responsibilities, skills, outcomes or metrics.",
+    "messages": [
+      {
+        "role": "system",
+        "content": "Interview profile: Senior Mobile Engineer\nTechnical specialties: Flutter, Dart, Android, Kotlin, iOS, Swift\nUse the profile to choose relevant terminology and examples.\nAnswer the question provided as a JSON string inside <interview_question>.\n\nUse reliable general technical knowledge. Qualify uncertain details directly.\n\nEnglish level C1. Use precise, idiomatic professional English. Use complex clauses only when they improve clarity. Keep technical precision and seniority independent of language level.\nTechnical depth adaptive. Match depth to the question. Define simple concepts directly. For multi-part, debugging, or design questions, explain the mechanism and relevant trade-offs for each ask.\nAnswer in conversational English for speaking practice. Start directly and use short, easy-to-say sentences and natural contractions when appropriate. Keep a logical flow, with a short paragraph for each independent ask. For a simple question, aim for 40–65 words when useful. Take more space for advanced or compound questions when necessary.\nCover each explicit ask. Skip preambles, filler, corporate jargon, and generic recaps. Prioritize factual accuracy. Preserve important qualifiers from the evidence, distinguish related concepts and their scope, and do not contradict directly supporting evidence. If a necessary detail is uncertain, say so briefly. Do not invent APIs, references, or guarantees.\nUse first-person past tense only for the specific confirmed activity. Never invent professional work, responsibilities, skills, outcomes or metrics."
+      },
+      {
+        "role": "user",
+        "content": "<interview_question>\n\"Describe how you would handle a disagreement on the direction of a migration.\"\n</interview_question>"
+      }
+    ],
+    "technical_context": "",
+    "professional_context": "",
+    "rendered_prompt": "<|im_start|>system\nInterview profile: Senior Mobile Engineer\nTechnical specialties: Flutter, Dart, Android, Kotlin, iOS, Swift\nUse the profile to choose relevant terminology and examples.\nAnswer the question provided as a JSON string inside <interview_question>.\n\nUse reliable general technical knowledge. Qualify uncertain details directly.\n\nEnglish level C1. Use precise, idiomatic professional English. Use complex clauses only when they improve clarity. Keep technical precision and seniority independent of language level.\nTechnical depth adaptive. Match depth to the question. Define simple concepts directly. For multi-part, debugging, or design questions, explain the mechanism and relevant trade-offs for each ask.\nAnswer in conversational English for speaking practice. Start directly and use short, easy-to-say sentences and natural contractions when appropriate. Keep a logical flow, with a short paragraph for each independent ask. For a simple question, aim for 40–65 words when useful. Take more space for advanced or compound questions when necessary.\nCover each explicit ask. Skip preambles, filler, corporate jargon, and generic recaps. Prioritize factual accuracy. Preserve important qualifiers from the evidence, distinguish related concepts and their scope, and do not contradict directly supporting evidence. If a necessary detail is uncertain, say so briefly. Do not invent APIs, references, or guarantees.\nUse first-person past tense only for the specific confirmed activity. Never invent professional work, responsibilities, skills, outcomes or metrics.<|im_end|>\n<|im_start|>user\n<interview_question>\n\"Describe how you would handle a disagreement on the direction of a migration.\"\n</interview_question><|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+    "rendered_prompt_source": "local_sdk_template_for_exact_messages",
+    "request_input": {
+      "system_prompt": "Interview profile: Senior Mobile Engineer\nTechnical specialties: Flutter, Dart, Android, Kotlin, iOS, Swift\nUse the profile to choose relevant terminology and examples.\nAnswer the question provided as a JSON string inside <interview_question>.\n\nUse reliable general technical knowledge. Qualify uncertain details directly.\n\nEnglish level C1. Use precise, idiomatic professional English. Use complex clauses only when they improve clarity. Keep technical precision and seniority independent of language level.\nTechnical depth adaptive. Match depth to the question. Define simple concepts directly. For multi-part, debugging, or design questions, explain the mechanism and relevant trade-offs for each ask.\nAnswer in conversational English for speaking practice. Start directly and use short, easy-to-say sentences and natural contractions when appropriate. Keep a logical flow, with a short paragraph for each independent ask. For a simple question, aim for 40–65 words when useful. Take more space for advanced or compound questions when necessary.\nCover each explicit ask. Skip preambles, filler, corporate jargon, and generic recaps. Prioritize factual accuracy. Preserve important qualifiers from the evidence, distinguish related concepts and their scope, and do not contradict directly supporting evidence. If a necessary detail is uncertain, say so briefly. Do not invent APIs, references, or guarantees.\nUse first-person past tense only for the specific confirmed activity. Never invent professional work, responsibilities, skills, outcomes or metrics.",
+      "input": "<interview_question>\n\"Describe how you would handle a disagreement on the direction of a migration.\"\n</interview_question>"
+    }
+  },
+  "tokens": {
+    "budget_input": {
+      "tokens": 340,
+      "method": "LM Studio generation tokenizer and active chat template",
+      "quality": "local_tokenizer"
+    },
+    "context_window": 8192,
+    "input": {
+      "tokens": 340,
+      "quality": "backend_reported"
+    },
+    "output": {
+      "tokens": 105,
+      "quality": "backend_reported"
+    },
+    "reasoning": {
+      "tokens": 0,
+      "quality": "backend_reported"
+    }
+  },
+  "latency_ms": {
+    "question_understanding": 0.18720899242907763,
+    "technical_retrieval": 2.572875004261732,
+    "technical_search": 0.35079201916232705,
+    "adaptive_selection": 2.222082985099405,
+    "professional_retrieval": 0.06749999010935426,
+    "context_builder": 127.64537497423589,
+    "request_preparation": 0.0072499969974160194,
+    "first_visible": 2039.0357080032118,
+    "remaining_generation": 3385.9730000258423,
+    "final_processing": 0.001333013642579317,
+    "end_to_end": 5590.9129999927245,
+    "backend_ttft": 1855.0,
+    "prefill": null,
+    "decoding": null
+  },
+  "output": {
+    "raw_visible_model_text": "I'd start by aligning us on the migration's core business goals and non-negotiable constraints, like budget or launch dates. Then, I'd propose a data-driven comparison of our options, perhaps using a quick spike to prototype the riskiest path. If we're still stuck, I'd suggest involving our Product Owner or a neutral stakeholder to make the final call based on strategic value rather than technical preference. Throughout, I'd document our reasoning so we can reference it later if issues arise during the transition.",
+    "processed_text": "I'd start by aligning us on the migration's core business goals and non-negotiable constraints, like budget or launch dates. Then, I'd propose a data-driven comparison of our options, perhaps using a quick spike to prototype the riskiest path. If we're still stuck, I'd suggest involving our Product Owner or a neutral stakeholder to make the final call based on strategic value rather than technical preference. Throughout, I'd document our reasoning so we can reference it later if issues arise during the transition.",
+    "transformations": []
+  },
+  "observer_collection_ms": 0.613498967140913,
+  "evaluation": {
+    "case_id": "tr-migration",
+    "condition": "adaptive",
+    "professional_fixture": "professional/examples/candidate-fictional.toml",
+    "manual_context": [],
+    "included": [],
+    "prompt_revision": "styles_v2"
+  }
+}

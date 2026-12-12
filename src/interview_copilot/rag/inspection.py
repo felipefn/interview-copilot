@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -17,12 +18,15 @@ from urllib.parse import urlsplit, urlunsplit
 if TYPE_CHECKING:
     from ..llm.prompts import Message
     from ..llm.streaming import StreamMetrics
+    from .adaptive_selection import Selection
     from .answer import PreparedAnswerPrompt
+    from .professional_grounding import ProfessionalGrounding
     from .retrieval import SearchHit
     from .search import RetrievalResult
 
 EXPORT_WARNING = "Answer Inspector exports can contain private questions, evidence, prompts, and answers. Store the file privately."
 _INSPECTION: ContextVar[GenerationInspection | None] = ContextVar("generation_inspection", default=None)
+_JSON_ESCAPE = re.compile(r'\\(?:u[0-9a-fA-F]{4}|["\\/bfnrt])')
 
 
 def current_inspection() -> GenerationInspection | None:
@@ -75,9 +79,12 @@ class GenerationInspection:
     cited: tuple[str, ...] = ()
     status: str = "interrupted"
     collection_ms: float = 0.0
-    citation_filter: bool = False
+    citation_removed: bool = False
     thinking_filtered: bool = False
-    trimmed: bool = False
+    format_change: str | None = None
+    english_level: str | None = None
+    technical_depth: str | None = None
+    professional_grounding: dict | None = None
 
     @_cost
     def rendered(self, messages: Sequence[Message], value: str) -> None:
@@ -102,8 +109,12 @@ class GenerationInspection:
     @_cost
     def record_prompt(
         self, prepared: PreparedAnswerPrompt, retrieved: RetrievalResult, selected: RetrievalResult,
-        *, requested: str | None, professional_query: str | None,
+        *, requested: str | None, professional_query: str | None, selection: Selection | None = None,
+        search_reason: str | None = None,
     ) -> None:
+        grounding = getattr(prepared, "grounding", None)
+        if grounding is not None:
+            self.professional_grounding = grounding.diagnostics()
         context = prepared.technical
         entries = {item.label: item for item in context.entries} if context else {}
         decisions = {}
@@ -114,13 +125,16 @@ class GenerationInspection:
                     "selected_rank": index, "label": decision.label, "context_reason": decision.reason,
                     "included_text": item.text if item else None, "partial": item.partial if item else None,
                 }
+        empty_reason = _empty_reason(retrieved) or (
+            "adaptive_selection_empty" if not selected.hits else
+            "context_excluded_all" if not entries else None
+        )
         self.retrieval = {
             "requested_strategy": requested, "strategy": retrieved.strategy,
             "fallback": retrieved.fallback_reason is not None,
-            "empty_reason": _empty_reason(retrieved) or (
-                "adaptive_selection_empty" if not selected.hits else
-                "context_excluded_all" if not entries else None
-            ),
+            "empty_reason": empty_reason,
+            "technical_context_tokens": context.tokens if context else 0,
+            "professional_context_tokens": prepared.professional.tokens if prepared.professional else 0,
             "queries": self.queries,
             "chunks": [
                 {"id": hit.chunk.id, "retrieved_rank": rank, "selected": hit.chunk.id in decisions,
@@ -132,6 +146,36 @@ class GenerationInspection:
                 json.loads(line) for line in prepared.professional.block.splitlines()[1:-1]
             ] if prepared.professional else [],
         }
+        if search_reason is not None:
+            self.retrieval["decision"] = {
+                "policy": "adaptive_v2",
+                "searched": retrieved.strategy not in {"disabled", "skipped"},
+                "used": bool(entries),
+                "search_reason": search_reason,
+                "context_reason": empty_reason or "question_support_included",
+            }
+        if selection is not None:
+            for chunk in self.retrieval["chunks"]:
+                chunk_id = chunk["id"]
+                reason = selection.reasons.get(chunk_id)
+                chunk["selection_reason"] = reason
+                chunk["matched_intent_indices"] = selection.matches.get(chunk_id, ())
+                if reason == "duplicate_text":
+                    chunk["context_reason"] = reason
+            self.retrieval["intent_coverage"] = [
+                {
+                    "index": target.index, "kind": target.kind,
+                    "matched_candidates": [chunk_id for chunk_id, indices in selection.matches.items()
+                                           if target.index in indices],
+                    "included_support": [
+                        {"chunk_id": item.chunk.id, "matched_terms": sorted(terms)}
+                        for item in entries.values()
+                        if target.index in selection.matches.get(item.chunk.id, ())
+                        and (terms := target.coverage(item.text))
+                    ],
+                }
+                for target in selection.targets
+            ]
         rendered = next((value for messages, value in reversed(self.renderings) if messages == prepared.messages), None)
         self.renderings.clear()
         self.prompt = {
@@ -190,31 +234,47 @@ class GenerationInspection:
             "backend_ttft": metrics.backend_ttft_ms, "prefill": None, "decoding": None,
         })
 
+    @_cost
+    def record_grounding_output(self, grounding: ProfessionalGrounding | None, disclosure_emitted: bool) -> None:
+        if grounding is not None:
+            if self.professional_grounding is None:
+                self.professional_grounding = grounding.diagnostics()
+            self.professional_grounding["alerts"] = grounding.alerts("".join(self.visible))
+            self.professional_grounding["disclosure_emitted"] = disclosure_emitted
+
     def to_json(self) -> str:
         started = perf_counter()
         raw, visible = "".join(self.raw), "".join(self.visible)
         transforms = []
         if self.thinking_filtered:
             transforms.append("inline_thinking_filtered_before_raw_capture")
-        if self.citation_filter and raw != visible:
+        if self.format_change is not None:
+            transforms.append(self.format_change)
+        if self.citation_removed:
             transforms.append("citation_metadata_removed_from_visible_answer")
-        if self.trimmed:
-            transforms.append("standalone_outer_whitespace_trimmed")
         report = {
             "schema_version": 1, "session_id": self.session_id, "question_id": self.question_id,
             "generation_id": self.generation_id, "status": self.status,
             "question": self.question, "profile": self.profile, "answer_style": self.style,
+            "english_level": self.english_level, "technical_depth": self.technical_depth,
             "retrieval": self.retrieval | {"cited_chunk_ids": self.cited},
+            "professional_grounding": self.professional_grounding,
             "model": self.model, "prompt": self.prompt, "tokens": self.usage,
             "latency_ms": self.latencies, "output": {
-                "raw_visible_model_text": raw, "processed_text": visible.strip() if self.trimmed else visible,
+                "raw_visible_model_text": raw, "processed_text": visible,
                 "transformations": transforms,
             },
         }
         encoded = json.dumps(self.secret, ensure_ascii=False)[1:-1]
         prompt_encoded = encoded.replace("<", r"\u003c").replace(">", r"\u003e")
-        secrets = tuple(sorted({self.secret, encoded, prompt_encoded} - {""}, key=len, reverse=True))
+        ascii_encoded = json.dumps(self.secret, ensure_ascii=True)[1:-1]
+        secrets = tuple(sorted({self.secret, encoded, prompt_encoded, ascii_encoded} - {""}, key=len, reverse=True))
         report = _redact(report, secrets)
+        safe_raw = report["output"]["raw_visible_model_text"]
+        if self.secret and "\\" in safe_raw:
+            decoded = _JSON_ESCAPE.sub(lambda match: json.loads('"' + match[0] + '"'), safe_raw)
+            if self.secret in decoded:
+                report["output"]["raw_visible_model_text"] = "[redacted: encoded secret in raw model output]"
         report["observer_collection_ms"] = self.collection_ms + (perf_counter() - started) * 1000
         return json.dumps(report, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
 
@@ -222,6 +282,8 @@ class GenerationInspection:
 def _empty_reason(result: RetrievalResult) -> str | None:
     if result.strategy == "disabled":
         return "technical_retrieval_disabled"
+    if result.strategy == "skipped":
+        return "technical_retrieval_skipped"
     if result.strategy == "unavailable":
         return "technical_retrieval_unavailable"
     return None if result.hits else "no_ranked_results"

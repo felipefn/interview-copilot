@@ -581,7 +581,8 @@ class LiveProtocolTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(source.closed)
 
     async def test_pipeline_reports_native_timing_independently_of_terminal_rendering(self):
-        prepared = SimpleNamespace(prompt=SimpleNamespace(messages=(), technical=None, professional=None))
+        prepared = SimpleNamespace(question="How does an index work?",
+                                   prompt=SimpleNamespace(messages=(), technical=None, professional=None))
         client = Mock()
 
         async def pieces(messages, metrics):

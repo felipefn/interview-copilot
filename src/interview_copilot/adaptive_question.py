@@ -32,6 +32,8 @@ _SPLIT = re.compile(
 _RESUME = re.compile(
     r"\b(?:r[eé]sum[eé]|cv|your (?:experience|project|role|team)|you mentioned|you (?:migrated|built|led))\b", re.I,
 )
+# For retrieval, distinguish the verb from an English reference to a CV.
+_RESUME_VERB = re.compile(r"\bresume\s+(?=(?:the|a|an|it|from)\b)", re.I)
 _BEHAVIORAL = re.compile(r"\b(?:a time when|have you ever|how did you handle|describe a situation)\b", re.I)
 _EXPERIENCE_ASK = re.compile(
     r"^\s*(?:tell (?:me|us) about a time|have you (?:worked|used|built|led|integrated|handled))\b", re.I,
@@ -202,9 +204,10 @@ def _intent(text: str, personal: bool) -> Intent:
     return Intent("explanation", text)
 
 
-def understand_question(text: str) -> QuestionPlan:
+def understand_question(text: str, *, for_technical_retrieval: bool = False) -> QuestionPlan:
     question = strip_question_enumeration(text)
-    personal = bool(_RESUME.search(question))
+    personal_text = _RESUME_VERB.sub("", question) if for_technical_retrieval else question
+    personal = bool(_RESUME.search(personal_text))
     parts: list[str] = []
     start = 0
     independent = False

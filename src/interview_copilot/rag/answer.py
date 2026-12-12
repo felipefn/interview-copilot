@@ -5,19 +5,21 @@ from __future__ import annotations
 import json
 import sqlite3
 from collections.abc import Sequence
-from contextlib import closing
+from contextlib import ExitStack, closing
 from dataclasses import dataclass, replace
 from pathlib import Path
 from time import perf_counter
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from ..adaptive_question import QuestionPlan
+from ..adaptive_question import QuestionPlan, understand_question
+from ..answer_presentation import AnswerPresentation, PresentedQuestion
 from ..config import Settings
 from ..llm.client import LLMClient, LLMError
 from ..llm.prompts import Message
 from ..llm.streaming import StreamMetrics
-from .answer_prompt import CitationStream, format_answer_messages
+from .answer_output import AnswerOutput
+from .answer_prompt import format_answer_messages
 from .context import EvidenceContext, build_context
 from .embeddings import EmbeddingError
 from .hybrid import HybridOptions
@@ -31,7 +33,9 @@ from .professional import (
     ProfessionalRecord,
     build_professional_context,
     load_candidate,
-    retrieve_professional,
+)
+from .professional_grounding import (
+    ProfessionalGrounding, ProfessionalIntent, admissible_records, prepare_grounding, professional_intent, profile_query,
 )
 from .retrieval import BM25Retriever
 from .search import RetrievalResult as AnswerRetrieval
@@ -71,6 +75,7 @@ class PreparedAnswerPrompt:
     professional: ProfessionalContext | None
     prompt_tokens: int
     runtime: TokenRuntime
+    grounding: ProfessionalGrounding | None = None
 
 
 def retrieve_for_answer(
@@ -98,7 +103,7 @@ def run_answer(
     output_json: Path | None = None, settings: Settings | None = None,
     candidate_path: Path | None = None, job_path: Path | None = None,
     professional_budget: int = DEFAULT_PROFESSIONAL_BUDGET, inspect: bool = False,
-    inspect_json: Path | None = None,
+    inspect_json: Path | None = None, presentation: AnswerPresentation = AnswerPresentation(),
 ) -> int:
     started = perf_counter()
     if not question.strip():
@@ -133,11 +138,13 @@ def run_answer(
         inspector = GenerationInspection(None, uuid4().hex, uuid4().hex, {
             "original": question, "interpreted": None, "corrections": None, "intents": None,
             "classification": None, "estimated_complexity": None,
-        }, profile, None, settings.api_key)
+        }, profile, presentation.style.value, settings.api_key,
+        english_level=presentation.english_level.value, technical_depth=presentation.technical_depth.value)
 
     candidate, vacancy = load_professional_inputs(settings, candidate_path, job_path)
     professional_started = perf_counter() if inspector is not None and candidate is not None else None
-    professional_records = retrieve_professional(candidate, question, profile, vacancy) if candidate is not None else None
+    plan = understand_question(question, for_technical_retrieval=True)
+    professional_records, professional_query = profile_query(candidate, plan, profile, vacancy)
     professional_ms = (perf_counter() - professional_started) * 1000 if professional_started is not None else None
     requested = answer_strategy(profile, strategy)
     with observe(inspector):
@@ -156,6 +163,9 @@ def run_answer(
                 question, selected_profile, retrieval, runtime, budget=budget, reserve=settings.max_tokens, no_rag=no_rag,
                 professional_records=professional_records, professional_budget=professional_budget,
                 estimate_bytes_per_token=estimate_bytes_per_token,
+                live_instructions=PresentedQuestion(
+                    plan, presentation, standalone=True),
+                vacancy_used_for_ranking=bool(vacancy and professional_query),
             )
     messages, context, prompt_tokens, private_context, runtime = (
         packed.messages, packed.technical, packed.prompt_tokens, packed.professional, packed.runtime,
@@ -165,7 +175,7 @@ def run_answer(
 
     if inspector is not None:
         inspector.record_prompt(packed, retrieval, retrieval, requested=None if no_rag else requested,
-                                professional_query=question if candidate is not None else None)
+                                professional_query=professional_query)
         inspector.latencies.update(question_understanding=None, technical_retrieval=retrieval_ms,
                                    professional_retrieval=professional_ms, context_builder=prompt_ms)
 
@@ -185,60 +195,73 @@ def run_answer(
     print(f"Prompt tokens: {prompt_tokens} | Output reserved: {settings.max_tokens} | Context window: {runtime.context_window}")
     print("\nSpoken answer:", flush=True)
 
-    citations = CitationStream() if context is not None and context.entries else None
+    disclosure = packed.grounding.disclosure(presentation.style) if packed.grounding else ""
+    output = AnswerOutput(question, (entry.label for entry in context.entries) if context else (), disclosure=disclosure)
     spoken: list[str] = []
-    with closing(LLMClient(settings)) as client:
-        metrics = StreamMetrics(inspector=inspector)
-        first_visible = None
-        with closing(client.stream_messages(messages, metrics)) as stream:
-            for piece in stream:
-                if inspector is not None:
-                    inspector.raw.append(piece)
-                visible = citations.feed(piece) if citations else piece
-                if visible:
-                    if inspector is not None and first_visible is None and visible.strip():
-                        first_visible = (perf_counter() - metrics.started_at) * 1000
-                    spoken.append(visible)
-                    print(visible, end="", flush=True)
-        final_started = perf_counter() if inspector is not None else None
-        cited: tuple[str, ...] = ()
-        if citations is not None and context is not None:
-            tail, cited = citations.finish(entry.label for entry in context.entries)
-            if tail:
-                if inspector is not None and first_visible is None and tail.strip():
-                    first_visible = (perf_counter() - metrics.started_at) * 1000
-                spoken.append(tail)
-                print(tail, end="", flush=True)
-        ended = perf_counter()
-        end_to_end_ms = (ended - started) * 1000
-    print()
-    untrimmed = "".join(spoken)
-    answer_text = untrimmed.strip()
-    if not answer_text:
-        raise LLMError("LM Studio completed the stream without a spoken answer.")
+    metrics = StreamMetrics(inspector=inspector)
+    first_visible = final_ms = None
+    cited: tuple[str, ...] = ()
+    status = "failed"
 
+    def publish(text: str) -> None:
+        nonlocal first_visible
+        if not text:
+            return
+        if first_visible is None and text.strip():
+            first_visible = (perf_counter() - metrics.started_at) * 1000
+        spoken.append(text)
+        print(text, end="", flush=True)
+
+    excerpt = packed.grounding.structured_answer() if packed.grounding else None
+    try:
+        with ExitStack() as stack:
+            if excerpt is None:
+                client = stack.enter_context(closing(LLMClient(settings)))
+                stream = stack.enter_context(closing(client.stream_messages(messages, metrics)))
+            else:
+                stream = iter((excerpt,))
+            for piece in stream:
+                if inspector is not None and excerpt is None:
+                    inspector.raw.append(piece)
+                publish(output.feed(piece) if excerpt is None else output.publish_excerpt(piece))
+            final_started = perf_counter()
+            tail, cited = output.finish()
+            final_ms = (perf_counter() - final_started) * 1000
+            publish(tail)
+        print()
+        if first_visible is None:
+            raise LLMError("LM Studio completed the stream without a spoken answer.")
+        status = "completed"
+    except KeyboardInterrupt:
+        status = "cancelled"
+        raise
+    finally:
+        output.interrupt()
+        ended = perf_counter()
+        if inspector is not None:
+            inspector.visible = spoken
+            inspector.format_change = output.format_change
+            inspector.record_grounding_output(packed.grounding, output.disclosure_emitted)
+            inspector.citation_removed = output.citation_removed
+            inspector.cited = tuple(entry.chunk.id for entry in context.entries if entry.label in cited) if context else ()
+            inspector.status = status
+            inspector.record_stream(metrics, started=started, first_visible=first_visible, final_ms=final_ms, ended=ended)
+            if inspect_json is not None:
+                export_inspection(inspect_json, inspector.to_json())
+
+    answer_text = "".join(spoken)
+    end_to_end_ms = (ended - started) * 1000
     _print_sources(retrieval, context, cited)
     timings = {
         "retrieval": retrieval_ms, "prompt_construction": prompt_ms,
         "first_visible_token": None if metrics.visible is None else metrics.visible * 1000,
+        "first_displayed_content": first_visible,
         "generation_total": None if metrics.total is None else metrics.total * 1000, "end_to_end": end_to_end_ms,
     }
     for label, value in timings.items():
         print(f"{label.replace('_', ' ').capitalize()}: {_duration(value)}")
     if metrics.input_tokens is not None:
         print(f"Prompt tokens reported by LM Studio: {metrics.input_tokens}")
-    if inspector is not None:
-        inspector.visible = spoken
-        inspector.trimmed = answer_text != untrimmed
-        inspector.citation_filter = citations is not None
-        inspector.cited = tuple(entry.chunk.id for entry in context.entries if entry.label in cited) if context else ()
-        inspector.status = "completed"
-        inspector.record_stream(metrics, started=started, first_visible=first_visible,
-                                final_ms=(ended - final_started) * 1000 if final_started is not None else None,
-                                ended=ended)
-        summary = inspector.to_json()
-        if inspect_json is not None:
-            export_inspection(inspect_json, summary)
     if output_json is not None:
         report = {
             "profile": profile, "question": question, "model": settings.model, "backend": settings.backend,
@@ -276,8 +299,14 @@ def pack_answer_prompt(
     professional_records: Sequence[ProfessionalRecord] | None = None,
     professional_budget: int = DEFAULT_PROFESSIONAL_BUDGET,
     estimate_bytes_per_token: float = DEFAULT_ESTIMATE_BYTES_PER_TOKEN,
-    live_instructions: str | QuestionPlan | None = None,
+    live_instructions: str | QuestionPlan | PresentedQuestion | None = None, preserve_qualifiers: bool = False,
+    vacancy_used_for_ranking: bool = False,
 ) -> PreparedAnswerPrompt:
+    plan = live_instructions.plan if isinstance(live_instructions, PresentedQuestion) else None
+    intent = professional_intent(plan) if plan is not None else None
+    eligible = (admissible_records(tuple(professional_records or ()), intent)
+                if intent is not None else professional_records)
+
     def pack(active: TokenRuntime) -> PreparedAnswerPrompt:
         recent = history
         empty_technical = None if no_rag else ""
@@ -293,16 +322,21 @@ def pack_answer_prompt(
         private_context = None
         if professional_records is not None:
             private_context = _pack_professional(
-                professional_records, question, profile, active, budget=professional_budget,
+                eligible or (), question, profile, active, budget=professional_budget,
                 reserve=reserve, no_rag=no_rag, history=recent,
-                live_instructions=live_instructions,
+                live_instructions=live_instructions, max_records=1 if intent is ProfessionalIntent.PAST else None,
             )
+            private_context = replace(private_context, retrieved=len(professional_records))
         messages, context, prompt_tokens = prepare_answer_prompt(
             question, profile, retrieval, active, budget=budget, reserve=reserve, no_rag=no_rag, history=recent,
             professional_block=private_context.block if private_context is not None else None,
-            live_instructions=live_instructions,
+            live_instructions=live_instructions, preserve_qualifiers=preserve_qualifiers,
         )
-        return PreparedAnswerPrompt(messages, context, private_context, prompt_tokens, active)
+        grounding = (prepare_grounding(plan, professional_records or (),
+                                       private_context.included if private_context else (), vacancy_used_for_ranking,
+                                       live_instructions.presentation.style)
+                     if plan is not None else None)
+        return PreparedAnswerPrompt(messages, context, private_context, prompt_tokens, active, grounding)
 
     try:
         return pack(runtime)
@@ -314,7 +348,7 @@ def pack_answer_prompt(
 def prepare_answer_prompt(
     question: str, profile: InterviewProfile, retrieval: AnswerRetrieval, runtime: TokenRuntime, *,
     budget: int, reserve: int, no_rag: bool, history: Sequence[Message] = (), professional_block: str | None = None,
-    live_instructions: str | QuestionPlan | None = None,
+    live_instructions: str | QuestionPlan | PresentedQuestion | None = None, preserve_qualifiers: bool = False,
 ) -> tuple[tuple[Message, Message], EvidenceContext | None, int]:
     if reserve < 1:
         raise ValueError("output token reservation must be positive")
@@ -332,6 +366,7 @@ def prepare_answer_prompt(
         return messages, None, total
     context = build_context(
         retrieval.hits, budget=budget, counter=runtime.counter, prompt_limit=limit,
+        preserve_qualifiers=preserve_qualifiers,
         count_prompt=lambda block: runtime.counter.count_messages(format_messages(block)),
     )
     assert context.prompt_tokens is not None
@@ -341,7 +376,7 @@ def prepare_answer_prompt(
 def _pack_professional(
     records: Sequence[ProfessionalRecord], question: str, profile: InterviewProfile, runtime: TokenRuntime, *,
     budget: int, reserve: int, no_rag: bool, history: Sequence[Message] = (),
-    live_instructions: str | QuestionPlan | None = None,
+    live_instructions: str | QuestionPlan | PresentedQuestion | None = None, max_records: int | None = None,
 ) -> ProfessionalContext:
     def fits_prompt(block: str) -> bool:
         messages = format_answer_messages(
@@ -350,7 +385,8 @@ def _pack_professional(
         )
         return runtime.counter.count_messages(messages) + reserve <= runtime.context_window
 
-    return build_professional_context(records, budget=budget, counter=runtime.counter, fits_prompt=fits_prompt)
+    return build_professional_context(records, budget=budget, counter=runtime.counter, fits_prompt=fits_prompt,
+                                      max_records=max_records)
 
 
 def _print_context_summary(context: EvidenceContext | None, retrieval: AnswerRetrieval) -> None:

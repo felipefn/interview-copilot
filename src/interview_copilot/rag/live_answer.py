@@ -8,8 +8,10 @@ from contextlib import ExitStack, aclosing, closing, contextmanager
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from time import perf_counter
+from typing import Literal
 
 from ..adaptive_question import AnswerStyle, QuestionPlan, understand_question
+from ..answer_presentation import AnswerPresentation, EnglishLevel, PresentedQuestion, TechnicalDepth
 from ..config import Settings
 from ..llm.client import LLMClient, LLMError
 from ..llm.prompts import Message
@@ -23,6 +25,7 @@ from ..question_understanding import (
 )
 from ..transcription.source import TranscriptionEvent
 from .adaptive import select_evidence, technical_queries
+from .adaptive_selection import QueryRank, select_adaptive_evidence, technical_search_reason
 from .answer import (
     AnswerRetrieval,
     PreparedAnswerPrompt,
@@ -31,10 +34,11 @@ from .answer import (
     load_professional_inputs,
     pack_answer_prompt,
 )
-from .answer_prompt import CitationStream
+from .answer_output import AnswerOutput
 from .embeddings import EmbeddingError
 from .inspection import GenerationInspection, observe
-from .professional import CandidateProfile, retrieve_professional
+from .professional import CandidateProfile
+from .professional_grounding import profile_query
 from .profiles import InterviewProfile, load_profiles
 from .retrieval import DEFAULT_TOP_K
 from .search import ingest_technical_knowledge, open_retrieval_session
@@ -71,6 +75,7 @@ class LiveAnswerSession:
         technical: Callable[[str], AnswerRetrieval] | None, *, candidate: CandidateProfile | None = None,
         job_description: str = "", top_k: int = DEFAULT_TOP_K, vocabulary: TechnicalVocabulary | None = None,
         style: AnswerStyle = AnswerStyle.NATURAL,
+        english_level: EnglishLevel = EnglishLevel.C1, technical_depth: TechnicalDepth = TechnicalDepth.ADAPTIVE,
     ) -> None:
         self.settings = settings
         self.profile = profile
@@ -80,16 +85,18 @@ class LiveAnswerSession:
         self._job_description = job_description
         self._top_k = top_k
         self._vocabulary = vocabulary
-        self._style = style
+        self._presentation = AnswerPresentation(style, english_level, technical_depth)
 
     def prepare(
         self, snapshot: Sequence[TranscriptionEvent], *, inspector: GenerationInspection | None = None,
+        policy_version: Literal[1, 2] = 2,
     ) -> PreparedLiveAnswer:
         with observe(inspector):
-            return self._prepare(snapshot, inspector)
+            return self._prepare(snapshot, inspector, policy_version)
 
     def _prepare(
         self, snapshot: Sequence[TranscriptionEvent], inspector: GenerationInspection | None,
+        policy_version: Literal[1, 2],
     ) -> PreparedLiveAnswer:
         question, history = select_live_question(snapshot)
         original = question
@@ -111,39 +118,51 @@ class LiveAnswerSession:
                     history = (*history[:-1], history[-1] | {"technical_interpretation": context_turn})
             follow_up = f"{question}\n{context_turn}"
         understanding_ms = (perf_counter() - started) * 1000
-        technical_ms = professional_ms = None
+        technical_ms = professional_ms = search_ms = selection_ms = None
+        selection = None
+        technical_plan = (understand_question(question, for_technical_retrieval=True)
+                          if policy_version == 2 and plan.personal else plan)
+        search_reason = technical_search_reason(technical_plan, follow_up, enabled=self._technical is not None)
         if self._technical is None:
             retrieval = evidence = AnswerRetrieval("disabled")
+        elif policy_version == 2 and search_reason != "technical_target":
+            retrieval = evidence = AnswerRetrieval("skipped")
         else:
             started = perf_counter()
-            retrieval = self._retrieve(plan, follow_up, inspector)
-            evidence = replace(retrieval, hits=select_evidence(
-                retrieval.hits, plan, top_k=self._top_k, follow_up=follow_up,
-            ))
-            technical_ms = (perf_counter() - started) * 1000
-        professional_records = None
-        professional_query = None
-        if self._candidate is not None:
-            professional_query = question
-            started = perf_counter()
-            professional_records = retrieve_professional(self._candidate, question, self.profile.id, self._job_description)
-            if not professional_records and follow_up is not None:
-                professional_query = follow_up
-                professional_records = retrieve_professional(
-                    self._candidate, follow_up, self.profile.id, self._job_description,
+            retrieval, ranks = self._retrieve(technical_plan, follow_up, inspector, record_ordinals=policy_version == 2)
+            selection_started = perf_counter()
+            if policy_version == 1:
+                hits = select_evidence(retrieval.hits, plan, top_k=self._top_k, follow_up=follow_up)
+            else:
+                selection = select_adaptive_evidence(
+                    retrieval.hits, technical_plan, top_k=self._top_k, follow_up=follow_up, rankings=ranks,
                 )
+                hits = selection.hits
+            evidence = replace(retrieval, hits=hits)
+            finished = perf_counter()
+            technical_ms = (finished - started) * 1000
+            search_ms = (selection_started - started) * 1000
+            selection_ms = (finished - selection_started) * 1000
+        started = perf_counter()
+        professional_records, professional_query = profile_query(
+            self._candidate, technical_plan, self.profile.id, self._job_description, follow_up,
+        )
+        if professional_query is not None:
             professional_ms = (perf_counter() - started) * 1000
 
         started = perf_counter()
         prompt = pack_answer_prompt(
             question, self.profile, evidence, self.runtime, budget=LIVE_TECHNICAL_BUDGET,
             reserve=self.settings.max_tokens, no_rag=self._technical is None, history=history,
-            professional_records=professional_records,
-            live_instructions=plan if self._style is AnswerStyle.NATURAL else plan.instructions(
-                self._style, has_professional_evidence=bool(professional_records)),
+            professional_records=professional_records, preserve_qualifiers=policy_version == 2,
+            live_instructions=PresentedQuestion(technical_plan, self._presentation),
+            vacancy_used_for_ranking=bool(self._job_description and professional_query),
         )
         context_ms = (perf_counter() - started) * 1000
         if inspector is not None:
+            inspector.style = self._presentation.style.value
+            inspector.english_level = self._presentation.english_level.value
+            inspector.technical_depth = self._presentation.technical_depth.value
             inspector.question.update(
                 original=original, interpreted=question, normalized_before_planning=interpretation.interpreted if interpretation else None,
                 corrections=[asdict(item) for item in interpretation.corrections] if interpretation else None,
@@ -151,9 +170,11 @@ class LiveAnswerSession:
                 asks_about_experience=plan.asks_about_experience,
             )
             inspector.latencies.update(question_understanding=understanding_ms, technical_retrieval=technical_ms,
+                                       technical_search=search_ms, adaptive_selection=selection_ms,
                                        professional_retrieval=professional_ms, context_builder=context_ms)
-            inspector.record_prompt(prompt, retrieval, evidence,
-                                    requested=inspector.requested_strategy, professional_query=professional_query)
+            inspector.record_prompt(prompt, retrieval, evidence, requested=inspector.requested_strategy,
+                                    professional_query=professional_query, selection=selection,
+                                    search_reason=search_reason if policy_version == 2 else None)
         return PreparedLiveAnswer(
             question, retrieval, prompt, technical_ms, professional_ms, context_ms,
             interpretation, history_interpretation, understanding_ms, tuple(intent.kind for intent in plan.intents),
@@ -161,8 +182,15 @@ class LiveAnswerSession:
 
     def _retrieve(
         self, plan: QuestionPlan, follow_up: str | None, inspector: GenerationInspection | None,
-    ) -> AnswerRetrieval:
+        *, record_ordinals: bool,
+    ) -> tuple[AnswerRetrieval, dict[str, list[QueryRank]]]:
         assert self._technical is not None
+        rankings: dict[str, list[QueryRank]] = {}
+
+        def record_ranks(result: AnswerRetrieval) -> None:
+            for index, hit in enumerate(result.hits, 1):
+                rankings.setdefault(hit.chunk.id, []).append(QueryRank(result.strategy, index))
+
         try:
             primary = self._technical(plan.question)
         except (EmbeddingError, OSError, sqlite3.Error) as error:
@@ -170,7 +198,9 @@ class LiveAnswerSession:
         if inspector is not None:
             inspector.record_query(plan.question, primary)
         if primary.strategy == "unavailable":
-            return primary
+            return primary, rankings
+        if record_ordinals:
+            record_ranks(primary)
         reason = primary.fallback_reason
         results = {hit.chunk.id: hit for hit in primary.hits}
         for query in technical_queries(plan, follow_up)[1:]:
@@ -184,9 +214,11 @@ class LiveAnswerSession:
             if inspector is not None:
                 inspector.record_query(query, secondary)
             reason = reason or secondary.fallback_reason
+            if record_ordinals:
+                record_ranks(secondary)
             for hit in secondary.hits:
                 results.setdefault(hit.chunk.id, hit)
-        return AnswerRetrieval(primary.strategy, tuple(results.values()), reason)
+        return AnswerRetrieval(primary.strategy, tuple(results.values()), reason), rankings
 
 
 @contextmanager
@@ -195,6 +227,7 @@ def open_live_answer_session(
     candidate_path: Path | None, job_path: Path | None,
     vocabulary_dir: Path = DEFAULT_VOCABULARY, normalize: bool = True,
     style: AnswerStyle = AnswerStyle.NATURAL,
+    english_level: EnglishLevel = EnglishLevel.C1, technical_depth: TechnicalDepth = TechnicalDepth.ADAPTIVE,
 ) -> Iterator[LiveAnswerSession]:
     profiles = load_profiles(root)
     if profile not in profiles:
@@ -228,7 +261,7 @@ def open_live_answer_session(
         ))
         yield LiveAnswerSession(replace(settings, model=runtime.model_id), selected_profile, runtime, technical,
                                 candidate=candidate, job_description=job_description, top_k=top_k, vocabulary=vocabulary,
-                                style=style)
+                                style=style, english_level=english_level, technical_depth=technical_depth)
 
 
 @dataclass(frozen=True, slots=True)
@@ -259,16 +292,28 @@ async def stream_live_answer(
     technical = prepared.prompt.technical
     professional = prepared.prompt.professional
     entries = technical.entries if technical is not None else ()
-    citations = CitationStream() if entries else None
+    grounding = getattr(prepared.prompt, "grounding", None)
+    disclosure = grounding.disclosure(grounding.style) if grounding else ""
+    output = AnswerOutput(prepared.question, (entry.label for entry in entries), disclosure=disclosure)
     metrics = StreamMetrics(inspector=inspector)
     first_visible = final_ms = None
     cited = cited_sources = ()
-    try:
+    excerpt = grounding.structured_answer() if grounding else None
+
+    async def deltas() -> AsyncGenerator[str, None]:
+        if excerpt is not None:
+            yield excerpt
+            return
         async with aclosing(client.astream_messages(prepared.prompt.messages, metrics)) as stream:
+            async for delta in stream:
+                yield delta
+
+    try:
+        async with aclosing(deltas()) as stream:
             async for piece in stream:
-                if inspector is not None:
+                if inspector is not None and excerpt is None:
                     inspector.raw.append(piece)
-                visible = citations.feed(piece) if citations else piece
+                visible = output.feed(piece) if excerpt is None else output.publish_excerpt(piece)
                 if visible:
                     if visible.strip() and first_visible is None:
                         first_visible = (perf_counter() - metrics.started_at) * 1000
@@ -276,27 +321,32 @@ async def stream_live_answer(
                         inspector.visible.append(visible)
                     yield visible
         final_started = perf_counter() if inspector is not None else None
-        if citations is not None:
-            tail, cited = citations.finish(entry.label for entry in entries)
-            if final_started is not None:
-                final_ms = (perf_counter() - final_started) * 1000
-            if tail:
-                if tail.strip() and first_visible is None:
-                    first_visible = (perf_counter() - metrics.started_at) * 1000
-                if inspector is not None:
-                    inspector.visible.append(tail)
-                yield tail
+        tail, cited = output.finish()
+        if final_started is not None:
+            final_ms = (perf_counter() - final_started) * 1000
+        if tail:
+            if tail.strip() and first_visible is None:
+                first_visible = (perf_counter() - metrics.started_at) * 1000
+            if inspector is not None:
+                inspector.visible.append(tail)
+            yield tail
         if first_visible is None:
             raise LLMError("LM Studio completed the stream without a spoken answer.")
-        total_ms = (metrics.total * 1000) if metrics.total is not None else (perf_counter() - metrics.started_at) * 1000
+        if excerpt is not None:
+            total_ms = 0.0
+        else:
+            total_ms = (metrics.total * 1000) if metrics.total is not None else (perf_counter() - metrics.started_at) * 1000
         end_to_end = (perf_counter() - triggered_at) * 1000
         if on_timing is not None or inspector is not None:
             cited_sources = tuple(entry.chunk.id for entry in entries if entry.label in cited)
         if on_timing is not None:
             on_timing(LiveAnswerTiming(first_visible, total_ms, end_to_end, cited_sources))
     finally:
+        output.interrupt()
         if inspector is not None:
-            inspector.citation_filter = citations is not None
+            inspector.format_change = output.format_change
+            inspector.record_grounding_output(grounding, output.disclosure_emitted)
+            inspector.citation_removed = output.citation_removed
             inspector.cited = cited_sources
             inspector.record_stream(metrics, started=triggered_at, first_visible=first_visible,
                                     final_ms=final_ms, ended=perf_counter())

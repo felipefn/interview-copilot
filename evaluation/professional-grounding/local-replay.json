@@ -1,0 +1,169 @@
+{
+  "synthetic_cases": {
+    "confirmed": {
+      "previous_query_ms": 0.0228,
+      "new_query_ms": 0.023,
+      "diagnostics_ms": 0.026,
+      "final_alerts_on_original_output": []
+    },
+    "partial": {
+      "previous_query_ms": 0.0098,
+      "new_query_ms": 0.0104,
+      "diagnostics_ms": 0.026,
+      "final_alerts_on_original_output": []
+    },
+    "missing": {
+      "previous_query_ms": 0.0,
+      "new_query_ms": 0.0,
+      "diagnostics_ms": 0.0435,
+      "final_alerts_on_original_output": []
+    },
+    "learning": {
+      "previous_query_ms": 0.0148,
+      "new_query_ms": 0.017,
+      "diagnostics_ms": 0.024,
+      "final_alerts_on_original_output": []
+    },
+    "vacancy-only": {
+      "previous_query_ms": 0.0137,
+      "new_query_ms": 0.0139,
+      "diagnostics_ms": 0.0382,
+      "final_alerts_on_original_output": [
+        "first_person_experience_denial_without_evidence",
+        "first_person_competency_claim_without_included_record"
+      ]
+    },
+    "no-metric": {
+      "previous_query_ms": 0.0143,
+      "new_query_ms": 0.0187,
+      "diagnostics_ms": 0.0186,
+      "final_alerts_on_original_output": []
+    },
+    "hypothetical": {
+      "previous_query_ms": 0.0135,
+      "new_query_ms": 0.0015,
+      "diagnostics_ms": 0.0221,
+      "final_alerts_on_original_output": []
+    },
+    "technical": {
+      "previous_query_ms": 0.0131,
+      "new_query_ms": 0.0017,
+      "diagnostics_ms": 0.0389,
+      "final_alerts_on_original_output": []
+    }
+  },
+  "local_replays": {
+    "confirmed": {
+      "text": "I persisted draft edits to a durable offline queue before showing them as pending. I tested data recovery by disconnecting a fixture device, terminating the app before the acknowledgement, and reopening it.\n\nThe queued draft appeared after restart and replayed once when the connection returned.",
+      "grounding": {
+        "intent": "past_experience",
+        "decision": "confirmed_example",
+        "context_available": true,
+        "quantitative_result_missing": false,
+        "outcome_missing": false,
+        "delivery": "confirmed_excerpt",
+        "vacancy_usage": "ranking_only",
+        "retrieved": [
+          {
+            "id": "test-field-queue",
+            "kind": "experience",
+            "fictional": false,
+            "source": "candidate_toml"
+          },
+          {
+            "id": "test-map-rollback",
+            "kind": "experience",
+            "fictional": false,
+            "source": "candidate_toml"
+          }
+        ],
+        "included": [
+          {
+            "id": "test-field-queue",
+            "kind": "experience",
+            "fictional": false,
+            "source": "candidate_toml"
+          }
+        ],
+        "alerts": [],
+        "limitations": [
+          "Heuristics flag limited wording patterns for review. They do not verify semantic support or miss-free coverage."
+        ],
+        "disclosure_emitted": false
+      },
+      "first_visible_ms": 0.009792041964828968,
+      "end_to_end_ms": 0.504916999489069
+    },
+    "partial": {
+      "text": "I don't have a confirmed outcome for that example.\n\nI reproduced duplicate search requests in staging using request logs.",
+      "grounding": {
+        "intent": "past_experience",
+        "decision": "confirmed_example_partial",
+        "context_available": true,
+        "quantitative_result_missing": false,
+        "outcome_missing": true,
+        "delivery": "confirmed_excerpt",
+        "vacancy_usage": "ranking_only",
+        "retrieved": [
+          {
+            "id": "partial-search",
+            "kind": "experience",
+            "fictional": false,
+            "source": "candidate_toml"
+          }
+        ],
+        "included": [
+          {
+            "id": "partial-search",
+            "kind": "experience",
+            "fictional": false,
+            "source": "candidate_toml"
+          }
+        ],
+        "alerts": [],
+        "limitations": [
+          "Heuristics flag limited wording patterns for review. They do not verify semantic support or miss-free coverage."
+        ],
+        "disclosure_emitted": true
+      },
+      "first_visible_ms": 0.007166003342717886,
+      "end_to_end_ms": 0.40908303344622254
+    },
+    "no-metric": {
+      "text": "I don't have a confirmed figure for that result.\n\nI investigated slower app startup after enabling a new map feature and led a feature flag rollback after comparing startup traces.\n\nI verified that startup returned to the previous baseline after the rollback.",
+      "grounding": {
+        "intent": "past_experience",
+        "decision": "confirmed_example_partial",
+        "context_available": true,
+        "quantitative_result_missing": true,
+        "outcome_missing": false,
+        "delivery": "confirmed_excerpt",
+        "vacancy_usage": "ranking_only",
+        "retrieved": [
+          {
+            "id": "test-map-rollback",
+            "kind": "experience",
+            "fictional": false,
+            "source": "candidate_toml"
+          }
+        ],
+        "included": [
+          {
+            "id": "test-map-rollback",
+            "kind": "experience",
+            "fictional": false,
+            "source": "candidate_toml"
+          }
+        ],
+        "alerts": [],
+        "limitations": [
+          "Heuristics flag limited wording patterns for review. They do not verify semantic support or miss-free coverage."
+        ],
+        "disclosure_emitted": true
+      },
+      "first_visible_ms": 0.011457945220172405,
+      "end_to_end_ms": 0.4312919918447733
+    }
+  },
+  "model_requests": 0
+}

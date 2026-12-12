@@ -208,7 +208,7 @@ class LiveRAGPreparationTests(unittest.TestCase):
         self.assertIn("We use Flutter offline synchronization.", user)
         self.assertIn('<interview_question>\n"How would you test it?"', user)
 
-    def test_selected_profile_filters_professional_records_and_job_stays_out_of_prompt(self):
+    def test_technical_question_keeps_professional_records_and_job_out_of_prompt(self):
         candidate = load_candidate(ROOT / "professional/examples/candidate-fictional.toml")
         session = LiveAnswerSession(
             self.settings, self.profiles["ai"], self.runtime, None, candidate=candidate,
@@ -218,9 +218,9 @@ class LiveRAGPreparationTests(unittest.TestCase):
         prepared = session.prepare(snapshot)
         system, user = (message["content"] for message in prepared.prompt.messages)
         self.assertIn("Applied AI Engineer", system)
-        self.assertIn("fictional records as candidate facts", system)
-        self.assertIn("<professional_context>", user)
-        self.assertIn("fictional-search", user)
+        self.assertNotIn("<professional_context>", user)
+        self.assertNotIn("fictional-search", user)
+        self.assertEqual(prepared.prompt.grounding.mode, "technical")
         self.assertNotIn("fictional-offline", user)
         self.assertNotIn("VACANCY_ONLY_SENTINEL", user)
         self.assertNotIn("<retrieved_evidence>", user)
@@ -314,7 +314,7 @@ class LiveRAGStreamingTests(unittest.IsolatedAsyncioTestCase):
         timing = next(line for line in lines if line.startswith("[timing]"))
         for field in ("technical retrieval=", "professional retrieval=", "context=", "first visible=20.0 ms",
                       "generation=50.0 ms", "end-to-end=110.0 ms", "chunks retrieved=1", "chunks used=1",
-                      "professional records used=1"):
+                      "professional records used=0"):
             self.assertIn(field, timing)
 
     async def test_cancellation_closes_the_active_chat_stream(self):

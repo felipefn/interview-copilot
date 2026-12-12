@@ -32,6 +32,8 @@ public struct AnswerInspection: Sendable {
         let question: [String: Any] = [
             "session_id": sessionID, "question_id": report["question_id"] ?? NSNull(), "generation_id": generationID,
             "profile": report["profile"] ?? NSNull(), "answer_style": report["answer_style"] ?? NSNull(),
+            "english_level": report["english_level"] ?? NSNull(),
+            "technical_depth": report["technical_depth"] ?? NSNull(),
             "question": report["question"] ?? NSNull(),
         ]
         let prompt = report["prompt"] as? [String: Any]
@@ -40,6 +42,7 @@ public struct AnswerInspection: Sendable {
             ("Question", json(question)),
             ("Generation settings", json(report["model"])),
             ("Retrieval and scores", json(report["retrieval"])),
+            ("Professional grounding", (report["professional_grounding"] as? [String: Any]).flatMap { json($0) }),
             ("System prompt", prompt?["system_prompt"] as? String),
             ("User message sent", messages?.first(where: { $0["role"] == "user" })?["content"]),
             ("Rendered prompt (local SDK)", prompt?["rendered_prompt"] as? String ?? "Unavailable for this generation."),

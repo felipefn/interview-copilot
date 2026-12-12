@@ -1,0 +1,586 @@
+{"model": "9b", "case": "tr-compound", "unix_time": 1797111989.64, "processes": [{"pid": 1811, "rss_kib": 7194224}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797111990.67, "processes": [{"pid": 1811, "rss_kib": 7194224}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797111991.72, "processes": [{"pid": 1811, "rss_kib": 7194224}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797111992.75, "processes": [{"pid": 1811, "rss_kib": 7194224}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797111993.78, "processes": [{"pid": 1811, "rss_kib": 7194224}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797111994.81, "processes": [{"pid": 1811, "rss_kib": 7194224}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797111995.85, "processes": [{"pid": 1811, "rss_kib": 7194224}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797111996.88, "processes": [{"pid": 1811, "rss_kib": 7256496}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797111997.92, "processes": [{"pid": 1811, "rss_kib": 7256496}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797111998.96, "processes": [{"pid": 1811, "rss_kib": 7235376}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797111999.99, "processes": [{"pid": 1811, "rss_kib": 7235392}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797112001.03, "processes": [{"pid": 1811, "rss_kib": 7235392}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797112002.08, "processes": [{"pid": 1811, "rss_kib": 7235392}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797112003.12, "processes": [{"pid": 1811, "rss_kib": 7235440}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797112004.16, "processes": [{"pid": 1811, "rss_kib": 7235440}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797112005.19, "processes": [{"pid": 1811, "rss_kib": 7235440}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797112006.23, "processes": [{"pid": 1811, "rss_kib": 7344336}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797112007.28, "processes": [{"pid": 1811, "rss_kib": 7344336}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797112008.31, "processes": [{"pid": 1811, "rss_kib": 7344336}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797112009.36, "processes": [{"pid": 1811, "rss_kib": 7344336}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797112010.4, "processes": [{"pid": 1811, "rss_kib": 7344336}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797112011.45, "processes": [{"pid": 1811, "rss_kib": 7344336}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797112012.49, "processes": [{"pid": 1811, "rss_kib": 7344336}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797112013.52, "processes": [{"pid": 1811, "rss_kib": 7344336}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797112014.57, "processes": [{"pid": 1811, "rss_kib": 7344336}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797112015.61, "processes": [{"pid": 1811, "rss_kib": 7344336}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797112016.66, "processes": [{"pid": 1811, "rss_kib": 7344336}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-compound", "unix_time": 1797112017.7, "processes": [{"pid": 1811, "rss_kib": 7344336}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112018.73, "processes": [{"pid": 1811, "rss_kib": 7344656}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112019.77, "processes": [{"pid": 1811, "rss_kib": 7344656}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112020.82, "processes": [{"pid": 1811, "rss_kib": 7344656}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112021.86, "processes": [{"pid": 1811, "rss_kib": 7344656}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112022.9, "processes": [{"pid": 1811, "rss_kib": 7344656}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112023.93, "processes": [{"pid": 1811, "rss_kib": 7344656}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112024.97, "processes": [{"pid": 1811, "rss_kib": 7344656}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112026.01, "processes": [{"pid": 1811, "rss_kib": 7400384}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112027.06, "processes": [{"pid": 1811, "rss_kib": 7367520}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112028.1, "processes": [{"pid": 1811, "rss_kib": 7367520}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112029.13, "processes": [{"pid": 1811, "rss_kib": 7367520}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112030.17, "processes": [{"pid": 1811, "rss_kib": 7367520}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112031.22, "processes": [{"pid": 1811, "rss_kib": 7367504}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112032.25, "processes": [{"pid": 1811, "rss_kib": 7367504}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112033.29, "processes": [{"pid": 1811, "rss_kib": 7367504}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112034.33, "processes": [{"pid": 1811, "rss_kib": 7484592}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112035.38, "processes": [{"pid": 1811, "rss_kib": 7484672}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112036.42, "processes": [{"pid": 1811, "rss_kib": 7484672}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112037.46, "processes": [{"pid": 1811, "rss_kib": 7484672}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112038.5, "processes": [{"pid": 1811, "rss_kib": 7484672}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112039.54, "processes": [{"pid": 1811, "rss_kib": 7484672}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112040.61, "processes": [{"pid": 1811, "rss_kib": 7484672}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112041.65, "processes": [{"pid": 1811, "rss_kib": 7566800}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112042.69, "processes": [{"pid": 1811, "rss_kib": 7566800}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112043.71, "processes": [{"pid": 1811, "rss_kib": 7531984}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112044.75, "processes": [{"pid": 1811, "rss_kib": 7531984}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112045.78, "processes": [{"pid": 1811, "rss_kib": 7531984}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112046.82, "processes": [{"pid": 1811, "rss_kib": 7531984}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112047.85, "processes": [{"pid": 1811, "rss_kib": 7640928}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112048.89, "processes": [{"pid": 1811, "rss_kib": 7630432}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112049.93, "processes": [{"pid": 1811, "rss_kib": 7630432}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112050.97, "processes": [{"pid": 1811, "rss_kib": 7630432}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112052.02, "processes": [{"pid": 1811, "rss_kib": 7630448}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112053.06, "processes": [{"pid": 1811, "rss_kib": 7630448}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112054.1, "processes": [{"pid": 1811, "rss_kib": 7630448}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112055.14, "processes": [{"pid": 1811, "rss_kib": 7630464}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112056.18, "processes": [{"pid": 1811, "rss_kib": 7630464}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-ai-03", "unix_time": 1797112057.22, "processes": [{"pid": 1811, "rss_kib": 7630464}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-01", "unix_time": 1797112058.27, "processes": [{"pid": 1811, "rss_kib": 7630704}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-01", "unix_time": 1797112059.3, "processes": [{"pid": 1811, "rss_kib": 7630704}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-01", "unix_time": 1797112060.35, "processes": [{"pid": 1811, "rss_kib": 7630704}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-01", "unix_time": 1797112061.4, "processes": [{"pid": 1811, "rss_kib": 7630704}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-01", "unix_time": 1797112062.44, "processes": [{"pid": 1811, "rss_kib": 7630704}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-01", "unix_time": 1797112063.48, "processes": [{"pid": 1811, "rss_kib": 7630688}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-01", "unix_time": 1797112064.52, "processes": [{"pid": 1811, "rss_kib": 7668656}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-01", "unix_time": 1797112065.55, "processes": [{"pid": 1811, "rss_kib": 7668656}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-01", "unix_time": 1797112066.59, "processes": [{"pid": 1811, "rss_kib": 7669088}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-01", "unix_time": 1797112067.63, "processes": [{"pid": 1811, "rss_kib": 7669088}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-02", "unix_time": 1797112068.67, "processes": [{"pid": 1811, "rss_kib": 7669200}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-02", "unix_time": 1797112069.71, "processes": [{"pid": 1811, "rss_kib": 7669184}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-02", "unix_time": 1797112070.75, "processes": [{"pid": 1811, "rss_kib": 7669184}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-02", "unix_time": 1797112071.8, "processes": [{"pid": 1811, "rss_kib": 7669184}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-02", "unix_time": 1797112072.84, "processes": [{"pid": 1811, "rss_kib": 7669184}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-02", "unix_time": 1797112073.89, "processes": [{"pid": 1811, "rss_kib": 7669184}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-02", "unix_time": 1797112074.92, "processes": [{"pid": 1811, "rss_kib": 7793328}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-02", "unix_time": 1797112075.96, "processes": [{"pid": 1811, "rss_kib": 7877632}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-02", "unix_time": 1797112077.01, "processes": [{"pid": 1811, "rss_kib": 7877648}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-02", "unix_time": 1797112078.05, "processes": [{"pid": 1811, "rss_kib": 7877648}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-02", "unix_time": 1797112079.1, "processes": [{"pid": 1811, "rss_kib": 7877648}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-02", "unix_time": 1797112080.16, "processes": [{"pid": 1811, "rss_kib": 7877648}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-02", "unix_time": 1797112081.2, "processes": [{"pid": 1811, "rss_kib": 7871504}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-02", "unix_time": 1797112082.25, "processes": [{"pid": 1811, "rss_kib": 7871504}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "gen-hybrid-02", "unix_time": 1797112083.28, "processes": [{"pid": 1811, "rss_kib": 7871504}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112084.33, "processes": [{"pid": 1811, "rss_kib": 7871680}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112085.38, "processes": [{"pid": 1811, "rss_kib": 7871680}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112086.43, "processes": [{"pid": 1811, "rss_kib": 7871680}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112087.46, "processes": [{"pid": 1811, "rss_kib": 7871680}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112088.51, "processes": [{"pid": 1811, "rss_kib": 7871680}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112089.55, "processes": [{"pid": 1811, "rss_kib": 7943984}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112090.59, "processes": [{"pid": 1811, "rss_kib": 7911088}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112091.63, "processes": [{"pid": 1811, "rss_kib": 7911088}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-professional", "unix_time": 1797112092.66, "processes": [{"pid": 1811, "rss_kib": 7911152}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-professional", "unix_time": 1797112093.71, "processes": [{"pid": 1811, "rss_kib": 7911152}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-professional", "unix_time": 1797112094.75, "processes": [{"pid": 1811, "rss_kib": 7972544}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-professional", "unix_time": 1797112095.8, "processes": [{"pid": 1811, "rss_kib": 7969472}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-professional", "unix_time": 1797112096.84, "processes": [{"pid": 1811, "rss_kib": 7969472}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-professional", "unix_time": 1797112097.87, "processes": [{"pid": 1811, "rss_kib": 7969472}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "9b", "case": "tr-professional", "unix_time": 1797112098.91, "processes": [{"pid": 1811, "rss_kib": 7969472}, {"pid": 59427, "rss_kib": 38496}]}
+{"model": "27b", "case": "tr-professional", "unix_time": 1797112111.0, "processes": [{"pid": 3422, "rss_kib": 3829392}, {"pid": 59427, "rss_kib": 35248}]}
+{"model": "27b", "case": "tr-professional", "unix_time": 1797112112.03, "processes": [{"pid": 3422, "rss_kib": 3830272}, {"pid": 59427, "rss_kib": 35248}]}
+{"model": "27b", "case": "tr-professional", "unix_time": 1797112113.07, "processes": [{"pid": 3422, "rss_kib": 3830272}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "tr-professional", "unix_time": 1797112114.11, "processes": [{"pid": 3422, "rss_kib": 4166704}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "tr-professional", "unix_time": 1797112115.14, "processes": [{"pid": 3422, "rss_kib": 4166720}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "tr-professional", "unix_time": 1797112116.16, "processes": [{"pid": 3422, "rss_kib": 4167728}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "tr-professional", "unix_time": 1797112117.2, "processes": [{"pid": 3422, "rss_kib": 4168864}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "tr-professional", "unix_time": 1797112118.23, "processes": [{"pid": 3422, "rss_kib": 4169200}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "tr-professional", "unix_time": 1797112119.28, "processes": [{"pid": 3422, "rss_kib": 4168624}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "tr-professional", "unix_time": 1797112120.32, "processes": [{"pid": 3422, "rss_kib": 4168960}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "tr-professional", "unix_time": 1797112121.35, "processes": [{"pid": 3422, "rss_kib": 4169296}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "tr-professional", "unix_time": 1797112122.39, "processes": [{"pid": 3422, "rss_kib": 4169504}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "tr-professional", "unix_time": 1797112123.43, "processes": [{"pid": 3422, "rss_kib": 4169840}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "tr-professional", "unix_time": 1797112124.46, "processes": [{"pid": 3422, "rss_kib": 4170144}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "tr-professional", "unix_time": 1797112125.5, "processes": [{"pid": 3422, "rss_kib": 4170432}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112126.55, "processes": [{"pid": 3422, "rss_kib": 4177120}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112127.59, "processes": [{"pid": 3422, "rss_kib": 4177120}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112128.64, "processes": [{"pid": 3422, "rss_kib": 4177120}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112129.68, "processes": [{"pid": 3422, "rss_kib": 4177120}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112130.73, "processes": [{"pid": 3422, "rss_kib": 4177120}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112131.77, "processes": [{"pid": 3422, "rss_kib": 4177120}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112132.81, "processes": [{"pid": 3422, "rss_kib": 4177120}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112133.86, "processes": [{"pid": 3422, "rss_kib": 4177120}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112134.9, "processes": [{"pid": 3422, "rss_kib": 4177120}, {"pid": 59427, "rss_kib": 35360}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112135.95, "processes": [{"pid": 3422, "rss_kib": 4177152}, {"pid": 59427, "rss_kib": 35360}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112136.98, "processes": [{"pid": 3422, "rss_kib": 4177152}, {"pid": 59427, "rss_kib": 35360}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112138.03, "processes": [{"pid": 3422, "rss_kib": 4177152}, {"pid": 59427, "rss_kib": 35360}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112139.07, "processes": [{"pid": 3422, "rss_kib": 4177152}, {"pid": 59427, "rss_kib": 35360}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112140.11, "processes": [{"pid": 3422, "rss_kib": 4177152}, {"pid": 59427, "rss_kib": 35360}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112141.15, "processes": [{"pid": 3422, "rss_kib": 4177152}, {"pid": 59427, "rss_kib": 35360}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112142.19, "processes": [{"pid": 3422, "rss_kib": 4177152}, {"pid": 59427, "rss_kib": 35360}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112143.23, "processes": [{"pid": 3422, "rss_kib": 4375312}, {"pid": 59427, "rss_kib": 35360}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112144.27, "processes": [{"pid": 3422, "rss_kib": 4326336}, {"pid": 59427, "rss_kib": 35360}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112145.3, "processes": [{"pid": 3422, "rss_kib": 4326576}, {"pid": 59427, "rss_kib": 35360}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112146.34, "processes": [{"pid": 3422, "rss_kib": 4326752}, {"pid": 59427, "rss_kib": 35360}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112147.37, "processes": [{"pid": 3422, "rss_kib": 4326784}, {"pid": 59427, "rss_kib": 35360}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112148.42, "processes": [{"pid": 3422, "rss_kib": 4326848}, {"pid": 59427, "rss_kib": 35360}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112149.46, "processes": [{"pid": 3422, "rss_kib": 4326928}, {"pid": 59427, "rss_kib": 35360}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112150.49, "processes": [{"pid": 3422, "rss_kib": 4326992}, {"pid": 59427, "rss_kib": 35360}]}
+{"model": "27b", "case": "dev-hybrid-verified-disconnect", "unix_time": 1797112151.53, "processes": [{"pid": 3422, "rss_kib": 4327040}, {"pid": 59427, "rss_kib": 35360}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112152.57, "processes": [{"pid": 3422, "rss_kib": 4329664}, {"pid": 59427, "rss_kib": 35360}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112153.6, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35392}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112154.65, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112155.7, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112156.74, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112157.78, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112158.82, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112159.86, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112160.9, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112161.93, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112162.98, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112164.02, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112165.07, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112166.1, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112167.14, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112168.17, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112169.22, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112170.26, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112171.31, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112172.34, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112173.39, "processes": [{"pid": 3422, "rss_kib": 4329680}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112174.43, "processes": [{"pid": 3422, "rss_kib": 4329696}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112175.48, "processes": [{"pid": 3422, "rss_kib": 4586528}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112176.52, "processes": [{"pid": 3422, "rss_kib": 4586528}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112177.57, "processes": [{"pid": 3422, "rss_kib": 4586528}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112178.61, "processes": [{"pid": 3422, "rss_kib": 4508928}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112179.64, "processes": [{"pid": 3422, "rss_kib": 4509072}, {"pid": 59427, "rss_kib": 35408}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112180.68, "processes": [{"pid": 3422, "rss_kib": 4509072}, {"pid": 59427, "rss_kib": 35536}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112181.73, "processes": [{"pid": 3422, "rss_kib": 4509296}, {"pid": 59427, "rss_kib": 35536}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112182.8, "processes": [{"pid": 3422, "rss_kib": 4814864}, {"pid": 59427, "rss_kib": 35536}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112183.85, "processes": [{"pid": 3422, "rss_kib": 4814928}, {"pid": 59427, "rss_kib": 35536}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112184.9, "processes": [{"pid": 3422, "rss_kib": 4814960}, {"pid": 59427, "rss_kib": 35536}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112185.94, "processes": [{"pid": 3422, "rss_kib": 4814992}, {"pid": 59427, "rss_kib": 35536}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112186.99, "processes": [{"pid": 3422, "rss_kib": 4815024}, {"pid": 59427, "rss_kib": 35536}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112188.03, "processes": [{"pid": 3422, "rss_kib": 4815072}, {"pid": 59427, "rss_kib": 35536}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112189.07, "processes": [{"pid": 3422, "rss_kib": 4815136}, {"pid": 59427, "rss_kib": 35536}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112190.12, "processes": [{"pid": 3422, "rss_kib": 4815168}, {"pid": 59427, "rss_kib": 35536}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112191.16, "processes": [{"pid": 3422, "rss_kib": 4815232}, {"pid": 59427, "rss_kib": 35536}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112192.21, "processes": [{"pid": 3422, "rss_kib": 4815264}, {"pid": 59427, "rss_kib": 35536}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112193.25, "processes": [{"pid": 3422, "rss_kib": 4815312}, {"pid": 59427, "rss_kib": 35536}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112194.29, "processes": [{"pid": 3422, "rss_kib": 4815360}, {"pid": 59427, "rss_kib": 35536}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112195.34, "processes": [{"pid": 3422, "rss_kib": 4815360}, {"pid": 59427, "rss_kib": 35536}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112196.39, "processes": [{"pid": 3422, "rss_kib": 4815392}, {"pid": 59427, "rss_kib": 35536}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112197.45, "processes": [{"pid": 3422, "rss_kib": 4815424}, {"pid": 59427, "rss_kib": 35536}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112198.5, "processes": [{"pid": 3422, "rss_kib": 4815600}, {"pid": 4736, "rss_kib": 187664}, {"pid": 59427, "rss_kib": 35952}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112199.56, "processes": [{"pid": 3422, "rss_kib": 4815712}, {"pid": 4736, "rss_kib": 196416}, {"pid": 59427, "rss_kib": 35952}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112200.62, "processes": [{"pid": 3422, "rss_kib": 4815760}, {"pid": 4736, "rss_kib": 352704}, {"pid": 59427, "rss_kib": 35984}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112201.71, "processes": [{"pid": 3422, "rss_kib": 4815760}, {"pid": 4736, "rss_kib": 419008}, {"pid": 59427, "rss_kib": 35984}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112202.8, "processes": [{"pid": 3422, "rss_kib": 4815808}, {"pid": 4736, "rss_kib": 472448}, {"pid": 59427, "rss_kib": 36016}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112203.89, "processes": [{"pid": 3422, "rss_kib": 4815920}, {"pid": 4736, "rss_kib": 639968}, {"pid": 59427, "rss_kib": 36016}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112204.99, "processes": [{"pid": 3422, "rss_kib": 4815984}, {"pid": 4736, "rss_kib": 837920}, {"pid": 59427, "rss_kib": 36016}]}
+{"model": "27b", "case": "gen-hybrid-02", "unix_time": 1797112206.07, "processes": [{"pid": 3422, "rss_kib": 4816032}, {"pid": 4736, "rss_kib": 1008912}, {"pid": 59427, "rss_kib": 36016}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112207.18, "processes": [{"pid": 3422, "rss_kib": 4818432}, {"pid": 4736, "rss_kib": 1120224}, {"pid": 59427, "rss_kib": 36016}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112208.24, "processes": [{"pid": 3422, "rss_kib": 4818432}, {"pid": 4736, "rss_kib": 1231536}, {"pid": 59427, "rss_kib": 36016}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112209.29, "processes": [{"pid": 3422, "rss_kib": 4482496}, {"pid": 4736, "rss_kib": 3172656}, {"pid": 59427, "rss_kib": 35936}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112210.86, "processes": [{"pid": 3422, "rss_kib": 4177920}, {"pid": 4736, "rss_kib": 2023456}, {"pid": 59427, "rss_kib": 34624}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112211.92, "processes": [{"pid": 3422, "rss_kib": 4177920}, {"pid": 4736, "rss_kib": 1703008}, {"pid": 59427, "rss_kib": 34688}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112212.98, "processes": [{"pid": 3422, "rss_kib": 4177936}, {"pid": 4736, "rss_kib": 1708080}, {"pid": 59427, "rss_kib": 34656}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112214.02, "processes": [{"pid": 3422, "rss_kib": 4177936}, {"pid": 4736, "rss_kib": 1708448}, {"pid": 59427, "rss_kib": 34704}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112215.06, "processes": [{"pid": 3422, "rss_kib": 4177904}, {"pid": 4736, "rss_kib": 1835744}, {"pid": 59427, "rss_kib": 34752}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112216.11, "processes": [{"pid": 3422, "rss_kib": 4177936}, {"pid": 4736, "rss_kib": 1837040}, {"pid": 59427, "rss_kib": 34752}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112217.15, "processes": [{"pid": 3422, "rss_kib": 4177952}, {"pid": 4736, "rss_kib": 1838144}, {"pid": 59427, "rss_kib": 34800}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112218.2, "processes": [{"pid": 3422, "rss_kib": 4177984}, {"pid": 4736, "rss_kib": 1838256}, {"pid": 59427, "rss_kib": 34832}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112219.23, "processes": [{"pid": 3422, "rss_kib": 4177984}, {"pid": 4736, "rss_kib": 1838432}, {"pid": 59427, "rss_kib": 34832}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112220.28, "processes": [{"pid": 3422, "rss_kib": 4178000}, {"pid": 4736, "rss_kib": 1836448}, {"pid": 59427, "rss_kib": 34880}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112221.32, "processes": [{"pid": 3422, "rss_kib": 4178016}, {"pid": 4736, "rss_kib": 1836560}, {"pid": 59427, "rss_kib": 34928}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112222.37, "processes": [{"pid": 3422, "rss_kib": 4178016}, {"pid": 4736, "rss_kib": 1836752}, {"pid": 59427, "rss_kib": 34976}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112223.42, "processes": [{"pid": 3422, "rss_kib": 4178032}, {"pid": 4736, "rss_kib": 1836848}, {"pid": 59427, "rss_kib": 34976}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112224.45, "processes": [{"pid": 3422, "rss_kib": 4178032}, {"pid": 4736, "rss_kib": 1836928}, {"pid": 59427, "rss_kib": 35024}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112225.49, "processes": [{"pid": 3422, "rss_kib": 4178048}, {"pid": 4736, "rss_kib": 1837168}, {"pid": 59427, "rss_kib": 35072}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112226.53, "processes": [{"pid": 3422, "rss_kib": 4178064}, {"pid": 4736, "rss_kib": 1837232}, {"pid": 59427, "rss_kib": 35072}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112227.58, "processes": [{"pid": 3422, "rss_kib": 4178064}, {"pid": 4736, "rss_kib": 1837376}, {"pid": 59427, "rss_kib": 35104}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112228.62, "processes": [{"pid": 3422, "rss_kib": 4178064}, {"pid": 4736, "rss_kib": 1837696}, {"pid": 59427, "rss_kib": 35152}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112229.67, "processes": [{"pid": 3422, "rss_kib": 4178096}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35152}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112230.71, "processes": [{"pid": 3422, "rss_kib": 4178096}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35184}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112231.76, "processes": [{"pid": 3422, "rss_kib": 4178096}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35232}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112232.79, "processes": [{"pid": 3422, "rss_kib": 4178144}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35232}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112233.84, "processes": [{"pid": 3422, "rss_kib": 4331536}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35280}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112234.88, "processes": [{"pid": 3422, "rss_kib": 4331840}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35328}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112235.92, "processes": [{"pid": 3422, "rss_kib": 4332208}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35472}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112236.97, "processes": [{"pid": 3422, "rss_kib": 4332304}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35472}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112238.01, "processes": [{"pid": 3422, "rss_kib": 4332416}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35504}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112239.05, "processes": [{"pid": 3422, "rss_kib": 4332624}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35552}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112240.09, "processes": [{"pid": 3422, "rss_kib": 4332768}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35552}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112241.13, "processes": [{"pid": 3422, "rss_kib": 4332960}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35600}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112242.17, "processes": [{"pid": 3422, "rss_kib": 4332992}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112243.2, "processes": [{"pid": 3422, "rss_kib": 4333040}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-hybrid-01", "unix_time": 1797112244.24, "processes": [{"pid": 3422, "rss_kib": 4327136}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112245.28, "processes": [{"pid": 3422, "rss_kib": 4329504}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112246.31, "processes": [{"pid": 3422, "rss_kib": 4329504}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112247.36, "processes": [{"pid": 3422, "rss_kib": 4329504}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112248.4, "processes": [{"pid": 3422, "rss_kib": 4329520}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112249.45, "processes": [{"pid": 3422, "rss_kib": 4329520}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112250.49, "processes": [{"pid": 3422, "rss_kib": 4329520}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112251.52, "processes": [{"pid": 3422, "rss_kib": 4329520}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112252.56, "processes": [{"pid": 3422, "rss_kib": 4329520}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112253.61, "processes": [{"pid": 3422, "rss_kib": 4329520}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112254.65, "processes": [{"pid": 3422, "rss_kib": 4329520}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112255.68, "processes": [{"pid": 3422, "rss_kib": 4329520}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112256.71, "processes": [{"pid": 3422, "rss_kib": 4329520}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112257.75, "processes": [{"pid": 3422, "rss_kib": 4329520}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112258.78, "processes": [{"pid": 3422, "rss_kib": 4329520}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112259.82, "processes": [{"pid": 3422, "rss_kib": 4329520}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112260.86, "processes": [{"pid": 3422, "rss_kib": 4329520}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35648}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112261.89, "processes": [{"pid": 3422, "rss_kib": 4329520}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35664}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112262.93, "processes": [{"pid": 3422, "rss_kib": 4329520}, {"pid": 4736, "rss_kib": 1835616}, {"pid": 59427, "rss_kib": 35664}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112263.99, "processes": [{"pid": 3422, "rss_kib": 4072448}, {"pid": 4736, "rss_kib": 1835072}, {"pid": 59427, "rss_kib": 35664}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112265.05, "processes": [{"pid": 3422, "rss_kib": 3955920}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35712}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112266.09, "processes": [{"pid": 3422, "rss_kib": 3955920}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35712}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112267.15, "processes": [{"pid": 3422, "rss_kib": 4077504}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35760}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112268.19, "processes": [{"pid": 3422, "rss_kib": 4077504}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35792}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112269.24, "processes": [{"pid": 3422, "rss_kib": 4077504}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35792}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112270.27, "processes": [{"pid": 3422, "rss_kib": 4028608}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35792}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112271.31, "processes": [{"pid": 3422, "rss_kib": 4028720}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35792}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112272.43, "processes": [{"pid": 3422, "rss_kib": 4028784}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35792}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112273.57, "processes": [{"pid": 3422, "rss_kib": 4354064}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35792}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112274.7, "processes": [{"pid": 3422, "rss_kib": 4354112}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35792}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112275.85, "processes": [{"pid": 3422, "rss_kib": 4091632}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35808}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112276.99, "processes": [{"pid": 3422, "rss_kib": 4091696}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35808}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112278.13, "processes": [{"pid": 3422, "rss_kib": 4091760}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35808}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112279.28, "processes": [{"pid": 3422, "rss_kib": 4091792}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35808}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112280.4, "processes": [{"pid": 3422, "rss_kib": 4091904}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35808}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112281.55, "processes": [{"pid": 3422, "rss_kib": 4091920}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35808}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112282.67, "processes": [{"pid": 3422, "rss_kib": 4091920}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35808}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112283.81, "processes": [{"pid": 3422, "rss_kib": 4091984}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35808}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112284.94, "processes": [{"pid": 3422, "rss_kib": 4092032}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35808}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112286.06, "processes": [{"pid": 3422, "rss_kib": 4092048}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35808}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112287.19, "processes": [{"pid": 3422, "rss_kib": 4092064}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35808}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112288.32, "processes": [{"pid": 3422, "rss_kib": 4092144}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112289.45, "processes": [{"pid": 3422, "rss_kib": 4092160}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112290.59, "processes": [{"pid": 3422, "rss_kib": 4092224}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112291.72, "processes": [{"pid": 3422, "rss_kib": 4092256}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112292.86, "processes": [{"pid": 3422, "rss_kib": 4092288}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112293.99, "processes": [{"pid": 3422, "rss_kib": 4092336}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112295.12, "processes": [{"pid": 3422, "rss_kib": 4092400}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112296.25, "processes": [{"pid": 3422, "rss_kib": 4092432}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112297.38, "processes": [{"pid": 3422, "rss_kib": 4092448}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112298.51, "processes": [{"pid": 3422, "rss_kib": 4092480}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112299.63, "processes": [{"pid": 3422, "rss_kib": 4092512}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112300.76, "processes": [{"pid": 3422, "rss_kib": 4092528}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112301.89, "processes": [{"pid": 3422, "rss_kib": 4092560}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112303.02, "processes": [{"pid": 3422, "rss_kib": 4092576}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112304.16, "processes": [{"pid": 3422, "rss_kib": 4092592}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112305.28, "processes": [{"pid": 3422, "rss_kib": 4092624}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112306.41, "processes": [{"pid": 3422, "rss_kib": 4092624}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112307.53, "processes": [{"pid": 3422, "rss_kib": 4092656}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112308.66, "processes": [{"pid": 3422, "rss_kib": 4092720}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "gen-ai-03", "unix_time": 1797112309.78, "processes": [{"pid": 3422, "rss_kib": 4092720}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112311.91, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112313.04, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112314.16, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112315.27, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112316.39, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112317.5, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112318.62, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112319.75, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112320.86, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112321.98, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112323.1, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112324.23, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112325.34, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112326.46, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112327.58, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112328.69, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112329.82, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112330.93, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112332.06, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112333.19, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112334.32, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112335.46, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112336.57, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112337.69, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112338.8, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112339.92, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1525312}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112341.05, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1544528}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112342.17, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1544800}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112343.35, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1545072}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112344.47, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1545104}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112345.59, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1486928}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112346.72, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1486960}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112347.83, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1486992}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112348.97, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1487088}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112350.09, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1487152}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112351.19, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1487200}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112352.32, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1487248}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112353.45, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1487296}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112354.56, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1487360}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112355.69, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1487408}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112356.81, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1487504}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112357.93, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1487600}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112359.04, "processes": [{"pid": 3422, "rss_kib": 4096464}, {"pid": 4736, "rss_kib": 1487696}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112360.17, "processes": [{"pid": 3422, "rss_kib": 4095600}, {"pid": 4736, "rss_kib": 1487760}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112361.29, "processes": [{"pid": 3422, "rss_kib": 4095600}, {"pid": 4736, "rss_kib": 1487808}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112362.4, "processes": [{"pid": 3422, "rss_kib": 3956096}, {"pid": 4736, "rss_kib": 1487872}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112363.52, "processes": [{"pid": 3422, "rss_kib": 4162560}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112364.65, "processes": [{"pid": 3422, "rss_kib": 4162576}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112365.77, "processes": [{"pid": 3422, "rss_kib": 4162576}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112366.9, "processes": [{"pid": 3422, "rss_kib": 4162576}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112368.01, "processes": [{"pid": 3422, "rss_kib": 4162576}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112369.14, "processes": [{"pid": 3422, "rss_kib": 4096960}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112370.27, "processes": [{"pid": 3422, "rss_kib": 4096992}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112371.39, "processes": [{"pid": 3422, "rss_kib": 4096992}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112372.52, "processes": [{"pid": 3422, "rss_kib": 4097040}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112373.64, "processes": [{"pid": 3422, "rss_kib": 4097040}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112374.77, "processes": [{"pid": 3422, "rss_kib": 4097040}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112375.88, "processes": [{"pid": 3422, "rss_kib": 4097056}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112377.01, "processes": [{"pid": 3422, "rss_kib": 4097072}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112378.13, "processes": [{"pid": 3422, "rss_kib": 4097072}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112379.26, "processes": [{"pid": 3422, "rss_kib": 4097168}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112380.38, "processes": [{"pid": 3422, "rss_kib": 4097168}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112381.5, "processes": [{"pid": 3422, "rss_kib": 4097184}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112382.61, "processes": [{"pid": 3422, "rss_kib": 4097184}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112383.73, "processes": [{"pid": 3422, "rss_kib": 4097184}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112384.85, "processes": [{"pid": 3422, "rss_kib": 4097200}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112385.97, "processes": [{"pid": 3422, "rss_kib": 4305104}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112387.09, "processes": [{"pid": 3422, "rss_kib": 4305104}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112388.21, "processes": [{"pid": 3422, "rss_kib": 4305104}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112389.32, "processes": [{"pid": 3422, "rss_kib": 4305152}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112390.44, "processes": [{"pid": 3422, "rss_kib": 4305184}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112391.57, "processes": [{"pid": 3422, "rss_kib": 4305232}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "dev-ai-paraphrase-split", "unix_time": 1797112392.69, "processes": [{"pid": 3422, "rss_kib": 4305232}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112393.81, "processes": [{"pid": 3422, "rss_kib": 4306256}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112394.94, "processes": [{"pid": 3422, "rss_kib": 4306336}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112396.05, "processes": [{"pid": 3422, "rss_kib": 4306336}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112397.18, "processes": [{"pid": 3422, "rss_kib": 4306336}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112398.31, "processes": [{"pid": 3422, "rss_kib": 4306336}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112399.44, "processes": [{"pid": 3422, "rss_kib": 4306336}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112400.56, "processes": [{"pid": 3422, "rss_kib": 4306336}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112401.67, "processes": [{"pid": 3422, "rss_kib": 4306336}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112402.79, "processes": [{"pid": 3422, "rss_kib": 4306336}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112403.91, "processes": [{"pid": 3422, "rss_kib": 4306336}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112405.03, "processes": [{"pid": 3422, "rss_kib": 4306336}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112406.15, "processes": [{"pid": 3422, "rss_kib": 4306336}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112407.28, "processes": [{"pid": 3422, "rss_kib": 4306336}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112408.39, "processes": [{"pid": 3422, "rss_kib": 4306336}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112409.43, "processes": [{"pid": 3422, "rss_kib": 4306336}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112410.47, "processes": [{"pid": 3422, "rss_kib": 4306336}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112411.52, "processes": [{"pid": 3422, "rss_kib": 4306336}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112412.56, "processes": [{"pid": 3422, "rss_kib": 4306336}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112413.6, "processes": [{"pid": 3422, "rss_kib": 4306336}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112414.63, "processes": [{"pid": 3422, "rss_kib": 4323296}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112415.67, "processes": [{"pid": 3422, "rss_kib": 4323296}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112416.71, "processes": [{"pid": 3422, "rss_kib": 4274048}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112417.74, "processes": [{"pid": 3422, "rss_kib": 4274096}, {"pid": 4736, "rss_kib": 1487984}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112418.78, "processes": [{"pid": 3422, "rss_kib": 4274096}, {"pid": 4736, "rss_kib": 1538432}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112419.82, "processes": [{"pid": 3422, "rss_kib": 4274112}, {"pid": 4736, "rss_kib": 1538432}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112420.88, "processes": [{"pid": 3422, "rss_kib": 4274112}, {"pid": 4736, "rss_kib": 1538432}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112421.91, "processes": [{"pid": 3422, "rss_kib": 4274112}, {"pid": 4736, "rss_kib": 1481120}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112422.94, "processes": [{"pid": 3422, "rss_kib": 4274096}, {"pid": 4736, "rss_kib": 1481328}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112423.98, "processes": [{"pid": 3422, "rss_kib": 4274096}, {"pid": 4736, "rss_kib": 1481408}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112425.01, "processes": [{"pid": 3422, "rss_kib": 4274096}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112426.06, "processes": [{"pid": 3422, "rss_kib": 4274160}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112427.1, "processes": [{"pid": 3422, "rss_kib": 4274176}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112428.13, "processes": [{"pid": 3422, "rss_kib": 4274176}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112429.18, "processes": [{"pid": 3422, "rss_kib": 4274176}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112430.22, "processes": [{"pid": 3422, "rss_kib": 4274224}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112431.27, "processes": [{"pid": 3422, "rss_kib": 4274384}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112432.32, "processes": [{"pid": 3422, "rss_kib": 4274416}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112433.35, "processes": [{"pid": 3422, "rss_kib": 4413712}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112434.39, "processes": [{"pid": 3422, "rss_kib": 4413744}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112435.44, "processes": [{"pid": 3422, "rss_kib": 4413760}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112436.48, "processes": [{"pid": 3422, "rss_kib": 4413760}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112437.52, "processes": [{"pid": 3422, "rss_kib": 4413792}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112438.56, "processes": [{"pid": 3422, "rss_kib": 4413776}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112439.61, "processes": [{"pid": 3422, "rss_kib": 4413776}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112440.66, "processes": [{"pid": 3422, "rss_kib": 4413792}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112441.71, "processes": [{"pid": 3422, "rss_kib": 4413792}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112442.75, "processes": [{"pid": 3422, "rss_kib": 4413824}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112443.8, "processes": [{"pid": 3422, "rss_kib": 4413824}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112444.83, "processes": [{"pid": 3422, "rss_kib": 4413840}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112445.88, "processes": [{"pid": 3422, "rss_kib": 4413856}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112446.92, "processes": [{"pid": 3422, "rss_kib": 4413904}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112447.96, "processes": [{"pid": 3422, "rss_kib": 4413904}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112449.01, "processes": [{"pid": 3422, "rss_kib": 4413952}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112450.05, "processes": [{"pid": 3422, "rss_kib": 4413984}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112451.1, "processes": [{"pid": 3422, "rss_kib": 4414016}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112452.14, "processes": [{"pid": 3422, "rss_kib": 4414016}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-compound", "unix_time": 1797112453.19, "processes": [{"pid": 3422, "rss_kib": 4414016}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112454.23, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112455.26, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112456.38, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112457.49, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112458.61, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112459.73, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112460.84, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112461.95, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112463.06, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112464.16, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112465.3, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112466.42, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112467.54, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112468.66, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112469.78, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112470.89, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112472.02, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112473.14, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112474.25, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112475.37, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112476.5, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112477.61, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112478.74, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112479.86, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112480.98, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112482.12, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112483.24, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112484.36, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112485.49, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112486.61, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112487.74, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112488.86, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112489.98, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112491.11, "processes": [{"pid": 3422, "rss_kib": 4415504}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112492.23, "processes": [{"pid": 3422, "rss_kib": 4271616}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112493.35, "processes": [{"pid": 3422, "rss_kib": 4271616}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112494.47, "processes": [{"pid": 3422, "rss_kib": 4271616}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112495.57, "processes": [{"pid": 3422, "rss_kib": 4271616}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112496.7, "processes": [{"pid": 3422, "rss_kib": 4271616}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112497.83, "processes": [{"pid": 3422, "rss_kib": 4271616}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112498.96, "processes": [{"pid": 3422, "rss_kib": 4271616}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112500.08, "processes": [{"pid": 3422, "rss_kib": 4238816}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112501.2, "processes": [{"pid": 3422, "rss_kib": 4410880}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112502.34, "processes": [{"pid": 3422, "rss_kib": 4410912}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112503.45, "processes": [{"pid": 3422, "rss_kib": 4410960}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112504.57, "processes": [{"pid": 3422, "rss_kib": 4410976}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112505.69, "processes": [{"pid": 3422, "rss_kib": 4410976}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112506.81, "processes": [{"pid": 3422, "rss_kib": 4411008}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112507.94, "processes": [{"pid": 3422, "rss_kib": 4411008}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112509.06, "processes": [{"pid": 3422, "rss_kib": 4411024}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112510.19, "processes": [{"pid": 3422, "rss_kib": 4411104}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112511.31, "processes": [{"pid": 3422, "rss_kib": 4411120}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112512.42, "processes": [{"pid": 3422, "rss_kib": 4411136}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112513.55, "processes": [{"pid": 3422, "rss_kib": 4411904}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112514.66, "processes": [{"pid": 3422, "rss_kib": 4411936}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112515.79, "processes": [{"pid": 3422, "rss_kib": 4411968}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112516.9, "processes": [{"pid": 3422, "rss_kib": 4411984}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112518.02, "processes": [{"pid": 3422, "rss_kib": 4412000}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112519.15, "processes": [{"pid": 3422, "rss_kib": 4412000}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112520.28, "processes": [{"pid": 3422, "rss_kib": 4412000}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-ui-jank", "unix_time": 1797112521.4, "processes": [{"pid": 3422, "rss_kib": 4412000}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112522.52, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112523.64, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112524.76, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112525.89, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112527.01, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112528.14, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112529.25, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112530.38, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112531.49, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112532.61, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112533.74, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112534.86, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112535.99, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112537.12, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112538.24, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112539.35, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112540.45, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112541.57, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112542.68, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112543.79, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112544.9, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112546.01, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112547.12, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112548.23, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112549.35, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112550.47, "processes": [{"pid": 3422, "rss_kib": 4412704}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112551.59, "processes": [{"pid": 3422, "rss_kib": 4269424}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112552.71, "processes": [{"pid": 3422, "rss_kib": 4269424}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112553.83, "processes": [{"pid": 3422, "rss_kib": 4269424}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112554.95, "processes": [{"pid": 3422, "rss_kib": 4269424}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112556.07, "processes": [{"pid": 3422, "rss_kib": 4269424}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112557.19, "processes": [{"pid": 3422, "rss_kib": 4269424}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112558.31, "processes": [{"pid": 3422, "rss_kib": 4253008}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112559.43, "processes": [{"pid": 3422, "rss_kib": 4253024}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112560.56, "processes": [{"pid": 3422, "rss_kib": 4253136}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112561.68, "processes": [{"pid": 3422, "rss_kib": 4253168}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112562.8, "processes": [{"pid": 3422, "rss_kib": 4253184}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112563.93, "processes": [{"pid": 3422, "rss_kib": 4253232}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112565.07, "processes": [{"pid": 3422, "rss_kib": 4253232}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112566.19, "processes": [{"pid": 3422, "rss_kib": 4253296}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112567.3, "processes": [{"pid": 3422, "rss_kib": 4283872}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112568.43, "processes": [{"pid": 3422, "rss_kib": 4409920}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112569.54, "processes": [{"pid": 3422, "rss_kib": 4409936}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112570.65, "processes": [{"pid": 3422, "rss_kib": 4409936}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112571.77, "processes": [{"pid": 3422, "rss_kib": 4409936}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112572.88, "processes": [{"pid": 3422, "rss_kib": 4409936}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112574.0, "processes": [{"pid": 3422, "rss_kib": 4409936}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112575.13, "processes": [{"pid": 3422, "rss_kib": 4409968}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112576.25, "processes": [{"pid": 3422, "rss_kib": 4409968}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112577.37, "processes": [{"pid": 3422, "rss_kib": 4409968}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112578.49, "processes": [{"pid": 3422, "rss_kib": 4410032}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112579.61, "processes": [{"pid": 3422, "rss_kib": 4410192}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112580.73, "processes": [{"pid": 3422, "rss_kib": 4410208}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112581.85, "processes": [{"pid": 3422, "rss_kib": 4410224}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-payments", "unix_time": 1797112582.98, "processes": [{"pid": 3422, "rss_kib": 4382176}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112585.1, "processes": [{"pid": 3422, "rss_kib": 4382752}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112586.23, "processes": [{"pid": 3422, "rss_kib": 4382752}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112587.35, "processes": [{"pid": 3422, "rss_kib": 4382752}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112588.47, "processes": [{"pid": 3422, "rss_kib": 4382752}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112589.59, "processes": [{"pid": 3422, "rss_kib": 4382752}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112590.71, "processes": [{"pid": 3422, "rss_kib": 4382752}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112591.83, "processes": [{"pid": 3422, "rss_kib": 4382752}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112592.94, "processes": [{"pid": 3422, "rss_kib": 4382752}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112594.05, "processes": [{"pid": 3422, "rss_kib": 4382752}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112595.17, "processes": [{"pid": 3422, "rss_kib": 4382752}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112596.28, "processes": [{"pid": 3422, "rss_kib": 4382752}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112597.4, "processes": [{"pid": 3422, "rss_kib": 4382752}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112598.51, "processes": [{"pid": 3422, "rss_kib": 4382752}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35840}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112599.62, "processes": [{"pid": 3422, "rss_kib": 4382752}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112600.74, "processes": [{"pid": 3422, "rss_kib": 4382752}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112601.91, "processes": [{"pid": 3422, "rss_kib": 4382752}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112603.04, "processes": [{"pid": 3422, "rss_kib": 4382768}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112604.2, "processes": [{"pid": 3422, "rss_kib": 4382768}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112605.33, "processes": [{"pid": 3422, "rss_kib": 4382768}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112606.45, "processes": [{"pid": 3422, "rss_kib": 4382768}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112607.57, "processes": [{"pid": 3422, "rss_kib": 4382768}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112608.69, "processes": [{"pid": 3422, "rss_kib": 4382736}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112609.81, "processes": [{"pid": 3422, "rss_kib": 4382736}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112610.92, "processes": [{"pid": 3422, "rss_kib": 4382736}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112612.06, "processes": [{"pid": 3422, "rss_kib": 4382736}, {"pid": 4736, "rss_kib": 1481392}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112613.19, "processes": [{"pid": 3422, "rss_kib": 4382736}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112614.31, "processes": [{"pid": 3422, "rss_kib": 4382736}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112615.42, "processes": [{"pid": 3422, "rss_kib": 4382736}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112616.54, "processes": [{"pid": 3422, "rss_kib": 4382736}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112617.64, "processes": [{"pid": 3422, "rss_kib": 4382736}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112618.76, "processes": [{"pid": 3422, "rss_kib": 4382736}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112619.89, "processes": [{"pid": 3422, "rss_kib": 4382736}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112621.0, "processes": [{"pid": 3422, "rss_kib": 4382736}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112622.12, "processes": [{"pid": 3422, "rss_kib": 4382736}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112623.24, "processes": [{"pid": 3422, "rss_kib": 4271904}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112624.37, "processes": [{"pid": 3422, "rss_kib": 4271952}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112625.48, "processes": [{"pid": 3422, "rss_kib": 4271968}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112626.6, "processes": [{"pid": 3422, "rss_kib": 4271984}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112627.71, "processes": [{"pid": 3422, "rss_kib": 4271984}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112628.84, "processes": [{"pid": 3422, "rss_kib": 4271984}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112629.96, "processes": [{"pid": 3422, "rss_kib": 4271984}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112631.08, "processes": [{"pid": 3422, "rss_kib": 4272000}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112632.21, "processes": [{"pid": 3422, "rss_kib": 4272016}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112633.33, "processes": [{"pid": 3422, "rss_kib": 4272016}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112634.45, "processes": [{"pid": 3422, "rss_kib": 4272032}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}
+{"model": "27b", "case": "tr-channels", "unix_time": 1797112635.58, "processes": [{"pid": 3422, "rss_kib": 4272048}, {"pid": 4736, "rss_kib": 1481296}, {"pid": 59427, "rss_kib": 35856}]}

@@ -22,6 +22,12 @@ struct SidebarView: View {
                         Picker("Answer style", selection: $model.configuration.answerStyle) {
                             ForEach(SessionConfiguration.AnswerStyle.allCases) { Text($0.title).tag($0) }
                         }
+                        Picker("English level", selection: $model.configuration.englishLevel) {
+                            ForEach(SessionConfiguration.EnglishLevel.allCases) { Text($0.title).tag($0) }
+                        }
+                        Picker("Technical depth", selection: $model.configuration.technicalDepth) {
+                            ForEach(SessionConfiguration.TechnicalDepth.allCases) { Text($0.title).tag($0) }
+                        }
                         Toggle("Detect questions automatically", isOn: $model.configuration.autoQuestion)
                         TextField("Silence (ms)", value: $model.configuration.questionSilenceMS, format: .number)
                             .disabled(!model.configuration.autoQuestion)

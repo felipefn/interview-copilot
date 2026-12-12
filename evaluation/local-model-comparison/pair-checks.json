@@ -1,0 +1,62 @@
+[
+  {
+    "case": "tr-channels",
+    "common_messages_sha256": "22ca25594ee1010eccdf1f0333745c09bd8ae7ecbeb7ba2593a1b80d6a6740ba",
+    "sdk_rendered_prompts_identical": false,
+    "literally_equal_prompt_input": true
+  },
+  {
+    "case": "tr-payments",
+    "common_messages_sha256": "c7324b95c4b60434bd40976795fd07ccd74b93c9215376b172008055aabe5d8a",
+    "sdk_rendered_prompts_identical": false,
+    "literally_equal_prompt_input": true
+  },
+  {
+    "case": "tr-ui-jank",
+    "common_messages_sha256": "9de80b021e5a29e4610a79d4e58c38568cde4148c997170342590a29123c02d3",
+    "sdk_rendered_prompts_identical": false,
+    "literally_equal_prompt_input": true
+  },
+  {
+    "case": "tr-compound",
+    "common_messages_sha256": "53c1b2fb3735fd443d559b900b2728c8de9672584938cee4bba44aa43d3af01a",
+    "sdk_rendered_prompts_identical": false,
+    "literally_equal_prompt_input": true
+  },
+  {
+    "case": "dev-ai-paraphrase-split",
+    "common_messages_sha256": "926393d8965e1032f06871c2e9adb8234c1ffbe2db6a4c783dce75e3bac86a67",
+    "sdk_rendered_prompts_identical": false,
+    "literally_equal_prompt_input": true
+  },
+  {
+    "case": "gen-ai-03",
+    "common_messages_sha256": "3bb0005e5ba15baf21a8cbe699d303c43217b7f5c66000748ea713546cfce2e6",
+    "sdk_rendered_prompts_identical": false,
+    "literally_equal_prompt_input": true
+  },
+  {
+    "case": "gen-hybrid-01",
+    "common_messages_sha256": "7a81634524c986c4c51df995b1103fed5520c1758ca3bcddc78463a72927c4dc",
+    "sdk_rendered_prompts_identical": false,
+    "literally_equal_prompt_input": true
+  },
+  {
+    "case": "gen-hybrid-02",
+    "common_messages_sha256": "caeb07908cd5c5ca8853a4dd2e16f4ff3e872a684857b0e1d224c27e70df2608",
+    "sdk_rendered_prompts_identical": false,
+    "literally_equal_prompt_input": true
+  },
+  {
+    "case": "dev-hybrid-verified-disconnect",
+    "common_messages_sha256": "678895b818ccbef925a0a6c949e4b18e1b3ac11afb26bc03a86745137aa84185",
+    "sdk_rendered_prompts_identical": false,
+    "literally_equal_prompt_input": true
+  },
+  {
+    "case": "tr-professional",
+    "common_messages_sha256": "4144277388da1c5b728ca559cd4180aff7a28ad35b9f7f1120c05d570a6771b1",
+    "sdk_rendered_prompts_identical": false,
+    "literally_equal_prompt_input": true
+  }
+]

@@ -1,0 +1,21 @@
+{
+  "new_generations": 16,
+  "records": [
+    "tr-widgets--natural--C1.json",
+    "dev-ai-paraphrase-split--natural--C1.json",
+    "dev-hybrid-verified-disconnect--natural--C1.json",
+    "tr-migration--natural--C1.json",
+    "tr-widgets--natural--B1.json",
+    "tr-widgets--natural--B2.json",
+    "dev-ai-paraphrase-split--natural--B1.json",
+    "dev-ai-paraphrase-split--natural--B2.json",
+    "tr-widgets--talking-points--C1--legacy.json",
+    "tr-widgets--talking-points--C1.json",
+    "tr-widgets--detailed--C1--legacy.json",
+    "tr-widgets--detailed--C1.json",
+    "dev-ai-paraphrase-split--talking-points--C1--legacy.json",
+    "dev-ai-paraphrase-split--talking-points--C1.json",
+    "dev-ai-paraphrase-split--detailed--C1--legacy.json",
+    "dev-ai-paraphrase-split--detailed--C1.json"
+  ]
+}

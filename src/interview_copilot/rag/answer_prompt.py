@@ -7,8 +7,10 @@ import re
 from collections.abc import Iterable, Sequence
 
 from ..adaptive_question import AnswerStyle, QuestionPlan
+from ..answer_presentation import PresentedQuestion
 from ..llm.prompts import SYSTEM_PROMPT, Message
 from .context import EvidenceContext, quote_data
+from .professional_grounding import ProfessionalIntent, professional_intent
 from .profiles import InterviewProfile
 
 _CITATIONS_START = "<citations>"
@@ -64,22 +66,51 @@ def build_answer_messages(
 
 def format_answer_messages(
     question: str, profile: InterviewProfile, evidence_block: str | None, *, history: Sequence[Message] = (),
-    professional_block: str | None = None, live_instructions: str | QuestionPlan | None = None,
+    professional_block: str | None = None, live_instructions: str | QuestionPlan | PresentedQuestion | None = None,
 ) -> tuple[Message, Message]:
-    spoken = isinstance(live_instructions, QuestionPlan)
-    if isinstance(live_instructions, QuestionPlan):
-        # Inspect the packed evidence, which may omit every retrieved candidate fact.
+    current = live_instructions if isinstance(live_instructions, PresentedQuestion) else None
+    plan = current.plan if current else live_instructions
+    spoken = isinstance(plan, QuestionPlan) and (current is None or current.presentation.style is AnswerStyle.NATURAL)
+    if isinstance(plan, QuestionPlan):
+        # A story requires an applicable work record that actually fit in the prompt.
         has_work = any(
             record["kind"] in {"experience", "personal_project"} and not record.get("fictional", False)
             for record in map(json.loads, (professional_block or "").splitlines()[1:-1])
         )
-        question = live_instructions.spoken_question(has_professional_evidence=has_work)
-        live_instructions = live_instructions.instructions(AnswerStyle.NATURAL, has_professional_evidence=has_work)
+        if current:
+            intent = professional_intent(plan)
+            past_requested = intent is ProfessionalIntent.PAST
+            if past_requested:
+                question = plan.spoken_question(has_professional_evidence=has_work)
+            live_instructions = current.presentation.instructions(
+                plan, has_confirmed_work=has_work, past_requested=past_requested,
+            )
+            if past_requested and not has_work:
+                live_instructions += (
+                    "\nA separate evidence-gap line will be displayed. Give hypothetical actions only. "
+                    "Do not repeat that line or infer that the candidate has never done the work."
+                )
+            elif past_requested:
+                live_instructions += (
+                    "\nKeep observed outcomes separate from possible next steps. Reuse amounts, dates and named "
+                    "entities only when the included record states them in that role. Omit undocumented figures. "
+                    "If results are empty, give only documented actions and suggest how an outcome could be verified."
+                )
+            elif intent is ProfessionalIntent.BACKGROUND:
+                live_instructions += (
+                    "\nDescribe only the confirmed background the records support. Label learning as learning. "
+                    "Do not turn knowledge, studies or a job requirement into production experience. With no record, "
+                    "give useful general guidance without making a claim about the candidate."
+                )
+        else:
+            question = plan.spoken_question(has_professional_evidence=has_work)
+            live_instructions = plan.instructions(AnswerStyle.NATURAL, has_professional_evidence=has_work)
+    legacy_language = "" if current else f"Use professional English at CEFR level {profile.english_level}.\n"
     base = SYSTEM_PROMPT + "\n" if live_instructions is None else ""
     system = (
         f"{base}Interview profile: {profile.name}\n"
         f"Technical specialties: {', '.join(profile.specialties)}\n"
-        f"Use professional English at CEFR level {profile.english_level}.\n"
+        f"{legacy_language}"
         f"{profile.generation_instructions if live_instructions is None else 'Use the profile to choose relevant terminology and examples.'}\n"
         "Answer the question provided as a JSON string inside <interview_question>.\n"
     )
@@ -96,6 +127,8 @@ def format_answer_messages(
                 technical_guidance=_SPOKEN_EVIDENCE_GUIDANCE if spoken else _EVIDENCE_GUIDANCE,
             )
             user += f"\n\n{evidence_block}"
+        elif current is not None and current.standalone:
+            system += "\nNo evidence excerpts are available. Answer directly using reliable knowledge.\n"
         elif live_instructions is not None:
             system += (
                 "\nUse reliable general technical knowledge. Qualify uncertain details directly.\n"
@@ -117,28 +150,44 @@ def format_answer_messages(
 class CitationStream:
     """Emit spoken text promptly and collect a separate, optional citation suffix."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, standalone: bool = False) -> None:
+        self._standalone = standalone
+        self._line_start = True
         self._pending = ""
         self._metadata = ""
         self._reading_citations = False
+
+    @property
+    def removed_metadata(self) -> bool:
+        return self._reading_citations
 
     def feed(self, text: str) -> str:
         if self._reading_citations:
             self._metadata += text
             return ""
         text = self._pending + text
-        before, delimiter, after = text.partition(_CITATIONS_START)
-        if delimiter:
+        index = text.find(_CITATIONS_START)
+        if self._standalone and not (index == 0 and self._line_start):
+            line = text.find("\n" + _CITATIONS_START)
+            index = line + 1 if line >= 0 else -1
+        if index >= 0:
             self._pending = ""
             self._reading_citations = True
-            self._metadata = after
-            return before
+            self._metadata = text[index + len(_CITATIONS_START):]
+            return text[:index]
         prefix = next(
             (size for size in range(len(_CITATIONS_START) - 1, 0, -1) if text.endswith(_CITATIONS_START[:size])),
             0,
         )
+        if prefix and self._standalone:
+            start = len(text) - prefix
+            if not (text[start - 1] == "\n" if start else self._line_start):
+                prefix = 0
         self._pending = text[-prefix:] if prefix else ""
-        return text[:-prefix] if prefix else text
+        visible = text[:-prefix] if prefix else text
+        if self._standalone and visible:
+            self._line_start = visible.endswith("\n")
+        return visible
 
     def finish(self, allowed: Iterable[str]) -> tuple[str, tuple[str, ...]]:
         if not self._reading_citations:

@@ -57,6 +57,10 @@ class LLMResponseError(LLMError):
     """The server returned a response that does not match the API."""
 
 
+class LLMOutputFormatError(LLMError):
+    """The generated answer could not be published in a usable format."""
+
+
 class LLMModelUnavailableError(LLMError):
     """LM Studio identified the selected model as unavailable."""
 
@@ -85,6 +89,8 @@ def describe_failure(error: Exception) -> tuple[str, str, str]:
         return "lm_model_unavailable", "The selected model is unavailable. Load it in LM Studio and request another suggestion.", "model_unavailable"
     if isinstance(error, LLMStreamInterruptedError):
         return "lm_stream_interrupted", "LM Studio disconnected before the answer finished. Check the server and request another suggestion.", "phase=stream"
+    if isinstance(error, LLMOutputFormatError):
+        return "answer_invalid_format", error.message, "invalid_answer_format"
     if isinstance(error, LLMResponseError):
         return "lm_invalid_response", "LM Studio returned an invalid response. Check the selected API and try again.", "invalid_response"
     if isinstance(error, LLMHttpError):

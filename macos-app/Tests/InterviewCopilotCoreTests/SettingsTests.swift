@@ -21,6 +21,8 @@ private func withPreferences(_ test: (UserDefaults, SettingsStore) throws -> Voi
         configuration.project = URL(fileURLWithPath: "/tmp/example-project", isDirectory: true)
         configuration.launcher = URL(fileURLWithPath: "/tmp/example-tools/bin/uv")
         configuration.answerStyle = .talkingPoints
+        configuration.englishLevel = .b1
+        configuration.technicalDepth = .advanced
         configuration.audioSourceId = "app:org.example.missing-player"
         configuration.autoQuestion = true
         configuration.normalizeTechnicalTerms = false
@@ -82,6 +84,8 @@ func rejectsInvalidEndpoint(_ endpoint: String) {
         var expected = PracticeSettings()
         expected.session.rag = false
         #expect(try store.load() == expected)
+        #expect(try store.load().session.englishLevel == .c1)
+        #expect(try store.load().session.technicalDepth == .adaptive)
 
         defaults.set("unreadable", forKey: SettingsStore.key)
         #expect(throws: SettingsStore.StoreError.invalidData) { try store.load() }

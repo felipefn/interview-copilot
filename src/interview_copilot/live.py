@@ -26,7 +26,7 @@ from typing import Literal
 from urllib.parse import urlsplit
 from uuid import NAMESPACE_OID, uuid5
 
-from .adaptive_question import AnswerStyle
+from .answer_presentation import EnglishLevel, add_presentation_arguments
 
 from .config import Settings
 from .conversation import ConversationContextManager
@@ -569,8 +569,7 @@ def run_live(args: list[str]) -> int:
     parser.add_argument("--job-description", type=Path, help="local file used to prioritize professional records")
     parser.add_argument("--top-k", type=int, default=DEFAULT_TOP_K,
                         help=f"maximum evidence chunks and retrieval candidates per query (default: {DEFAULT_TOP_K})")
-    parser.add_argument("--answer-style", type=AnswerStyle, choices=list(AnswerStyle), default=AnswerStyle.NATURAL,
-                        help="style for live suggestions (default: natural)")
+    add_presentation_arguments(parser)
     parser.add_argument("--no-rag", action="store_true", help="skip technical retrieval while keeping the profile")
     parser.add_argument("--vocabulary-dir", type=Path, default=DEFAULT_VOCABULARY,
                         help="directory with the mobile, ai and shared vocabulary files")
@@ -613,6 +612,7 @@ def run_live(args: list[str]) -> int:
                         top_k=options.top_k, no_rag=options.no_rag, candidate_path=options.candidate,
                         job_path=options.job_description, vocabulary_dir=options.vocabulary_dir,
                         normalize=not options.no_normalization, style=options.answer_style,
+                        english_level=EnglishLevel(options.english_level), technical_depth=options.technical_depth,
                     ))
 
                 state = await _run_in_worker(pool, prepare_session)

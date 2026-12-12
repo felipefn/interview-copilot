@@ -48,6 +48,14 @@ private struct TemporaryBackend {
     #expect(!launch.arguments.contains("--inspect-answers"))
     configuration.inspectAnswers = true
     #expect(try BackendLaunch.resolve(configuration).arguments.contains("--inspect-answers"))
+    #expect(!launch.arguments.contains("--english-level"))
+    configuration.englishLevel = .b1
+    configuration.technicalDepth = .advanced
+    let languageArguments = try BackendLaunch.resolve(configuration).arguments
+    let level = try #require(languageArguments.firstIndex(of: "--english-level"))
+    let depth = try #require(languageArguments.firstIndex(of: "--technical-depth"))
+    #expect(languageArguments.dropFirst(level + 1).first == "B1")
+    #expect(languageArguments.dropFirst(depth + 1).first == "advanced")
     #expect(launch.arguments.contains("app:org.example.player"))
 
     configuration.questionSilenceMS = 0

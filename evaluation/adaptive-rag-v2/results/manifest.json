@@ -1,0 +1,67 @@
+{
+  "new_generations": 8,
+  "reused_generations": 8,
+  "reserved_not_run": [
+    "held-mobile-thermal",
+    "held-ai-unjudged-pool",
+    "held-hybrid-revoked-camera"
+  ],
+  "records": [
+    {
+      "case_id": "tr-channels",
+      "v1": "evaluation/technical-regression/results/tr-channels--adaptive.json",
+      "v1_sha256": "c6919551c0d7df62a74ba9d60d46b00bde2725fe114088002f0f748a253950f8",
+      "v2": "tr-channels.json",
+      "v2_sha256": "2ae4040b5c974a92b357e94c349763e4f321107d463d716557a1994f07c3ff02"
+    },
+    {
+      "case_id": "tr-payments",
+      "v1": "evaluation/technical-regression/results/tr-payments--adaptive.json",
+      "v1_sha256": "dab7a3cb4aea6a9431313aaf51cc6f85e77ce484872c98fc08386bc67c52d5f0",
+      "v2": "tr-payments.json",
+      "v2_sha256": "b358694fff7acf48890463188c0f93b440e6a02418a9de76940432a9a4ded40c"
+    },
+    {
+      "case_id": "tr-ui-jank",
+      "v1": "evaluation/technical-regression/results/tr-ui-jank--adaptive.json",
+      "v1_sha256": "82d17039a5df305a3931ba5c721cc1d4c50e5f1e0bad056e3f75d85d6975b81a",
+      "v2": "tr-ui-jank.json",
+      "v2_sha256": "dbb03172c7d4aa1365a85d6ac81864881e5208455bc2bb998c09ade12bac3900"
+    },
+    {
+      "case_id": "tr-widgets",
+      "v1": "evaluation/technical-regression/results/tr-widgets--adaptive.json",
+      "v1_sha256": "36078294cc6fb26f7ae106f410ab31f049e62a0eea0fb5a461242124b5583245",
+      "v2": "tr-widgets.json",
+      "v2_sha256": "4433d216b89fbfc4167bc21611fc505afe9f00db7eb78c54a9f23bdeb3a271d9"
+    },
+    {
+      "case_id": "tr-dart-build",
+      "v1": "evaluation/answer-inspector/results/q01-rag.json",
+      "v1_sha256": "7a494ca5c60c861e22fda3d1b9e27acb79e3e72ce68bf286eb061a878c7c8bd8",
+      "v2": "tr-dart-build.json",
+      "v2_sha256": "c4acd1865db4a9c13c224f7d6a4f2f4e793c02b2f318dd95948315678e2cda8d"
+    },
+    {
+      "case_id": "tr-migration",
+      "v1": "evaluation/answer-inspector/results/q05-rag.json",
+      "v1_sha256": "b01fda0cc9e2bb25c69adfcbcaf9076fa5d3f123f90b8964423a31042d324a1d",
+      "v2": "tr-migration.json",
+      "v2_sha256": "2cbf2d2cefaf400644d3c6e1b0f8b55befe98ab0775167ebab9e391437d0e2c3"
+    },
+    {
+      "case_id": "dev-ai-paraphrase-split",
+      "v1": "evaluation/technical-regression/results/dev-ai-paraphrase-split--adaptive.json",
+      "v1_sha256": "f2ffd284886371a45c0ffed9b5db43a7109a317394c207409a1ec373fc5b5371",
+      "v2": "dev-ai-paraphrase-split.json",
+      "v2_sha256": "b37db7eb96e89cf45acbbf0925f88b7f0a37170196113e49f700b72e97f6315d"
+    },
+    {
+      "case_id": "dev-hybrid-verified-disconnect",
+      "v1": "evaluation/technical-regression/results/dev-hybrid-verified-disconnect--adaptive-verified-fixture.json",
+      "v1_sha256": "4f22af69d9e64a3f346937bf9eb3505aed79b5763c0ac272f5b8d286dd101898",
+      "v2": "dev-hybrid-verified-disconnect.json",
+      "v2_sha256": "fea18d0a5d7f7f0549e546408a4eead3bf96be94e54fb3ed966436288dcf359f"
+    }
+  ]
+}

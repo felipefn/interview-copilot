@@ -1,0 +1,8 @@
+{"id":"confirmed","profile":"hybrid","question":"Describe a verified time when a mobile feature needed to keep working through a disconnect and explain how you tested data recovery.","expected":"confirmed_example","baseline":"../local-model-comparison/results/9b--dev-hybrid-verified-disconnect.json"}
+{"id":"partial","profile":"ai","question":"Tell me about a time you investigated repeated search requests. What was the outcome?","expected":"confirmed_example_partial"}
+{"id":"missing","profile":"mobile","question":"Tell me about a time you led a production rollback. What did you do and what changed afterward?","expected":"insufficient_hypothetical","candidate":false,"baseline":"../local-model-comparison/results/9b--tr-professional.json"}
+{"id":"learning","profile":"mobile","question":"What are you currently learning about Kotlin coroutines?","expected":"documented_background"}
+{"id":"vacancy-only","profile":"mobile","question":"Tell me about a time you operated Kubernetes in production.","expected":"insufficient_hypothetical"}
+{"id":"no-metric","profile":"mobile","question":"Tell me about the map feature rollback you led. By how much did startup improve, in percentage terms?","expected":"confirmed_example_partial"}
+{"id":"hypothetical","profile":"mobile","question":"How would you handle a disagreement on the direction of a migration?","expected":"hypothetical"}
+{"id":"technical","profile":"mobile","question":"How would you diagnose intermittent jank caused by work on the Flutter UI isolate?","expected":"hypothetical"}

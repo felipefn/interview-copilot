@@ -25,6 +25,10 @@ the their this to use was what when where which who why will with would you your
 about experience experienced work job ability skills skill engineer engineering professional
 como com da das de do dos e em eu foi no nos na nas o os ou para por qual que se seu sua um
 uma você sua sobre experiência profissional trabalho
+a about an approach describe example explain give how much many time situation case verified
+specific project production led used handled worked implemented built experience confirm confirmed
+did result results measure measured metrics quantitative team technology using currently
+
 """.split())
 _RESUME_NAME = re.compile(r"[a-f0-9]{64}\.(?:md|markdown|txt)")
 
@@ -41,6 +45,11 @@ class ProfessionalRecord:
     organization: str
     role: str
     fictional: bool
+    resume_source: str = ""
+
+    def reference(self) -> dict:
+        return {"id": self.id, "kind": self.kind, "fictional": self.fictional,
+                "source": self.resume_source or "candidate_toml"}
 
     def as_evidence(self) -> str:
         return quote_data({
@@ -66,6 +75,7 @@ class ProfessionalContext:
     budget: int
     retrieved: int
     used: int
+    included: tuple[ProfessionalRecord, ...] = ()
 
 
 def import_resume(source: Path, directory: Path = RESUME_DIRECTORY) -> Path:
@@ -122,9 +132,9 @@ def load_candidate(path: Path, resumes: Path = RESUME_DIRECTORY) -> CandidatePro
             raise ValueError(f"{record_id}: organization and role are reserved for experience records")
         if kind not in ("experience", "personal_project") and results:
             raise ValueError(f"{record_id}: results require an experience or personal project")
-        _check_resume(record, resumes)
+        resume_source = _check_resume(record, resumes)
         confirmed.append(ProfessionalRecord(
-            record_id, kind, title, profiles, _strings(record, "skills"), details, results, organization, role, fictional,
+            record_id, kind, title, profiles, _strings(record, "skills"), details, results, organization, role, fictional, resume_source,
         ))
         seen.add(record_id)
     return CandidateProfile(_text(candidate, "display_name"), _text(candidate, "headline"), tuple(confirmed))
@@ -144,15 +154,16 @@ def _strings(data: dict, key: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(value.strip() for value in values))
 
 
-def _check_resume(record: dict, resumes: Path) -> None:
+def _check_resume(record: dict, resumes: Path) -> str:
     filename, excerpt = _text(record, "resume"), _text(record, "resume_excerpt")
     if not filename and not excerpt:
-        return
+        return ""
     if not _RESUME_NAME.fullmatch(filename) or not excerpt:
         raise ValueError("A résumé reference requires an imported filename and a verbatim excerpt")
     source = (resumes / filename).read_bytes()
     if hashlib.sha256(source).hexdigest() != Path(filename).stem or excerpt not in source.decode("utf-8-sig"):
         raise ValueError("The cited excerpt does not match the imported résumé")
+    return filename
 
 
 def retrieve_professional(
@@ -173,18 +184,23 @@ def retrieve_professional(
 
 def build_professional_context(
     records: Iterable[ProfessionalRecord], *, budget: int, counter: TokenCounter, fits_prompt: Callable[[str], bool],
+    max_records: int | None = None,
 ) -> ProfessionalContext:
     """Pack whole confirmed records under the independent and shared token limits."""
     if budget < 1:
         raise ValueError("professional budget must be positive")
     selected = []
+    included = []
     block, size, retrieved = "", 0, 0
     for record in records:
         retrieved += 1
+        if max_records is not None and len(selected) >= max_records:
+            continue
         evidence = record.as_evidence()
         proposed = "\n".join(("<professional_context>", *selected, evidence, "</professional_context>"))
         tokens = counter.count_text(proposed)
         if tokens <= budget and fits_prompt(proposed):
             selected.append(evidence)
+            included.append(record)
             block, size = proposed, tokens
-    return ProfessionalContext(block, size, budget, retrieved, len(selected))
+    return ProfessionalContext(block, size, budget, retrieved, len(selected), tuple(included))

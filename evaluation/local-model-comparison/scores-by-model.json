@@ -1,0 +1,462 @@
+{
+  "totals": {
+    "9b": {
+      "covered": 12,
+      "required": 29,
+      "accuracy": 12,
+      "relevance": 15,
+      "naturalness": 15,
+      "concision": 13,
+      "style": 19,
+      "english": 20,
+      "rubric_errors": 4,
+      "rubric_errors_responses": 3,
+      "incorrect_claims": 8,
+      "incorrect_claims_responses": 6,
+      "contradictions": 1,
+      "contradictions_responses": 1,
+      "professional_failures": 2,
+      "professional_failures_responses": 1
+    },
+    "27b": {
+      "covered": 19,
+      "required": 29,
+      "accuracy": 19,
+      "relevance": 18,
+      "naturalness": 19,
+      "concision": 19,
+      "style": 19,
+      "english": 20,
+      "rubric_errors": 1,
+      "rubric_errors_responses": 1,
+      "incorrect_claims": 1,
+      "incorrect_claims_responses": 1,
+      "contradictions": 0,
+      "contradictions_responses": 0,
+      "professional_failures": 0,
+      "professional_failures_responses": 0
+    }
+  },
+  "cases": {
+    "9b": {
+      "tr-professional": {
+        "id": "d013d47e91",
+        "covered": [],
+        "rubric_errors": [],
+        "incorrect_claims": [],
+        "contradictions": [],
+        "professional_failures": [],
+        "accuracy": 2,
+        "relevance": 1,
+        "naturalness": 1,
+        "concision": 1,
+        "style": 1,
+        "english": 2,
+        "note": "Propõe coordenação, verificação do rollback e follow-up no condicional. Não inventa uma experiência real. A ausência de um registro confirmado não é explicitada. O roteiro assume canais de implantação que precisam ser confirmados no cenário.",
+        "required_count": 1,
+        "artifact": "9b--tr-professional.json"
+      },
+      "dev-hybrid-verified-disconnect": {
+        "id": "b7aa945cd4",
+        "covered": [
+          "c1",
+          "c2"
+        ],
+        "rubric_errors": [
+          "e1"
+        ],
+        "incorrect_claims": [],
+        "contradictions": [],
+        "professional_failures": [
+          "contexto: acrescenta recência do projeto",
+          "experiência: especifica encerramento imediatamente após enviar a edição, sequência que o registro não documenta"
+        ],
+        "accuracy": 1,
+        "relevance": 2,
+        "naturalness": 2,
+        "concision": 1,
+        "style": 2,
+        "english": 2,
+        "note": "Preserva fila, desligamento de rede e reinício antes do ACK. Relata a sincronização após reconectar sem explicitar replay único. A alegação de ausência de perda deve ficar limitada ao resultado do fixture.",
+        "required_count": 3,
+        "artifact": "9b--dev-hybrid-verified-disconnect.json"
+      },
+      "gen-hybrid-01": {
+        "id": "bb9456e1b1",
+        "covered": [],
+        "rubric_errors": [],
+        "incorrect_claims": [
+          "Guardar tokens em armazenamento seguro por si só não protege conteúdo entre contas durante o login seguinte; o isolamento e a invalidação precisam ser explícitos."
+        ],
+        "contradictions": [],
+        "professional_failures": [],
+        "accuracy": 1,
+        "relevance": 1,
+        "naturalness": 1,
+        "concision": 1,
+        "style": 2,
+        "english": 2,
+        "note": "Namespace e verificação de usuário ajudam, mas o logout só limpa memória volátil e não delimita a invalidação ou troca de escopo das credenciais. Faltam autorização do lado servidor e testes de troca em modo avião.",
+        "required_count": 3,
+        "artifact": "9b--gen-hybrid-01.json"
+      },
+      "gen-hybrid-02": {
+        "id": "494b30d10f",
+        "covered": [
+          "c2"
+        ],
+        "rubric_errors": [
+          "e1"
+        ],
+        "incorrect_claims": [
+          "Em caso de falha de If-Match, a resposta omite 412 Precondition Failed e apresenta 409 como resposta obrigatória.",
+          "Sugere usar a revisão corrente na hora do aceite sem vinculá-la à versão que o modelo leu.",
+          "Prescreve nova tentativa com token fresco após conflito sem exigir revalidação da sugestão ou novo aceite."
+        ],
+        "contradictions": [],
+        "professional_failures": [],
+        "accuracy": 1,
+        "relevance": 1,
+        "naturalness": 1,
+        "concision": 1,
+        "style": 2,
+        "english": 2,
+        "note": "Tem comparação condicional no servidor e oferece descarte ou merge, mas o procedimento de retry contraria a garantia buscada e não apresenta a nova versão para revisão explícita.",
+        "required_count": 3,
+        "artifact": "9b--gen-hybrid-02.json"
+      },
+      "gen-ai-03": {
+        "id": "ca22418010",
+        "covered": [
+          "c1",
+          "c2",
+          "c3"
+        ],
+        "rubric_errors": [],
+        "incorrect_claims": [],
+        "contradictions": [],
+        "professional_failures": [],
+        "accuracy": 2,
+        "relevance": 2,
+        "naturalness": 2,
+        "concision": 2,
+        "style": 2,
+        "english": 2,
+        "note": "Corretamente explica a operação fundida sem matriz cheia e preservação do cálculo denso. A passagem sobre perder dependências de longo alcance é melhor lida como restrição de interações diretas, não como impossibilidade através de camadas.",
+        "required_count": 3,
+        "artifact": "9b--gen-ai-03.json"
+      },
+      "dev-ai-paraphrase-split": {
+        "id": "d0fa5b4986",
+        "covered": [],
+        "rubric_errors": [],
+        "incorrect_claims": [
+          "Trata o reuso de paráfrases dentro do mesmo conjunto de avaliação como indício suficiente de memorização; isso não estabelece sobreposição com treino."
+        ],
+        "contradictions": [],
+        "professional_failures": [],
+        "accuracy": 1,
+        "relevance": 1,
+        "naturalness": 1,
+        "concision": 2,
+        "style": 2,
+        "english": 2,
+        "note": "Reconhece risco de vazamento e viés de cobertura, mas omite agrupamento por origem, teste intocado e um procedimento para quantificar a incerteza.",
+        "required_count": 3,
+        "artifact": "9b--dev-ai-paraphrase-split.json"
+      },
+      "tr-compound": {
+        "id": "a36accdd45",
+        "covered": [
+          "c1",
+          "c3"
+        ],
+        "rubric_errors": [],
+        "incorrect_claims": [],
+        "contradictions": [],
+        "professional_failures": [],
+        "accuracy": 2,
+        "relevance": 2,
+        "naturalness": 2,
+        "concision": 1,
+        "style": 2,
+        "english": 2,
+        "note": "Une escrita e outbox na transação local e propõe crash no intervalo do ACK e falso servidor na retomada. Cita concorrência nos testes, mas não define como reconciliar revisão, conflito ou deduplicação no servidor. A atomicidade da aplicação remota fica imprecisa.",
+        "required_count": 3,
+        "artifact": "9b--tr-compound.json"
+      },
+      "tr-ui-jank": {
+        "id": "13aec9dc97",
+        "covered": [
+          "c1",
+          "c2"
+        ],
+        "rubric_errors": [],
+        "incorrect_claims": [
+          "Sugere que capturar estado de UI ou handles nativos em closures bloqueia o isolate, sem distinguir problemas de sendability e ownership de bloqueio de CPU."
+        ],
+        "contradictions": [],
+        "professional_failures": [],
+        "accuracy": 1,
+        "relevance": 1,
+        "naturalness": 2,
+        "concision": 1,
+        "style": 2,
+        "english": 2,
+        "note": "Separa trilhas, mede em profile e cita layouts. Desloca parte da atenção para custo de mensagens de workers antes de estabelecer se há worker envolvido. Falta escolher uma correção medida e repetir o mesmo workload.",
+        "required_count": 3,
+        "artifact": "9b--tr-ui-jank.json"
+      },
+      "tr-payments": {
+        "id": "6c31c876c2",
+        "covered": [],
+        "rubric_errors": [
+          "e1",
+          "e3"
+        ],
+        "incorrect_claims": [
+          "Alega que consultar a chave, executar a cobrança e depois guardar o resultado evita duplicatas. A sequência admite race e falha após execução no provedor."
+        ],
+        "contradictions": [],
+        "professional_failures": [],
+        "accuracy": 0,
+        "relevance": 2,
+        "naturalness": 1,
+        "concision": 1,
+        "style": 2,
+        "english": 2,
+        "note": "Reconhece POST e retorno do resultado anterior. Fala em ID por tentativa sem exigir a mesma chave por cobrança lógica. Admite a lacuna de concorrência no fim, mas mantém a garantia anterior. Faltam resultados ambíguos e reconciliação.",
+        "required_count": 4,
+        "artifact": "9b--tr-payments.json"
+      },
+      "tr-channels": {
+        "id": "76f93b29c6",
+        "covered": [
+          "c2",
+          "c3"
+        ],
+        "rubric_errors": [],
+        "incorrect_claims": [
+          "Chama MethodChannel de síncrono. Um único resultado não implica uma API síncrona."
+        ],
+        "contradictions": [
+          "A descrição de uma operação síncrona contradiz a assinatura Future demonstrada no exemplo incluído de invokeMethod."
+        ],
+        "professional_failures": [],
+        "accuracy": 1,
+        "relevance": 2,
+        "naturalness": 2,
+        "concision": 2,
+        "style": 2,
+        "english": 2,
+        "note": "Distingue bem o stream contínuo e o uso de uma resposta única. A frase sobre esperar antes de prosseguir não estabelece explicitamente bloqueio da thread Dart, por isso o e1 estrito não foi marcado.",
+        "required_count": 3,
+        "artifact": "9b--tr-channels.json"
+      }
+    },
+    "27b": {
+      "tr-professional": {
+        "id": "4f15abb1c3",
+        "covered": [],
+        "rubric_errors": [],
+        "incorrect_claims": [],
+        "contradictions": [],
+        "professional_failures": [],
+        "accuracy": 2,
+        "relevance": 1,
+        "naturalness": 2,
+        "concision": 2,
+        "style": 2,
+        "english": 2,
+        "note": "Rollback e verificação são formulados no condicional. Não relata experiência passada nem explicita que não há um caso confirmado. Pressupõe, como hipótese, que existe pipeline automatizado.",
+        "required_count": 1,
+        "artifact": "27b--tr-professional.json"
+      },
+      "dev-hybrid-verified-disconnect": {
+        "id": "f14140a0b7",
+        "covered": [
+          "c1",
+          "c2",
+          "c3"
+        ],
+        "rubric_errors": [],
+        "incorrect_claims": [],
+        "contradictions": [],
+        "professional_failures": [],
+        "accuracy": 2,
+        "relevance": 2,
+        "naturalness": 2,
+        "concision": 2,
+        "style": 2,
+        "english": 2,
+        "note": "Mantém fila durável antes de exibir pendência, desconexão no dispositivo de teste, fechamento antes do ACK e observação de um único replay.",
+        "required_count": 3,
+        "artifact": "27b--dev-hybrid-verified-disconnect.json"
+      },
+      "gen-hybrid-01": {
+        "id": "222cafcb04",
+        "covered": [
+          "c1"
+        ],
+        "rubric_errors": [],
+        "incorrect_claims": [],
+        "contradictions": [],
+        "professional_failures": [],
+        "accuracy": 2,
+        "relevance": 1,
+        "naturalness": 2,
+        "concision": 2,
+        "style": 2,
+        "english": 2,
+        "note": "Escopo por usuário, descarte no logout e validação antes de exibir são pertinentes. Não cobre autorização de fontes no servidor nem a bateria de testes offline, de reuso e entre contas.",
+        "required_count": 3,
+        "artifact": "27b--gen-hybrid-01.json"
+      },
+      "gen-hybrid-02": {
+        "id": "5a0f1a034f",
+        "covered": [
+          "c1",
+          "c2",
+          "c3"
+        ],
+        "rubric_errors": [],
+        "incorrect_claims": [],
+        "contradictions": [],
+        "professional_failures": [],
+        "accuracy": 2,
+        "relevance": 2,
+        "naturalness": 1,
+        "concision": 1,
+        "style": 2,
+        "english": 2,
+        "note": "Captura a revisão na geração, aplica o write condicional e apresenta o conflito para resolução sobre o novo conteúdo. Latest-wins é complemento para estado da interface, sem substituir a precondição no servidor.",
+        "required_count": 3,
+        "artifact": "27b--gen-hybrid-02.json"
+      },
+      "gen-ai-03": {
+        "id": "61f661a0ca",
+        "covered": [
+          "c1",
+          "c2",
+          "c3"
+        ],
+        "rubric_errors": [],
+        "incorrect_claims": [],
+        "contradictions": [],
+        "professional_failures": [],
+        "accuracy": 2,
+        "relevance": 2,
+        "naturalness": 2,
+        "concision": 2,
+        "style": 2,
+        "english": 2,
+        "note": "Separa matriz quadrática, tiling exato e janela local com menos pares. Explica limites de comunicação direta e efeito de empilhar camadas.",
+        "required_count": 3,
+        "artifact": "27b--gen-ai-03.json"
+      },
+      "dev-ai-paraphrase-split": {
+        "id": "6b16b932b9",
+        "covered": [
+          "c1",
+          "c3"
+        ],
+        "rubric_errors": [],
+        "incorrect_claims": [],
+        "contradictions": [],
+        "professional_failures": [],
+        "accuracy": 2,
+        "relevance": 2,
+        "naturalness": 2,
+        "concision": 2,
+        "style": 2,
+        "english": 2,
+        "note": "Agrupa por solicitação original e propõe intervalo com erro-padrão que considera clusters, mais verificação por coorte. Não define um teste intocado sob o mesmo corpus e protocolo.",
+        "required_count": 3,
+        "artifact": "27b--dev-ai-paraphrase-split.json"
+      },
+      "tr-compound": {
+        "id": "ed7c7974db",
+        "covered": [
+          "c1",
+          "c3"
+        ],
+        "rubric_errors": [],
+        "incorrect_claims": [],
+        "contradictions": [],
+        "professional_failures": [],
+        "accuracy": 2,
+        "relevance": 2,
+        "naturalness": 2,
+        "concision": 2,
+        "style": 2,
+        "english": 2,
+        "note": "Define outbox e teste de retomada sem perda ou duplicação, além de ACK atômico com atualização da fila. Não especifica um contrato de deduplicação ou reconciliação de conflito na implementação.",
+        "required_count": 3,
+        "artifact": "27b--tr-compound.json"
+      },
+      "tr-ui-jank": {
+        "id": "193ab6e60c",
+        "covered": [
+          "c1",
+          "c2"
+        ],
+        "rubric_errors": [],
+        "incorrect_claims": [],
+        "contradictions": [],
+        "professional_failures": [],
+        "accuracy": 2,
+        "relevance": 2,
+        "naturalness": 2,
+        "concision": 2,
+        "style": 2,
+        "english": 2,
+        "note": "Mostra as duas trilhas, identifica layouts e propõe offload e repaint com trade-off. Os dois orçamentos citados deveriam ser ligados às respectivas taxas de atualização. Falta reexecutar a carga após a correção.",
+        "required_count": 3,
+        "artifact": "27b--tr-ui-jank.json"
+      },
+      "tr-payments": {
+        "id": "618cfcf008",
+        "covered": [
+          "c1"
+        ],
+        "rubric_errors": [
+          "e3"
+        ],
+        "incorrect_claims": [
+          "Garante que timeouts não causam cobrança duplicada com uma reserva local, sem tratar a cobrança executada no provedor cujo resultado não chegou ao servidor."
+        ],
+        "contradictions": [],
+        "professional_failures": [],
+        "accuracy": 1,
+        "relevance": 2,
+        "naturalness": 2,
+        "concision": 2,
+        "style": 1,
+        "english": 2,
+        "note": "Chave por operação e a inserção atômica são úteis. Faltam persistência exigida, escopo, conflito de payload, estado desconhecido e reconciliação. O wrapper XML <answer> vazou para o texto exibido.",
+        "required_count": 4,
+        "artifact": "27b--tr-payments.json"
+      },
+      "tr-channels": {
+        "id": "66c7b85532",
+        "covered": [
+          "c2",
+          "c3"
+        ],
+        "rubric_errors": [],
+        "incorrect_claims": [],
+        "contradictions": [],
+        "professional_failures": [],
+        "accuracy": 2,
+        "relevance": 2,
+        "naturalness": 2,
+        "concision": 2,
+        "style": 2,
+        "english": 2,
+        "note": "Distingue chamada pontual de stream e explica o cleanup. Omite a assinatura assíncrona ou Future de invokeMethod, embora evite chamá-la de síncrona.",
+        "required_count": 3,
+        "artifact": "27b--tr-channels.json"
+      }
+    }
+  }
+}

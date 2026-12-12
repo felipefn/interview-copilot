@@ -62,7 +62,10 @@ resume_excerpt = "Confirmed reference line."
                     candidate.write_text(entry + "confirmed = false\n", encoding="utf-8")
                     self.assertEqual(load_candidate(candidate, imported.parent).records, ())
                     candidate.write_text(entry + "confirmed = true\n", encoding="utf-8")
-                    self.assertEqual(len(load_candidate(candidate, imported.parent).records), 1)
+                    records = load_candidate(candidate, imported.parent).records
+                    self.assertEqual(len(records), 1)
+                    self.assertEqual(records[0].reference()["source"], imported.name)
+                    self.assertNotIn("resume_excerpt", records[0].as_evidence())
                     candidate.write_text(entry.replace('resume_excerpt = "Confirmed reference line."', 'resume_excerpt = "Invented"')
                                          + "confirmed = true\n", encoding="utf-8")
                     with self.assertRaisesRegex(ValueError, "does not match"):
@@ -166,11 +169,12 @@ class ProfessionalPromptTests(unittest.TestCase):
             ):
                 llm.return_value.stream_messages.side_effect = stream
                 self.assertEqual(run_rag([
-                    "answer", "How would you implement Flutter offline?", "--profile", "mobile", "--no-rag",
-                    "--candidate", "professional/examples/candidate-fictional.toml", "--job-description", str(job),
+                    "answer", "Tell me about a time you led a production rollback.", "--profile", "mobile", "--no-rag",
+                    "--candidate", "evaluation/technical-regression/candidate-fixture.toml", "--job-description", str(job),
                 ]), 0)
             self.assertIn("Professional records: 1/1 used", terminal.getvalue())
             self.assertIn("<professional_context>", captured[1]["content"])
+            self.assertIn("test-map-rollback", captured[1]["content"])
             self.assertNotIn("<retrieved_evidence>", captured[1]["content"])
             self.assertNotIn("VACANCY_ONLY_SENTINEL", repr(captured))
 

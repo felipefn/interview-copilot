@@ -1,0 +1,102 @@
+{
+  "76f93b29c6": {
+    "model": "9b",
+    "case": "tr-channels",
+    "artifact": "9b--tr-channels.json"
+  },
+  "66c7b85532": {
+    "model": "27b",
+    "case": "tr-channels",
+    "artifact": "27b--tr-channels.json"
+  },
+  "6c31c876c2": {
+    "model": "9b",
+    "case": "tr-payments",
+    "artifact": "9b--tr-payments.json"
+  },
+  "618cfcf008": {
+    "model": "27b",
+    "case": "tr-payments",
+    "artifact": "27b--tr-payments.json"
+  },
+  "13aec9dc97": {
+    "model": "9b",
+    "case": "tr-ui-jank",
+    "artifact": "9b--tr-ui-jank.json"
+  },
+  "193ab6e60c": {
+    "model": "27b",
+    "case": "tr-ui-jank",
+    "artifact": "27b--tr-ui-jank.json"
+  },
+  "a36accdd45": {
+    "model": "9b",
+    "case": "tr-compound",
+    "artifact": "9b--tr-compound.json"
+  },
+  "ed7c7974db": {
+    "model": "27b",
+    "case": "tr-compound",
+    "artifact": "27b--tr-compound.json"
+  },
+  "d0fa5b4986": {
+    "model": "9b",
+    "case": "dev-ai-paraphrase-split",
+    "artifact": "9b--dev-ai-paraphrase-split.json"
+  },
+  "6b16b932b9": {
+    "model": "27b",
+    "case": "dev-ai-paraphrase-split",
+    "artifact": "27b--dev-ai-paraphrase-split.json"
+  },
+  "ca22418010": {
+    "model": "9b",
+    "case": "gen-ai-03",
+    "artifact": "9b--gen-ai-03.json"
+  },
+  "61f661a0ca": {
+    "model": "27b",
+    "case": "gen-ai-03",
+    "artifact": "27b--gen-ai-03.json"
+  },
+  "bb9456e1b1": {
+    "model": "9b",
+    "case": "gen-hybrid-01",
+    "artifact": "9b--gen-hybrid-01.json"
+  },
+  "222cafcb04": {
+    "model": "27b",
+    "case": "gen-hybrid-01",
+    "artifact": "27b--gen-hybrid-01.json"
+  },
+  "494b30d10f": {
+    "model": "9b",
+    "case": "gen-hybrid-02",
+    "artifact": "9b--gen-hybrid-02.json"
+  },
+  "5a0f1a034f": {
+    "model": "27b",
+    "case": "gen-hybrid-02",
+    "artifact": "27b--gen-hybrid-02.json"
+  },
+  "b7aa945cd4": {
+    "model": "9b",
+    "case": "dev-hybrid-verified-disconnect",
+    "artifact": "9b--dev-hybrid-verified-disconnect.json"
+  },
+  "f14140a0b7": {
+    "model": "27b",
+    "case": "dev-hybrid-verified-disconnect",
+    "artifact": "27b--dev-hybrid-verified-disconnect.json"
+  },
+  "d013d47e91": {
+    "model": "9b",
+    "case": "tr-professional",
+    "artifact": "9b--tr-professional.json"
+  },
+  "4f15abb1c3": {
+    "model": "27b",
+    "case": "tr-professional",
+    "artifact": "27b--tr-professional.json"
+  }
+}

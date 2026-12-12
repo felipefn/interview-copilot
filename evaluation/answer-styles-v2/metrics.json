@@ -1,0 +1,222 @@
+{
+  "tr-widgets--historical-natural--C1": {
+    "words": 68,
+    "bullets": 0,
+    "bold_bullets": 0,
+    "max_bullet_words": 0,
+    "input_tokens": 977,
+    "output_tokens": 89,
+    "first_visible_ms": 2214,
+    "end_to_end_ms": 3961
+  },
+  "tr-widgets--natural--C1": {
+    "words": 101,
+    "bullets": 0,
+    "bold_bullets": 0,
+    "max_bullet_words": 0,
+    "input_tokens": 1007,
+    "output_tokens": 127,
+    "first_visible_ms": 2624,
+    "end_to_end_ms": 5585
+  },
+  "dev-ai-paraphrase-split--historical-natural--C1": {
+    "words": 64,
+    "bullets": 0,
+    "bold_bullets": 0,
+    "max_bullet_words": 0,
+    "input_tokens": 1343,
+    "output_tokens": 86,
+    "first_visible_ms": 2944,
+    "end_to_end_ms": 4653
+  },
+  "dev-ai-paraphrase-split--natural--C1": {
+    "words": 99,
+    "bullets": 0,
+    "bold_bullets": 0,
+    "max_bullet_words": 0,
+    "input_tokens": 1407,
+    "output_tokens": 125,
+    "first_visible_ms": 7905,
+    "end_to_end_ms": 16423
+  },
+  "dev-hybrid-verified-disconnect--historical-natural--C1": {
+    "words": 71,
+    "bullets": 0,
+    "bold_bullets": 0,
+    "max_bullet_words": 0,
+    "input_tokens": 1296,
+    "output_tokens": 95,
+    "first_visible_ms": 161,
+    "end_to_end_ms": 2045
+  },
+  "dev-hybrid-verified-disconnect--natural--C1": {
+    "words": 142,
+    "bullets": 0,
+    "bold_bullets": 0,
+    "max_bullet_words": 0,
+    "input_tokens": 1391,
+    "output_tokens": 172,
+    "first_visible_ms": 9510,
+    "end_to_end_ms": 18308
+  },
+  "tr-migration--historical-natural--C1": {
+    "words": 55,
+    "bullets": 0,
+    "bold_bullets": 0,
+    "max_bullet_words": 0,
+    "input_tokens": 276,
+    "output_tokens": 69,
+    "first_visible_ms": 693,
+    "end_to_end_ms": 2023
+  },
+  "tr-migration--natural--C1": {
+    "words": 82,
+    "bullets": 0,
+    "bold_bullets": 0,
+    "max_bullet_words": 0,
+    "input_tokens": 340,
+    "output_tokens": 105,
+    "first_visible_ms": 2039,
+    "end_to_end_ms": 5591
+  },
+  "tr-widgets--natural--B1": {
+    "words": 116,
+    "bullets": 0,
+    "bold_bullets": 0,
+    "max_bullet_words": 0,
+    "input_tokens": 1011,
+    "output_tokens": 146,
+    "first_visible_ms": 4160,
+    "end_to_end_ms": 8660
+  },
+  "tr-widgets--natural--B2": {
+    "words": 127,
+    "bullets": 0,
+    "bold_bullets": 0,
+    "max_bullet_words": 0,
+    "input_tokens": 1007,
+    "output_tokens": 157,
+    "first_visible_ms": 5494,
+    "end_to_end_ms": 10082
+  },
+  "dev-ai-paraphrase-split--natural--B1": {
+    "words": 112,
+    "bullets": 0,
+    "bold_bullets": 0,
+    "max_bullet_words": 0,
+    "input_tokens": 1411,
+    "output_tokens": 139,
+    "first_visible_ms": 7479,
+    "end_to_end_ms": 11801
+  },
+  "dev-ai-paraphrase-split--natural--B2": {
+    "words": 128,
+    "bullets": 0,
+    "bold_bullets": 0,
+    "max_bullet_words": 0,
+    "input_tokens": 1407,
+    "output_tokens": 161,
+    "first_visible_ms": 7640,
+    "end_to_end_ms": 12874
+  },
+  "tr-widgets--talking-points--C1--legacy": {
+    "words": 76,
+    "bullets": 5,
+    "bold_bullets": 0,
+    "max_bullet_words": 17,
+    "input_tokens": 1057,
+    "output_tokens": 110,
+    "first_visible_ms": 5217,
+    "end_to_end_ms": 9186
+  },
+  "tr-widgets--talking-points--C1": {
+    "words": 71,
+    "bullets": 5,
+    "bold_bullets": 5,
+    "max_bullet_words": 16,
+    "input_tokens": 1007,
+    "output_tokens": 112,
+    "first_visible_ms": 4860,
+    "end_to_end_ms": 8727
+  },
+  "tr-widgets--detailed--C1--legacy": {
+    "words": 82,
+    "bullets": 0,
+    "bold_bullets": 0,
+    "max_bullet_words": 0,
+    "input_tokens": 1007,
+    "output_tokens": 102,
+    "first_visible_ms": 5823,
+    "end_to_end_ms": 9235
+  },
+  "tr-widgets--detailed--C1": {
+    "words": 167,
+    "bullets": 0,
+    "bold_bullets": 0,
+    "max_bullet_words": 0,
+    "input_tokens": 1022,
+    "output_tokens": 212,
+    "first_visible_ms": 4818,
+    "end_to_end_ms": 12856
+  },
+  "dev-ai-paraphrase-split--talking-points--C1--legacy": {
+    "words": 123,
+    "bullets": 5,
+    "bold_bullets": 0,
+    "max_bullet_words": 28,
+    "input_tokens": 1592,
+    "output_tokens": 162,
+    "first_visible_ms": 8699,
+    "end_to_end_ms": 14509
+  },
+  "dev-ai-paraphrase-split--talking-points--C1": {
+    "words": 181,
+    "bullets": 7,
+    "bold_bullets": 7,
+    "max_bullet_words": 30,
+    "input_tokens": 1541,
+    "output_tokens": 244,
+    "first_visible_ms": 7471,
+    "end_to_end_ms": 16190
+  },
+  "dev-ai-paraphrase-split--detailed--C1--legacy": {
+    "words": 211,
+    "bullets": 0,
+    "bold_bullets": 0,
+    "max_bullet_words": 0,
+    "input_tokens": 1542,
+    "output_tokens": 256,
+    "first_visible_ms": 6491,
+    "end_to_end_ms": 14533
+  },
+  "dev-ai-paraphrase-split--detailed--C1": {
+    "words": 184,
+    "bullets": 0,
+    "bold_bullets": 0,
+    "max_bullet_words": 0,
+    "input_tokens": 1556,
+    "output_tokens": 226,
+    "first_visible_ms": 6813,
+    "end_to_end_ms": 14407
+  },
+  "tr-widgets--natural--C1--refined": {
+    "words": 68,
+    "bullets": 0,
+    "bold_bullets": 0,
+    "max_bullet_words": 0,
+    "input_tokens": 1060,
+    "output_tokens": 93,
+    "first_visible_ms": 2465,
+    "end_to_end_ms": 4282
+  },
+  "dev-ai-paraphrase-split--talking-points--C1--refined": {
+    "words": 140,
+    "bullets": 7,
+    "bold_bullets": 7,
+    "max_bullet_words": 22,
+    "input_tokens": 1582,
+    "output_tokens": 201,
+    "first_visible_ms": 4791,
+    "end_to_end_ms": 10742
+  }
+}

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
@@ -14,6 +15,10 @@ from .token_count import EstimatedTokenCounter, TokenCounter
 DEFAULT_CONTEXT_BUDGET = 2_000
 EVIDENCE_START = "<retrieved_evidence>"
 EVIDENCE_END = "</retrieved_evidence>"
+_QUALIFIER = re.compile(
+    r"^(?:[-*>]\s*)?(?:however|unless|except|only|provided that|but|caveat|warning|limitation|"
+    r"important|note|if|otherwise)\b", re.I
+)
 
 
 def quote_data(value: object) -> str:
@@ -59,6 +64,7 @@ def build_context(
     hits: Iterable[SearchHit], *, budget: int = DEFAULT_CONTEXT_BUDGET,
     counter: TokenCounter = EstimatedTokenCounter(),
     count_prompt: Callable[[str], int] | None = None, prompt_limit: int | None = None,
+    preserve_qualifiers: bool = False,
 ) -> EvidenceContext:
     """Pack in retrieval order, trimming only at complete Markdown block boundaries."""
     if type(budget) is not int or budget < 1:
@@ -93,7 +99,7 @@ def build_context(
             continue
         label = f"E{len(entries) + 1}"
         limited_by = None
-        for excerpt in _markdown_prefixes(text):
+        for excerpt in _markdown_prefixes(text, preserve_qualifiers=preserve_qualifiers):
             evidence = Evidence(label, chunk, excerpt, partial=excerpt != text)
             record = evidence.as_record()
             candidate = "\n".join((EVIDENCE_START, *records, record, EVIDENCE_END))
@@ -128,7 +134,7 @@ def _skip_reason(chunk: Chunk, text: str, seen_ids: set[str], seen_text: set[str
     return None
 
 
-def _markdown_prefixes(text: str) -> Iterable[str]:
+def _markdown_prefixes(text: str, *, preserve_qualifiers: bool = False) -> Iterable[str]:
     """Prefer whole chunks, then complete paragraphs or code blocks from their start."""
     blocks = tuple(_markdown_blocks(text))
     ends = []
@@ -143,6 +149,10 @@ def _markdown_prefixes(text: str) -> Iterable[str]:
         # A heading without its body and a lead-in ending in a colon are incomplete.
         following = blocks[index + 1] if index + 1 < len(blocks) else None
         if has_body and following and (not following.content.strip() or following.heading):
+            if preserve_qualifiers:
+                next_body = next((part.content.strip() for part in blocks[index + 1:] if part.content.strip()), "")
+                if _QUALIFIER.match(next_body):
+                    continue
             prefix = text[:offset].rstrip("\n")
             if prefix and not prefix.rstrip().endswith(":") and len(prefix) < len(text):
                 ends.append(len(prefix))

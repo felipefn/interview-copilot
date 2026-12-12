@@ -227,6 +227,58 @@ enum WaitError: Error { case expired(String) }
     #expect(!export.contains("private-job.md"))
 }
 
+@Test @MainActor func normalizedDeltasMatchDisplayedSQLiteAndExportedAnswer() async throws {
+    let directory = FileManager.default.temporaryDirectory.appending(path: "ic-normalized-answer-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = SessionHistoryStore(directory: directory)
+    let backend = FakeBackend()
+    let model = SessionViewModel(historyStore: store) { _ in backend }
+    let expected = "Use an index.\n\n- Keep \"quotes\" and {braces}."
+    let raw = "{\"answer\":\"RAW_DIAGNOSTIC_ONLY\"}"
+    model.configuration.inspectAnswers = true
+    model.setHistoryEnabled(true)
+    model.start()
+    backend.ready()
+    backend.emit(.final(.init(text: "How do indexes work?", timestampMs: 1, final: true)), segment: "one")
+    backend.emit(.answerStarted(.init(origin: "manual", segmentIds: ["one"])), generation: "g1")
+    backend.emit(.delta("Use an index."), generation: "g1")
+    backend.emit(.delta("\n\n- Keep \"quotes\" and {braces}."), generation: "g1")
+    backend.emit(.completed, generation: "g1")
+    let report: [String: Any] = [
+        "schema_version": 1, "session_id": backend.session, "generation_id": "g1",
+        "status": "completed", "professional_grounding": ["decision": "insufficient_hypothetical"],
+        "output": [
+            "processed_text": expected, "raw_visible_model_text": raw,
+            "transformations": ["json_answer_unwrapped"],
+        ],
+    ]
+    let reportData = try JSONSerialization.data(withJSONObject: report)
+    backend.emit(.inspection(.init(index: 0, final: true, text: String(decoding: reportData, as: UTF8.self),
+                                  unavailable: false)), generation: "g1")
+    try await waitUntil("normalized answer displayed") { model.answerInspection != nil }
+    #expect(model.response == expected)
+    #expect(model.answerInspection?.sections.first(where: { $0.id == "Displayed answer" })?.text == expected)
+    let grounding = model.answerInspection?.sections.first(where: { $0.id == "Professional grounding" })
+    #expect(grounding?.text.contains("insufficient_hypothetical") == true)
+    backend.emit(.stopped(reason: "requested"))
+    backend.output?.finish()
+    try await waitUntil("normalized answer archived") { !model.hasSession }
+    let saved = try #require(try await store.detail(backend.session))
+    #expect(saved.generations.first?.response == expected)
+
+    let exportedData = try HistoryExport.make(saved, format: .jsonl, anonymized: false)
+    let exported = String(decoding: exportedData, as: UTF8.self)
+    let question = try #require(exported.split(separator: "\n").last)
+    let record = try #require(JSONSerialization.jsonObject(with: Data(question.utf8)) as? [String: Any])
+    let payload = try #require(record["payload"] as? [String: Any])
+    let generations = try #require(payload["generations"] as? [[String: Any]])
+    #expect(generations.first?["response"] as? String == expected)
+    let markdown = String(decoding: try HistoryExport.make(saved, format: .markdown, anonymized: false), as: UTF8.self)
+    #expect(markdown.contains(expected))
+    #expect(!exported.contains("RAW_DIAGNOSTIC_ONLY"))
+    #expect(!markdown.contains("RAW_DIAGNOSTIC_ONLY"))
+}
+
 @MainActor
 func waitUntil(_ name: String, timeout: Duration = .seconds(3), _ condition: () -> Bool) async throws {
     let limit = ContinuousClock.now + timeout

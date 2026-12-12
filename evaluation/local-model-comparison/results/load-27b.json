@@ -1,0 +1,148 @@
+{
+  "wall_seconds": 10.215858250041492,
+  "cli": "\u001b[?25l\nLoading qwen/qwen3.8-27b 0% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 0% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 2% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 2% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 2% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 4% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 4% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 6% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 6% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 6% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 7% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 7% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 9% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 9% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 9% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 11% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 11% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 11% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 12% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 12% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 14% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 14% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 14% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 15% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 15% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 17% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 17% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 17% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 18% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 18% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 18% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 19% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 19% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 21% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 21% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 21% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 22% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 22% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 23% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 23% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 23% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 24% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 24% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 26% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 26% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 26% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 27% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 27% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 28% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 28% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 28% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 29% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 29% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 29% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 30% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 30% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 31% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 31% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 31% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 32% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 32% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 33% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 33% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 33% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 34% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 34% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 34% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 34% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 34% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 35% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 35% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 36% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 36% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 36% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 37% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 37% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 38% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 38% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 38% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 38% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 38% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 38% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 39% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 39% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 40% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 40% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 40% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 41% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 41% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 41% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 41% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 41% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 42% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 42% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 43% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 43% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 43% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 43% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 43% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 44% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 44% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 44% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 45% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 45% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 45% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 45% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 45% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 46% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 46% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 46% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 46% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 46% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 47% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 47% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 47% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 48% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 48% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 48% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 48% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 48% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 49% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 49% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 49% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 49% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 49% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 50% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 50% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 50% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 50% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 50% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 51% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 51% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 51% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 51% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 51% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 52% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 52% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 52% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 52% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 52% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 53% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 53% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 53% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 53% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 53% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 53% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 53% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 53% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 54% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 54% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 54% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 54% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 54% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 55% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 55% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 55% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 55% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 55% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 56% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 56% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 56% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 56% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 56% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 56% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 56% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 56% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 57% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 57% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 57% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 57% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 57% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 57% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 57% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 58% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 58% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 58% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 58% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 58% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 58% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 58% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 58% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 59% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 59% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 59% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 59% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 59% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 59% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 59% ⠼\u001b[?25l\nLoading qwen/qwen3.8-27b 59% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 60% ⠴\u001b[?25l\nLoading qwen/qwen3.8-27b 60% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 60% ⠦\u001b[?25l\nLoading qwen/qwen3.8-27b 60% ⠧\u001b[?25l\nLoading qwen/qwen3.8-27b 60% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 60% ⠇\u001b[?25l\nLoading qwen/qwen3.8-27b 60% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 61% ⠏\u001b[?25l\nLoading qwen/qwen3.8-27b 61% ⠋\u001b[?25l\nLoading qwen/qwen3.8-27b 61% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 61% ⠙\u001b[?25l\nLoading qwen/qwen3.8-27b 61% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 61% ⠹\u001b[?25l\nLoading qwen/qwen3.8-27b 61% ⠸\u001b[?25l\nLoading qwen/qwen3.8-27b 100% ⠸\n\u001b[K\u001b[?25h",
+  "catalog": [
+    {
+      "type": "llm",
+      "publisher": "lmstudio-community",
+      "key": "qwen3.5-9b-mlx",
+      "display_name": "Qwen3.5 9B",
+      "architecture": "qwen3_5",
+      "quantization": {
+        "name": "4bit",
+        "bits_per_weight": 4
+      },
+      "size_bytes": 5977078858,
+      "params_string": "9B",
+      "loaded_instances": [],
+      "max_context_length": 262144,
+      "format": "mlx",
+      "capabilities": {
+        "vision": true,
+        "trained_for_tool_use": true
+      },
+      "description": null
+    },
+    {
+      "type": "llm",
+      "publisher": "qwen",
+      "key": "qwen/qwen3.8-27b",
+      "display_name": "Qwen3.8 27B",
+      "architecture": "qwen3_5",
+      "quantization": {
+        "name": "4bit",
+        "bits_per_weight": 4
+      },
+      "size_bytes": 16081678492,
+      "params_string": "27B",
+      "loaded_instances": [
+        {
+          "id": "qwen/qwen3.8-27b",
+          "engine": "mlx-llm",
+          "config": {
+            "context_length": 8192,
+            "parallel": 1
+          }
+        }
+      ],
+      "max_context_length": 262144,
+      "format": "mlx",
+      "capabilities": {
+        "vision": true,
+        "trained_for_tool_use": true,
+        "reasoning": {
+          "allowed_options": [
+            "off",
+            "low",
+            "medium",
+            "xhigh",
+            "on"
+          ],
+          "default": "xhigh"
+        }
+      },
+      "description": null,
+      "variants": [
+        "qwen/qwen3.8-27b@4bit"
+      ],
+      "selected_variant": "qwen/qwen3.8-27b@4bit"
+    },
+    {
+      "type": "embedding",
+      "publisher": "nomic-ai",
+      "key": "text-embedding-nomic-embed-text-v1.5",
+      "display_name": "Nomic Embed Text v1.5",
+      "quantization": {
+        "name": "Q4_K_M",
+        "bits_per_weight": 4
+      },
+      "size_bytes": 84106624,
+      "params_string": null,
+      "loaded_instances": [],
+      "max_context_length": 2048,
+      "format": "gguf"
+    }
+  ],
+  "before": {
+    "page_bytes": 16384,
+    "pages": {
+      "Pages free": 606846,
+      "Pages active": 1032716,
+      "Pages inactive": 1031210,
+      "Pages speculative": 871,
+      "Pages throttled": 0,
+      "Pages wired down": 184978,
+      "Pages purgeable": 86243,
+      "\"Translation faults\"": 2482344338,
+      "Pages copy-on-write": 116908318,
+      "Pages zero filled": 1743470552,
+      "Pages reactivated": 13354457,
+      "Pages purged": 24301705,
+      "File-backed pages": 713700,
+      "Anonymous pages": 1351097,
+      "Pages stored in compressor": 861122,
+      "Pages occupied by compressor": 244284,
+      "Decompressions": 23060601,
+      "Compressions": 29425145,
+      "Pageins": 52112657,
+      "Pageouts": 158511,
+      "Swapins": 712749,
+      "Swapouts": 988255
+    },
+    "free_percent": 86,
+    "swap": "total = 2048.00M  used = 1266.69M  free = 781.31M  (encrypted)",
+    "workers": [],
+    "system_pressure": "1"
+  },
+  "after": {
+    "page_bytes": 16384,
+    "pages": {
+      "Pages free": 13476,
+      "Pages active": 845364,
+      "Pages inactive": 813801,
+      "Pages speculative": 32315,
+      "Pages throttled": 0,
+      "Pages wired down": 923149,
+      "Pages purgeable": 149,
+      "\"Translation faults\"": 2483471516,
+      "Pages copy-on-write": 116911035,
+      "Pages zero filled": 1744563022,
+      "Pages reactivated": 13654804,
+      "Pages purged": 24356714,
+      "File-backed pages": 736583,
+      "Anonymous pages": 954897,
+      "Pages stored in compressor": 1287379,
+      "Pages occupied by compressor": 472421,
+      "Decompressions": 23734251,
+      "Compressions": 30576590,
+      "Pageins": 53071899,
+      "Pageouts": 158605,
+      "Swapins": 712749,
+      "Swapouts": 988255
+    },
+    "free_percent": 54,
+    "swap": "total = 2048.00M  used = 1266.69M  free = 781.31M  (encrypted)",
+    "workers": [],
+    "system_pressure": "1"
+  }
+}

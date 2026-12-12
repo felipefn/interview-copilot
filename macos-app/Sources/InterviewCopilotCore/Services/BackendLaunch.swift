@@ -25,6 +25,12 @@ struct BackendLaunch {
                       "--swift-binary", swiftCapture.path, configuration.autoQuestion ? "--auto-question" : "--no-auto-question",
                       "--answer-style", configuration.answerStyle.rawValue,
                       "--question-silence-ms", String(configuration.questionSilenceMS)]
+        if configuration.englishLevel != .c1 {
+            arguments += ["--english-level", configuration.englishLevel.rawValue]
+        }
+        if configuration.technicalDepth != .adaptive {
+            arguments += ["--technical-depth", configuration.technicalDepth.rawValue]
+        }
         if !configuration.rag { arguments.append("--no-rag") }
         if configuration.inspectAnswers { arguments.append("--inspect-answers") }
         if !configuration.normalizeTechnicalTerms { arguments.append("--no-normalization") }

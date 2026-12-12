@@ -38,6 +38,18 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
         }
     }
 
+    public enum EnglishLevel: String, CaseIterable, Identifiable, Codable, Sendable {
+        case b1 = "B1", b2 = "B2", c1 = "C1"
+        public var id: String { rawValue }
+        public var title: String { self == .b1 ? "B1 (spoken practice)" : rawValue }
+    }
+
+    public enum TechnicalDepth: String, CaseIterable, Identifiable, Codable, Sendable {
+        case basic, adaptive, advanced
+        public var id: String { rawValue }
+        public var title: String { rawValue.capitalized }
+    }
+
     public var profile: Profile = .mobile
     public var model: Model = .qwen9B
     public var api: API = .native
@@ -48,6 +60,8 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
     public var audioSourceId = "system"
     public var rag = true
     public var answerStyle: AnswerStyle = .natural
+    public var englishLevel: EnglishLevel = .c1
+    public var technicalDepth: TechnicalDepth = .adaptive
     public var demo = false
     public var inspectAnswers = false
     public var project: URL?
@@ -59,7 +73,7 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case profile, model, api, endpoint, autoQuestion, normalizeTechnicalTerms, questionSilenceMS
-        case audioSourceId, rag, answerStyle, project, launcher, candidate, jobDescription
+        case audioSourceId, rag, answerStyle, englishLevel, technicalDepth, project, launcher, candidate, jobDescription
     }
 
     public init(from decoder: any Decoder) throws {
@@ -77,6 +91,8 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
         audioSourceId = read(.audioSourceId, audioSourceId)
         rag = read(.rag, rag)
         answerStyle = read(.answerStyle, answerStyle)
+        englishLevel = read(.englishLevel, englishLevel)
+        technicalDepth = read(.technicalDepth, technicalDepth)
         project = read(.project, project)
         launcher = read(.launcher, launcher)
         candidate = read(.candidate, candidate)

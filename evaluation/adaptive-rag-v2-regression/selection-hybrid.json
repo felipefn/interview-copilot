@@ -1,0 +1,5044 @@
+{
+  "strategy": "hybrid",
+  "repetitions": 9,
+  "token_method": "estimate (UTF-8 bytes / 4, lexical floor, chat framing allowance)",
+  "cases": [
+    {
+      "case": {
+        "id": "hybrid-01",
+        "profile": "hybrid",
+        "split": "dev",
+        "question": "A Flutter client signs up for live model output over a WebSocket. After a disconnect, how should it resume the stream, and which measurements separate slow startup from slow decoding?",
+        "difficulty": "hard",
+        "query_type": "complex",
+        "expected": [
+          {
+            "path": "technical/shared/rest-apis-and-websockets.md",
+            "section": "REST APIs and WebSockets > WebSocket lifecycle and reconnect",
+            "relevance": 2
+          },
+          {
+            "path": "technical/ai/llm-inference-tokenization-and-context.md",
+            "section": "LLM Inference, Tokenization, and Context Windows > Prefill, decoding, and KV cache",
+            "relevance": 1
+          },
+          {
+            "path": "technical/ai/llm-inference-tokenization-and-context.md",
+            "section": "LLM Inference, Tokenization, and Context Windows > Measuring inference and testing limits",
+            "relevance": 2
+          }
+        ],
+        "unanswerable": false
+      },
+      "v1": {
+        "strategy": "hybrid",
+        "reason": null,
+        "selected": [
+          {
+            "id": "44315860454a69bd70608827435a50fcedad5e1f8dbdfb38ddf310533a02acb8",
+            "path": "technical/shared/rest-apis-and-websockets.md",
+            "section": "REST APIs and WebSockets > WebSocket lifecycle and reconnect",
+            "partial": false
+          },
+          {
+            "id": "50805bd75518340b2a86230b3cd312d26befe12e711966f2561bbc697382f9fe",
+            "path": "technical/mobile/dart-async-and-isolates.md",
+            "section": "Dart Asynchronous Programming and Isolates > Futures, streams, and scheduling",
+            "partial": false
+          },
+          {
+            "id": "9660e48deb84893c8b790a756be6a1745d7a8490e49539288ca5287524a4a07d",
+            "path": "technical/shared/rest-apis-and-websockets.md",
+            "section": "REST APIs and WebSockets > Contract and failure tests",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "44315860454a69bd70608827435a50fcedad5e1f8dbdfb38ddf310533a02acb8",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "9660e48deb84893c8b790a756be6a1745d7a8490e49539288ca5287524a4a07d",
+            "retrieved_rank": 2,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "8f8a0415005a49ede7a641da6da5f5bd19c5a8eca3dcce4ab164da9c0c6ef1c6",
+            "retrieved_rank": 3,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "abb167737997e019d290454c33e0a332fc5f12637d5bd0f64d1ff81dcbd54652",
+            "retrieved_rank": 4,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "028e96adf845b8f65289e418b793774ae4413f685290c6cdefe157a0110ec8bc",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "85b55660e621c1704ad1d531cf8ff13e76e32d696cbdf3fa62f4f101e7a50876",
+            "retrieved_rank": 6,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "7216ac1367c7d88a6db225fb26c4e25ac289367b47963b297461ee7025ecfe78",
+            "retrieved_rank": 7,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "37302c572b20566fe1308d783afcc37a3963b0aebda0022e0412aad23efee35a",
+            "retrieved_rank": 8,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "50805bd75518340b2a86230b3cd312d26befe12e711966f2561bbc697382f9fe",
+            "retrieved_rank": 9,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "013d7b68342387a8179da1bcff45d36a9a6cc3904844e87f17aa2e8dc7bba276",
+            "retrieved_rank": 10,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "616755dfecb98aee7d7e2f468733820d719d7732346aedcb03595bad282a1376",
+            "retrieved_rank": 11,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "c7aaefedfb1f65e9055a765619b960e82d48615b1d13d16c6799b98f882a5a89",
+            "retrieved_rank": 12,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "cab225d38126ed9237b7bd0895e28c0f405227b7c10cc9da85806a414975bd63",
+            "retrieved_rank": 13,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "a98a097ba5e2b5008698ed6a4c83d7c44792a70e6327b043616d46b0244a7a09",
+            "retrieved_rank": 14,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "8d683b734ae908a1c7d847023c03d0a46ef737a797fa71d7e6df43614b948610",
+            "retrieved_rank": 15,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          }
+        ],
+        "tokens": 788,
+        "intent_coverage": null,
+        "latency_ms": {
+          "technical_search": 30.2441,
+          "adaptive_selection": 1.1659,
+          "context_builder": 0.6615
+        }
+      },
+      "v2": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "44315860454a69bd70608827435a50fcedad5e1f8dbdfb38ddf310533a02acb8",
+            "path": "technical/shared/rest-apis-and-websockets.md",
+            "section": "REST APIs and WebSockets > WebSocket lifecycle and reconnect",
+            "partial": false
+          },
+          {
+            "id": "50805bd75518340b2a86230b3cd312d26befe12e711966f2561bbc697382f9fe",
+            "path": "technical/mobile/dart-async-and-isolates.md",
+            "section": "Dart Asynchronous Programming and Isolates > Futures, streams, and scheduling",
+            "partial": false
+          },
+          {
+            "id": "9660e48deb84893c8b790a756be6a1745d7a8490e49539288ca5287524a4a07d",
+            "path": "technical/shared/rest-apis-and-websockets.md",
+            "section": "REST APIs and WebSockets > Contract and failure tests",
+            "partial": false
+          },
+          {
+            "id": "cab225d38126ed9237b7bd0895e28c0f405227b7c10cc9da85806a414975bd63",
+            "path": "technical/shared/system-design-fundamentals.md",
+            "section": "System Design Fundamentals > Reliability and test design",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "44315860454a69bd70608827435a50fcedad5e1f8dbdfb38ddf310533a02acb8",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0,
+              2
+            ]
+          },
+          {
+            "id": "9660e48deb84893c8b790a756be6a1745d7a8490e49539288ca5287524a4a07d",
+            "retrieved_rank": 2,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "8f8a0415005a49ede7a641da6da5f5bd19c5a8eca3dcce4ab164da9c0c6ef1c6",
+            "retrieved_rank": 3,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "abb167737997e019d290454c33e0a332fc5f12637d5bd0f64d1ff81dcbd54652",
+            "retrieved_rank": 4,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "028e96adf845b8f65289e418b793774ae4413f685290c6cdefe157a0110ec8bc",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "85b55660e621c1704ad1d531cf8ff13e76e32d696cbdf3fa62f4f101e7a50876",
+            "retrieved_rank": 6,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "7216ac1367c7d88a6db225fb26c4e25ac289367b47963b297461ee7025ecfe78",
+            "retrieved_rank": 7,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "37302c572b20566fe1308d783afcc37a3963b0aebda0022e0412aad23efee35a",
+            "retrieved_rank": 8,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "50805bd75518340b2a86230b3cd312d26befe12e711966f2561bbc697382f9fe",
+            "retrieved_rank": 9,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "013d7b68342387a8179da1bcff45d36a9a6cc3904844e87f17aa2e8dc7bba276",
+            "retrieved_rank": 10,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "616755dfecb98aee7d7e2f468733820d719d7732346aedcb03595bad282a1376",
+            "retrieved_rank": 11,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "c7aaefedfb1f65e9055a765619b960e82d48615b1d13d16c6799b98f882a5a89",
+            "retrieved_rank": 12,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "cab225d38126ed9237b7bd0895e28c0f405227b7c10cc9da85806a414975bd63",
+            "retrieved_rank": 13,
+            "selected": true,
+            "selected_rank": 4,
+            "label": "E4",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "a98a097ba5e2b5008698ed6a4c83d7c44792a70e6327b043616d46b0244a7a09",
+            "retrieved_rank": 14,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "8d683b734ae908a1c7d847023c03d0a46ef737a797fa71d7e6df43614b948610",
+            "retrieved_rank": 15,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          }
+        ],
+        "tokens": 1068,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "explanation",
+            "matched_candidates": [
+              "44315860454a69bd70608827435a50fcedad5e1f8dbdfb38ddf310533a02acb8",
+              "9660e48deb84893c8b790a756be6a1745d7a8490e49539288ca5287524a4a07d",
+              "cab225d38126ed9237b7bd0895e28c0f405227b7c10cc9da85806a414975bd63"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "44315860454a69bd70608827435a50fcedad5e1f8dbdfb38ddf310533a02acb8",
+                "matched_terms": [
+                  "client",
+                  "over",
+                  "websocket"
+                ]
+              },
+              {
+                "chunk_id": "9660e48deb84893c8b790a756be6a1745d7a8490e49539288ca5287524a4a07d",
+                "matched_terms": [
+                  "disconnect",
+                  "live"
+                ]
+              },
+              {
+                "chunk_id": "cab225d38126ed9237b7bd0895e28c0f405227b7c10cc9da85806a414975bd63",
+                "matched_terms": [
+                  "client",
+                  "up"
+                ]
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "kind": "follow-up",
+            "matched_candidates": [
+              "50805bd75518340b2a86230b3cd312d26befe12e711966f2561bbc697382f9fe"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "50805bd75518340b2a86230b3cd312d26befe12e711966f2561bbc697382f9fe",
+                "matched_terms": [
+                  "stream"
+                ]
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "kind": "explanation",
+            "matched_candidates": [
+              "44315860454a69bd70608827435a50fcedad5e1f8dbdfb38ddf310533a02acb8"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "44315860454a69bd70608827435a50fcedad5e1f8dbdfb38ddf310533a02acb8",
+                "matched_terms": [
+                  "separate",
+                  "slow"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 30.9175,
+          "adaptive_selection": 3.3348,
+          "context_builder": 0.9592
+        }
+      },
+      "v2_fixed": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "44315860454a69bd70608827435a50fcedad5e1f8dbdfb38ddf310533a02acb8",
+            "path": "technical/shared/rest-apis-and-websockets.md",
+            "section": "REST APIs and WebSockets > WebSocket lifecycle and reconnect",
+            "partial": false
+          },
+          {
+            "id": "50805bd75518340b2a86230b3cd312d26befe12e711966f2561bbc697382f9fe",
+            "path": "technical/mobile/dart-async-and-isolates.md",
+            "section": "Dart Asynchronous Programming and Isolates > Futures, streams, and scheduling",
+            "partial": false
+          },
+          {
+            "id": "9660e48deb84893c8b790a756be6a1745d7a8490e49539288ca5287524a4a07d",
+            "path": "technical/shared/rest-apis-and-websockets.md",
+            "section": "REST APIs and WebSockets > Contract and failure tests",
+            "partial": false
+          },
+          {
+            "id": "cab225d38126ed9237b7bd0895e28c0f405227b7c10cc9da85806a414975bd63",
+            "path": "technical/shared/system-design-fundamentals.md",
+            "section": "System Design Fundamentals > Reliability and test design",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "44315860454a69bd70608827435a50fcedad5e1f8dbdfb38ddf310533a02acb8",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0,
+              2
+            ]
+          },
+          {
+            "id": "9660e48deb84893c8b790a756be6a1745d7a8490e49539288ca5287524a4a07d",
+            "retrieved_rank": 2,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "8f8a0415005a49ede7a641da6da5f5bd19c5a8eca3dcce4ab164da9c0c6ef1c6",
+            "retrieved_rank": 3,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "abb167737997e019d290454c33e0a332fc5f12637d5bd0f64d1ff81dcbd54652",
+            "retrieved_rank": 4,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "028e96adf845b8f65289e418b793774ae4413f685290c6cdefe157a0110ec8bc",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "85b55660e621c1704ad1d531cf8ff13e76e32d696cbdf3fa62f4f101e7a50876",
+            "retrieved_rank": 6,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "7216ac1367c7d88a6db225fb26c4e25ac289367b47963b297461ee7025ecfe78",
+            "retrieved_rank": 7,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "37302c572b20566fe1308d783afcc37a3963b0aebda0022e0412aad23efee35a",
+            "retrieved_rank": 8,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "50805bd75518340b2a86230b3cd312d26befe12e711966f2561bbc697382f9fe",
+            "retrieved_rank": 9,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "013d7b68342387a8179da1bcff45d36a9a6cc3904844e87f17aa2e8dc7bba276",
+            "retrieved_rank": 10,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "616755dfecb98aee7d7e2f468733820d719d7732346aedcb03595bad282a1376",
+            "retrieved_rank": 11,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "c7aaefedfb1f65e9055a765619b960e82d48615b1d13d16c6799b98f882a5a89",
+            "retrieved_rank": 12,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "cab225d38126ed9237b7bd0895e28c0f405227b7c10cc9da85806a414975bd63",
+            "retrieved_rank": 13,
+            "selected": true,
+            "selected_rank": 4,
+            "label": "E4",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "a98a097ba5e2b5008698ed6a4c83d7c44792a70e6327b043616d46b0244a7a09",
+            "retrieved_rank": 14,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "8d683b734ae908a1c7d847023c03d0a46ef737a797fa71d7e6df43614b948610",
+            "retrieved_rank": 15,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          }
+        ],
+        "tokens": 1068,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "explanation",
+            "matched_candidates": [
+              "44315860454a69bd70608827435a50fcedad5e1f8dbdfb38ddf310533a02acb8",
+              "9660e48deb84893c8b790a756be6a1745d7a8490e49539288ca5287524a4a07d",
+              "cab225d38126ed9237b7bd0895e28c0f405227b7c10cc9da85806a414975bd63"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "44315860454a69bd70608827435a50fcedad5e1f8dbdfb38ddf310533a02acb8",
+                "matched_terms": [
+                  "client",
+                  "over",
+                  "websocket"
+                ]
+              },
+              {
+                "chunk_id": "9660e48deb84893c8b790a756be6a1745d7a8490e49539288ca5287524a4a07d",
+                "matched_terms": [
+                  "disconnect",
+                  "live"
+                ]
+              },
+              {
+                "chunk_id": "cab225d38126ed9237b7bd0895e28c0f405227b7c10cc9da85806a414975bd63",
+                "matched_terms": [
+                  "client",
+                  "up"
+                ]
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "kind": "follow-up",
+            "matched_candidates": [
+              "50805bd75518340b2a86230b3cd312d26befe12e711966f2561bbc697382f9fe"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "50805bd75518340b2a86230b3cd312d26befe12e711966f2561bbc697382f9fe",
+                "matched_terms": [
+                  "stream"
+                ]
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "kind": "explanation",
+            "matched_candidates": [
+              "44315860454a69bd70608827435a50fcedad5e1f8dbdfb38ddf310533a02acb8"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "44315860454a69bd70608827435a50fcedad5e1f8dbdfb38ddf310533a02acb8",
+                "matched_terms": [
+                  "separate",
+                  "slow"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 33.4678,
+          "adaptive_selection": 3.3478,
+          "context_builder": 0.9818
+        }
+      }
+    },
+    {
+      "case": {
+        "id": "hybrid-02",
+        "profile": "hybrid",
+        "split": "dev",
+        "question": "A Flutter client queues a mutation offline and the Python API times out after applying it. What state and request identity should both sides preserve to prevent duplicate work?",
+        "difficulty": "hard",
+        "query_type": "scenario",
+        "expected": [
+          {
+            "path": "technical/mobile/offline-first-and-synchronization.md",
+            "section": "Mobile Offline-First Architecture and Synchronization > Local reads and durable writes",
+            "relevance": 2
+          },
+          {
+            "path": "technical/mobile/offline-first-and-synchronization.md",
+            "section": "Mobile Offline-First Architecture and Synchronization > Conflict, deletion, and retry policy",
+            "relevance": 2
+          },
+          {
+            "path": "technical/shared/distributed-systems-and-microservices.md",
+            "section": "Distributed Systems and Microservices > Independent failure and consistency",
+            "relevance": 2
+          },
+          {
+            "path": "technical/shared/distributed-systems-and-microservices.md",
+            "section": "Distributed Systems and Microservices > Service data ownership and event delivery",
+            "relevance": 1
+          },
+          {
+            "path": "technical/shared/rest-apis-and-websockets.md",
+            "section": "REST APIs and WebSockets > HTTP resource semantics",
+            "relevance": 1
+          }
+        ],
+        "unanswerable": false
+      },
+      "v1": {
+        "strategy": "hybrid",
+        "reason": null,
+        "selected": [
+          {
+            "id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Cancellation, deadlines, and tests",
+            "partial": false
+          },
+          {
+            "id": "eac1c8e9c8123a44228d1afd8c216f20b9dc71d986e7d8c839c606f5096d0697",
+            "path": "technical/mobile/flutter-modularization-and-navigation.md",
+            "section": "Flutter Modularization and Navigation > Navigation state and deep links",
+            "partial": false
+          },
+          {
+            "id": "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+            "path": "technical/mobile/offline-first-and-synchronization.md",
+            "section": "Mobile Offline-First Architecture and Synchronization > Conflict, deletion, and retry policy",
+            "partial": false
+          },
+          {
+            "id": "80d0322395adc04ed9473ab9d1af1f3856180138f3515ad8110865be438aabd6",
+            "path": "technical/mobile/bloc-cubit-event-concurrency.md",
+            "section": "BLoC, Cubit, and Event Concurrency > Stale requests and cancellation tests",
+            "partial": false
+          },
+          {
+            "id": "53410cab9f1ae7b568e697eda3942f6497352df26cc320916e17bd8b5ad82670",
+            "path": "technical/mobile/flutter-modularization-and-navigation.md",
+            "section": "Flutter Modularization and Navigation > Route contracts and tests",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "eac1c8e9c8123a44228d1afd8c216f20b9dc71d986e7d8c839c606f5096d0697",
+            "retrieved_rank": 2,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "cbe51e71f25b4c00cbd583e22a654836c1fa1282974d4092f172348922e1f026",
+            "retrieved_rank": 3,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+            "retrieved_rank": 4,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "80d0322395adc04ed9473ab9d1af1f3856180138f3515ad8110865be438aabd6",
+            "retrieved_rank": 5,
+            "selected": true,
+            "selected_rank": 4,
+            "label": "E4",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "8f8a0415005a49ede7a641da6da5f5bd19c5a8eca3dcce4ab164da9c0c6ef1c6",
+            "retrieved_rank": 6,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "53410cab9f1ae7b568e697eda3942f6497352df26cc320916e17bd8b5ad82670",
+            "retrieved_rank": 7,
+            "selected": true,
+            "selected_rank": 5,
+            "label": "E5",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "635ca278accec51706b2eebc4bab533b11148ef1e3f2ec4d2334aa01bddd3fd6",
+            "retrieved_rank": 8,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "b0642e05a6b527912416c08b76be9c06a5ad6cd9263dbdd665dc4e6b032dd464",
+            "retrieved_rank": 9,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+            "retrieved_rank": 10,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "45ca34b7935ea3eaca918858ce3dca3be7a1128271180118f4d03c208841f4c7",
+            "retrieved_rank": 11,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          }
+        ],
+        "tokens": 1407,
+        "intent_coverage": null,
+        "latency_ms": {
+          "technical_search": 28.0437,
+          "adaptive_selection": 0.6112,
+          "context_builder": 1.2999
+        }
+      },
+      "v2": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+            "path": "technical/mobile/offline-first-and-synchronization.md",
+            "section": "Mobile Offline-First Architecture and Synchronization > Conflict, deletion, and retry policy",
+            "partial": false
+          },
+          {
+            "id": "eac1c8e9c8123a44228d1afd8c216f20b9dc71d986e7d8c839c606f5096d0697",
+            "path": "technical/mobile/flutter-modularization-and-navigation.md",
+            "section": "Flutter Modularization and Navigation > Navigation state and deep links",
+            "partial": false
+          },
+          {
+            "id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Cancellation, deadlines, and tests",
+            "partial": false
+          },
+          {
+            "id": "80d0322395adc04ed9473ab9d1af1f3856180138f3515ad8110865be438aabd6",
+            "path": "technical/mobile/bloc-cubit-event-concurrency.md",
+            "section": "BLoC, Cubit, and Event Concurrency > Stale requests and cancellation tests",
+            "partial": false
+          },
+          {
+            "id": "b0642e05a6b527912416c08b76be9c06a5ad6cd9263dbdd665dc4e6b032dd464",
+            "path": "technical/shared/distributed-systems-and-microservices.md",
+            "section": "Distributed Systems and Microservices > Independent failure and consistency",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0,
+              1
+            ]
+          },
+          {
+            "id": "eac1c8e9c8123a44228d1afd8c216f20b9dc71d986e7d8c839c606f5096d0697",
+            "retrieved_rank": 2,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "cbe51e71f25b4c00cbd583e22a654836c1fa1282974d4092f172348922e1f026",
+            "retrieved_rank": 3,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+            "retrieved_rank": 4,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0,
+              1
+            ]
+          },
+          {
+            "id": "80d0322395adc04ed9473ab9d1af1f3856180138f3515ad8110865be438aabd6",
+            "retrieved_rank": 5,
+            "selected": true,
+            "selected_rank": 4,
+            "label": "E4",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0,
+              1
+            ]
+          },
+          {
+            "id": "8f8a0415005a49ede7a641da6da5f5bd19c5a8eca3dcce4ab164da9c0c6ef1c6",
+            "retrieved_rank": 6,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "53410cab9f1ae7b568e697eda3942f6497352df26cc320916e17bd8b5ad82670",
+            "retrieved_rank": 7,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "635ca278accec51706b2eebc4bab533b11148ef1e3f2ec4d2334aa01bddd3fd6",
+            "retrieved_rank": 8,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "b0642e05a6b527912416c08b76be9c06a5ad6cd9263dbdd665dc4e6b032dd464",
+            "retrieved_rank": 9,
+            "selected": true,
+            "selected_rank": 5,
+            "label": "E5",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+            "retrieved_rank": 10,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "45ca34b7935ea3eaca918858ce3dca3be7a1128271180118f4d03c208841f4c7",
+            "retrieved_rank": 11,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          }
+        ],
+        "tokens": 1349,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "explanation",
+            "matched_candidates": [
+              "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+              "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+              "80d0322395adc04ed9473ab9d1af1f3856180138f3515ad8110865be438aabd6"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+                "matched_terms": [
+                  "client",
+                  "mutation"
+                ]
+              },
+              {
+                "chunk_id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+                "matched_terms": [
+                  "client",
+                  "queue"
+                ]
+              },
+              {
+                "chunk_id": "80d0322395adc04ed9473ab9d1af1f3856180138f3515ad8110865be438aabd6",
+                "matched_terms": [
+                  "client",
+                  "out"
+                ]
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "kind": "explanation",
+            "matched_candidates": [
+              "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+              "eac1c8e9c8123a44228d1afd8c216f20b9dc71d986e7d8c839c606f5096d0697",
+              "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+              "80d0322395adc04ed9473ab9d1af1f3856180138f3515ad8110865be438aabd6",
+              "b0642e05a6b527912416c08b76be9c06a5ad6cd9263dbdd665dc4e6b032dd464",
+              "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+                "matched_terms": [
+                  "duplicate",
+                  "prevent"
+                ]
+              },
+              {
+                "chunk_id": "eac1c8e9c8123a44228d1afd8c216f20b9dc71d986e7d8c839c606f5096d0697",
+                "matched_terms": [
+                  "preserve",
+                  "state"
+                ]
+              },
+              {
+                "chunk_id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+                "matched_terms": [
+                  "preserve"
+                ]
+              },
+              {
+                "chunk_id": "80d0322395adc04ed9473ab9d1af1f3856180138f3515ad8110865be438aabd6",
+                "matched_terms": [
+                  "duplicate",
+                  "prevent"
+                ]
+              },
+              {
+                "chunk_id": "b0642e05a6b527912416c08b76be9c06a5ad6cd9263dbdd665dc4e6b032dd464",
+                "matched_terms": [
+                  "identity",
+                  "prevent"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 30.7788,
+          "adaptive_selection": 2.0645,
+          "context_builder": 1.4849
+        }
+      },
+      "v2_fixed": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+            "path": "technical/mobile/offline-first-and-synchronization.md",
+            "section": "Mobile Offline-First Architecture and Synchronization > Conflict, deletion, and retry policy",
+            "partial": false
+          },
+          {
+            "id": "eac1c8e9c8123a44228d1afd8c216f20b9dc71d986e7d8c839c606f5096d0697",
+            "path": "technical/mobile/flutter-modularization-and-navigation.md",
+            "section": "Flutter Modularization and Navigation > Navigation state and deep links",
+            "partial": false
+          },
+          {
+            "id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Cancellation, deadlines, and tests",
+            "partial": false
+          },
+          {
+            "id": "80d0322395adc04ed9473ab9d1af1f3856180138f3515ad8110865be438aabd6",
+            "path": "technical/mobile/bloc-cubit-event-concurrency.md",
+            "section": "BLoC, Cubit, and Event Concurrency > Stale requests and cancellation tests",
+            "partial": false
+          },
+          {
+            "id": "b0642e05a6b527912416c08b76be9c06a5ad6cd9263dbdd665dc4e6b032dd464",
+            "path": "technical/shared/distributed-systems-and-microservices.md",
+            "section": "Distributed Systems and Microservices > Independent failure and consistency",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0,
+              1
+            ]
+          },
+          {
+            "id": "eac1c8e9c8123a44228d1afd8c216f20b9dc71d986e7d8c839c606f5096d0697",
+            "retrieved_rank": 2,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "cbe51e71f25b4c00cbd583e22a654836c1fa1282974d4092f172348922e1f026",
+            "retrieved_rank": 3,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+            "retrieved_rank": 4,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0,
+              1
+            ]
+          },
+          {
+            "id": "80d0322395adc04ed9473ab9d1af1f3856180138f3515ad8110865be438aabd6",
+            "retrieved_rank": 5,
+            "selected": true,
+            "selected_rank": 4,
+            "label": "E4",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0,
+              1
+            ]
+          },
+          {
+            "id": "8f8a0415005a49ede7a641da6da5f5bd19c5a8eca3dcce4ab164da9c0c6ef1c6",
+            "retrieved_rank": 6,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "53410cab9f1ae7b568e697eda3942f6497352df26cc320916e17bd8b5ad82670",
+            "retrieved_rank": 7,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "635ca278accec51706b2eebc4bab533b11148ef1e3f2ec4d2334aa01bddd3fd6",
+            "retrieved_rank": 8,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "b0642e05a6b527912416c08b76be9c06a5ad6cd9263dbdd665dc4e6b032dd464",
+            "retrieved_rank": 9,
+            "selected": true,
+            "selected_rank": 5,
+            "label": "E5",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+            "retrieved_rank": 10,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "45ca34b7935ea3eaca918858ce3dca3be7a1128271180118f4d03c208841f4c7",
+            "retrieved_rank": 11,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          }
+        ],
+        "tokens": 1349,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "explanation",
+            "matched_candidates": [
+              "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+              "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+              "80d0322395adc04ed9473ab9d1af1f3856180138f3515ad8110865be438aabd6"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+                "matched_terms": [
+                  "client",
+                  "mutation"
+                ]
+              },
+              {
+                "chunk_id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+                "matched_terms": [
+                  "client",
+                  "queue"
+                ]
+              },
+              {
+                "chunk_id": "80d0322395adc04ed9473ab9d1af1f3856180138f3515ad8110865be438aabd6",
+                "matched_terms": [
+                  "client",
+                  "out"
+                ]
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "kind": "explanation",
+            "matched_candidates": [
+              "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+              "eac1c8e9c8123a44228d1afd8c216f20b9dc71d986e7d8c839c606f5096d0697",
+              "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+              "80d0322395adc04ed9473ab9d1af1f3856180138f3515ad8110865be438aabd6",
+              "b0642e05a6b527912416c08b76be9c06a5ad6cd9263dbdd665dc4e6b032dd464",
+              "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+                "matched_terms": [
+                  "duplicate",
+                  "prevent"
+                ]
+              },
+              {
+                "chunk_id": "eac1c8e9c8123a44228d1afd8c216f20b9dc71d986e7d8c839c606f5096d0697",
+                "matched_terms": [
+                  "preserve",
+                  "state"
+                ]
+              },
+              {
+                "chunk_id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+                "matched_terms": [
+                  "preserve"
+                ]
+              },
+              {
+                "chunk_id": "80d0322395adc04ed9473ab9d1af1f3856180138f3515ad8110865be438aabd6",
+                "matched_terms": [
+                  "duplicate",
+                  "prevent"
+                ]
+              },
+              {
+                "chunk_id": "b0642e05a6b527912416c08b76be9c06a5ad6cd9263dbdd665dc4e6b032dd464",
+                "matched_terms": [
+                  "identity",
+                  "prevent"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 29.4615,
+          "adaptive_selection": 1.9723,
+          "context_builder": 1.3018
+        }
+      }
+    },
+    {
+      "case": {
+        "id": "hybrid-03",
+        "profile": "hybrid",
+        "split": "dev",
+        "question": "For CPU-heavy parsing on a Flutter client and many HTTP lookups on a Python service, where would you use Isolate.run, and where would you use asyncio?",
+        "difficulty": "medium",
+        "query_type": "term",
+        "expected": [
+          {
+            "path": "technical/mobile/dart-async-and-isolates.md",
+            "section": "Dart Asynchronous Programming and Isolates > Isolates for CPU-bound work",
+            "relevance": 2
+          },
+          {
+            "path": "technical/mobile/dart-async-and-isolates.md",
+            "section": "Dart Asynchronous Programming and Isolates > Futures, streams, and scheduling",
+            "relevance": 1
+          },
+          {
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Choosing an execution model",
+            "relevance": 2
+          }
+        ],
+        "unanswerable": false
+      },
+      "v1": {
+        "strategy": "hybrid",
+        "reason": null,
+        "selected": [
+          {
+            "id": "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+            "path": "technical/mobile/dart-async-and-isolates.md",
+            "section": "Dart Asynchronous Programming and Isolates > Isolates for CPU-bound work",
+            "partial": false
+          },
+          {
+            "id": "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Choosing an execution model",
+            "partial": false
+          },
+          {
+            "id": "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Structured concurrency and flow control",
+            "partial": false
+          },
+          {
+            "id": "abb167737997e019d290454c33e0a332fc5f12637d5bd0f64d1ff81dcbd54652",
+            "path": "technical/mobile/ios-lifecycle-and-native-integration.md",
+            "section": "iOS Lifecycle and Native Integration > Swift tasks and Flutter integration",
+            "partial": false
+          },
+          {
+            "id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Cancellation, deadlines, and tests",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+            "retrieved_rank": 2,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+            "retrieved_rank": 3,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "abb167737997e019d290454c33e0a332fc5f12637d5bd0f64d1ff81dcbd54652",
+            "retrieved_rank": 4,
+            "selected": true,
+            "selected_rank": 4,
+            "label": "E4",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+            "retrieved_rank": 5,
+            "selected": true,
+            "selected_rank": 5,
+            "label": "E5",
+            "context_reason": null,
+            "partial": false
+          }
+        ],
+        "tokens": 1476,
+        "intent_coverage": null,
+        "latency_ms": {
+          "technical_search": 10.7315,
+          "adaptive_selection": 0.1814,
+          "context_builder": 1.3454
+        }
+      },
+      "v2": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+            "path": "technical/mobile/dart-async-and-isolates.md",
+            "section": "Dart Asynchronous Programming and Isolates > Isolates for CPU-bound work",
+            "partial": false
+          },
+          {
+            "id": "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Choosing an execution model",
+            "partial": false
+          },
+          {
+            "id": "abb167737997e019d290454c33e0a332fc5f12637d5bd0f64d1ff81dcbd54652",
+            "path": "technical/mobile/ios-lifecycle-and-native-integration.md",
+            "section": "iOS Lifecycle and Native Integration > Swift tasks and Flutter integration",
+            "partial": false
+          },
+          {
+            "id": "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Structured concurrency and flow control",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+            "retrieved_rank": 2,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+            "retrieved_rank": 3,
+            "selected": true,
+            "selected_rank": 4,
+            "label": "E4",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_complementary_passage",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "abb167737997e019d290454c33e0a332fc5f12637d5bd0f64d1ff81dcbd54652",
+            "retrieved_rank": 4,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          }
+        ],
+        "tokens": 1217,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "explanation",
+            "matched_candidates": [
+              "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+              "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+              "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+              "abb167737997e019d290454c33e0a332fc5f12637d5bd0f64d1ff81dcbd54652"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+                "matched_terms": [
+                  "cpu",
+                  "isolate",
+                  "isolate.run",
+                  "run"
+                ]
+              },
+              {
+                "chunk_id": "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+                "matched_terms": [
+                  "asyncio",
+                  "client",
+                  "cpu",
+                  "python"
+                ]
+              },
+              {
+                "chunk_id": "abb167737997e019d290454c33e0a332fc5f12637d5bd0f64d1ff81dcbd54652",
+                "matched_terms": [
+                  "cpu",
+                  "heavy",
+                  "isolate"
+                ]
+              },
+              {
+                "chunk_id": "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+                "matched_terms": [
+                  "asyncio",
+                  "client",
+                  "python"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 11.0478,
+          "adaptive_selection": 1.2633,
+          "context_builder": 1.0157
+        }
+      },
+      "v2_fixed": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+            "path": "technical/mobile/dart-async-and-isolates.md",
+            "section": "Dart Asynchronous Programming and Isolates > Isolates for CPU-bound work",
+            "partial": false
+          },
+          {
+            "id": "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Choosing an execution model",
+            "partial": false
+          },
+          {
+            "id": "abb167737997e019d290454c33e0a332fc5f12637d5bd0f64d1ff81dcbd54652",
+            "path": "technical/mobile/ios-lifecycle-and-native-integration.md",
+            "section": "iOS Lifecycle and Native Integration > Swift tasks and Flutter integration",
+            "partial": false
+          },
+          {
+            "id": "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Structured concurrency and flow control",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+            "retrieved_rank": 2,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+            "retrieved_rank": 3,
+            "selected": true,
+            "selected_rank": 4,
+            "label": "E4",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_complementary_passage",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "abb167737997e019d290454c33e0a332fc5f12637d5bd0f64d1ff81dcbd54652",
+            "retrieved_rank": 4,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          }
+        ],
+        "tokens": 1217,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "explanation",
+            "matched_candidates": [
+              "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+              "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+              "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+              "abb167737997e019d290454c33e0a332fc5f12637d5bd0f64d1ff81dcbd54652"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+                "matched_terms": [
+                  "cpu",
+                  "isolate",
+                  "isolate.run",
+                  "run"
+                ]
+              },
+              {
+                "chunk_id": "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+                "matched_terms": [
+                  "asyncio",
+                  "client",
+                  "cpu",
+                  "python"
+                ]
+              },
+              {
+                "chunk_id": "abb167737997e019d290454c33e0a332fc5f12637d5bd0f64d1ff81dcbd54652",
+                "matched_terms": [
+                  "cpu",
+                  "heavy",
+                  "isolate"
+                ]
+              },
+              {
+                "chunk_id": "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+                "matched_terms": [
+                  "asyncio",
+                  "client",
+                  "python"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 10.874,
+          "adaptive_selection": 1.2031,
+          "context_builder": 0.9633
+        }
+      }
+    },
+    {
+      "case": {
+        "id": "hybrid-04",
+        "profile": "hybrid",
+        "split": "dev",
+        "question": "A mobile assistant searches its manuals. How should passages preserve code and identifiers, and how can you combine literal hits with relevant paraphrases?",
+        "difficulty": "hard",
+        "query_type": "complex",
+        "expected": [
+          {
+            "path": "technical/ai/rag-architecture-ingestion-and-chunking.md",
+            "section": "RAG Architecture, Ingestion, and Chunking > Chunking by structure and task",
+            "relevance": 2
+          },
+          {
+            "path": "technical/ai/bm25-hybrid-retrieval-and-reranking.md",
+            "section": "Retrieval, BM25, Hybrid Search, and Reranking > Candidate generation and lexical ranking",
+            "relevance": 2
+          },
+          {
+            "path": "technical/ai/bm25-hybrid-retrieval-and-reranking.md",
+            "section": "Retrieval, BM25, Hybrid Search, and Reranking > Rank fusion and cross-encoder reranking",
+            "relevance": 2
+          }
+        ],
+        "unanswerable": false
+      },
+      "v1": {
+        "strategy": "hybrid",
+        "reason": null,
+        "selected": [],
+        "candidates": [
+          {
+            "id": "30367b12c53675b20ed394586e9e9dd0c90da56e7ef5237e14ff84e5beb88312",
+            "retrieved_rank": 1,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+            "retrieved_rank": 2,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "230cc949e61f8688746eaa29ad264b5607b3093d7081f9acf0d102e60dfea578",
+            "retrieved_rank": 3,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "013cde1af3d29c9864bbc51dc1117dab2777c51e573a14565f76e8539f068ca7",
+            "retrieved_rank": 4,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "5eef65e6ad61184cf1196ec6d527a40c823e26649692a9bf55bda41831776896",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "013d7b68342387a8179da1bcff45d36a9a6cc3904844e87f17aa2e8dc7bba276",
+            "retrieved_rank": 6,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+            "retrieved_rank": 7,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "028e96adf845b8f65289e418b793774ae4413f685290c6cdefe157a0110ec8bc",
+            "retrieved_rank": 8,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "2c256a3e900bd7e23885a423ad61e990c3d27e8f1a8806681018e5d4b4981448",
+            "retrieved_rank": 9,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "1af2ba608210d4a79ca254b4ad99d5d00d068e42fc594437a04ecaa696cc67fc",
+            "retrieved_rank": 10,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "b1cf9768b179654c4e0c8c4668b0c0a6a1c7b9a482cef783cd2e9316bf84d496",
+            "retrieved_rank": 11,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "5af24c79a174fd8966cd8b6cdf006834fc0ea03ac8ce846886d4b490ba2fd539",
+            "retrieved_rank": 12,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "9e6c4d48f4a471ee19c752e4b7c11b084de307c38a58b0fd16bafeb8439745ae",
+            "retrieved_rank": 13,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          }
+        ],
+        "tokens": 0,
+        "intent_coverage": null,
+        "latency_ms": {
+          "technical_search": 39.0069,
+          "adaptive_selection": 2.7795,
+          "context_builder": 0.2052
+        }
+      },
+      "v2": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+            "path": "technical/ai/rag-architecture-ingestion-and-chunking.md",
+            "section": "RAG Architecture, Ingestion, and Chunking > Separating ingestion and serving",
+            "partial": false
+          },
+          {
+            "id": "230cc949e61f8688746eaa29ad264b5607b3093d7081f9acf0d102e60dfea578",
+            "path": "technical/ai/bm25-hybrid-retrieval-and-reranking.md",
+            "section": "Retrieval, BM25, Hybrid Search, and Reranking > Candidate generation and lexical ranking",
+            "partial": false
+          },
+          {
+            "id": "30367b12c53675b20ed394586e9e9dd0c90da56e7ef5237e14ff84e5beb88312",
+            "path": "technical/ai/rag-architecture-ingestion-and-chunking.md",
+            "section": "RAG Architecture, Ingestion, and Chunking > Chunking by structure and task",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "30367b12c53675b20ed394586e9e9dd0c90da56e7ef5237e14ff84e5beb88312",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_complementary_passage",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+            "retrieved_rank": 2,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              1,
+              2
+            ]
+          },
+          {
+            "id": "230cc949e61f8688746eaa29ad264b5607b3093d7081f9acf0d102e60dfea578",
+            "retrieved_rank": 3,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "013cde1af3d29c9864bbc51dc1117dab2777c51e573a14565f76e8539f068ca7",
+            "retrieved_rank": 4,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "5eef65e6ad61184cf1196ec6d527a40c823e26649692a9bf55bda41831776896",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "013d7b68342387a8179da1bcff45d36a9a6cc3904844e87f17aa2e8dc7bba276",
+            "retrieved_rank": 6,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+            "retrieved_rank": 7,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "028e96adf845b8f65289e418b793774ae4413f685290c6cdefe157a0110ec8bc",
+            "retrieved_rank": 8,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "2c256a3e900bd7e23885a423ad61e990c3d27e8f1a8806681018e5d4b4981448",
+            "retrieved_rank": 9,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "1af2ba608210d4a79ca254b4ad99d5d00d068e42fc594437a04ecaa696cc67fc",
+            "retrieved_rank": 10,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "b1cf9768b179654c4e0c8c4668b0c0a6a1c7b9a482cef783cd2e9316bf84d496",
+            "retrieved_rank": 11,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "5af24c79a174fd8966cd8b6cdf006834fc0ea03ac8ce846886d4b490ba2fd539",
+            "retrieved_rank": 12,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "9e6c4d48f4a471ee19c752e4b7c11b084de307c38a58b0fd16bafeb8439745ae",
+            "retrieved_rank": 13,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          }
+        ],
+        "tokens": 792,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "explanation",
+            "matched_candidates": [],
+            "included_support": []
+          },
+          {
+            "index": 1,
+            "kind": "implementation",
+            "matched_candidates": [
+              "30367b12c53675b20ed394586e9e9dd0c90da56e7ef5237e14ff84e5beb88312",
+              "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+              "230cc949e61f8688746eaa29ad264b5607b3093d7081f9acf0d102e60dfea578",
+              "013cde1af3d29c9864bbc51dc1117dab2777c51e573a14565f76e8539f068ca7",
+              "5eef65e6ad61184cf1196ec6d527a40c823e26649692a9bf55bda41831776896",
+              "b1cf9768b179654c4e0c8c4668b0c0a6a1c7b9a482cef783cd2e9316bf84d496"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+                "matched_terms": [
+                  "passage",
+                  "preserve"
+                ]
+              },
+              {
+                "chunk_id": "230cc949e61f8688746eaa29ad264b5607b3093d7081f9acf0d102e60dfea578",
+                "matched_terms": [
+                  "identifier",
+                  "preserve"
+                ]
+              },
+              {
+                "chunk_id": "30367b12c53675b20ed394586e9e9dd0c90da56e7ef5237e14ff84e5beb88312",
+                "matched_terms": [
+                  "passage",
+                  "preserve"
+                ]
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "kind": "implementation",
+            "matched_candidates": [
+              "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+                "matched_terms": [
+                  "relevant"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 43.8346,
+          "adaptive_selection": 5.9752,
+          "context_builder": 1.5227
+        }
+      },
+      "v2_fixed": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+            "path": "technical/ai/rag-architecture-ingestion-and-chunking.md",
+            "section": "RAG Architecture, Ingestion, and Chunking > Separating ingestion and serving",
+            "partial": false
+          },
+          {
+            "id": "230cc949e61f8688746eaa29ad264b5607b3093d7081f9acf0d102e60dfea578",
+            "path": "technical/ai/bm25-hybrid-retrieval-and-reranking.md",
+            "section": "Retrieval, BM25, Hybrid Search, and Reranking > Candidate generation and lexical ranking",
+            "partial": false
+          },
+          {
+            "id": "30367b12c53675b20ed394586e9e9dd0c90da56e7ef5237e14ff84e5beb88312",
+            "path": "technical/ai/rag-architecture-ingestion-and-chunking.md",
+            "section": "RAG Architecture, Ingestion, and Chunking > Chunking by structure and task",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "30367b12c53675b20ed394586e9e9dd0c90da56e7ef5237e14ff84e5beb88312",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_complementary_passage",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+            "retrieved_rank": 2,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              1,
+              2
+            ]
+          },
+          {
+            "id": "230cc949e61f8688746eaa29ad264b5607b3093d7081f9acf0d102e60dfea578",
+            "retrieved_rank": 3,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "013cde1af3d29c9864bbc51dc1117dab2777c51e573a14565f76e8539f068ca7",
+            "retrieved_rank": 4,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "5eef65e6ad61184cf1196ec6d527a40c823e26649692a9bf55bda41831776896",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "013d7b68342387a8179da1bcff45d36a9a6cc3904844e87f17aa2e8dc7bba276",
+            "retrieved_rank": 6,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+            "retrieved_rank": 7,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "028e96adf845b8f65289e418b793774ae4413f685290c6cdefe157a0110ec8bc",
+            "retrieved_rank": 8,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "2c256a3e900bd7e23885a423ad61e990c3d27e8f1a8806681018e5d4b4981448",
+            "retrieved_rank": 9,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "1af2ba608210d4a79ca254b4ad99d5d00d068e42fc594437a04ecaa696cc67fc",
+            "retrieved_rank": 10,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "b1cf9768b179654c4e0c8c4668b0c0a6a1c7b9a482cef783cd2e9316bf84d496",
+            "retrieved_rank": 11,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "5af24c79a174fd8966cd8b6cdf006834fc0ea03ac8ce846886d4b490ba2fd539",
+            "retrieved_rank": 12,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "9e6c4d48f4a471ee19c752e4b7c11b084de307c38a58b0fd16bafeb8439745ae",
+            "retrieved_rank": 13,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          }
+        ],
+        "tokens": 792,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "explanation",
+            "matched_candidates": [],
+            "included_support": []
+          },
+          {
+            "index": 1,
+            "kind": "implementation",
+            "matched_candidates": [
+              "30367b12c53675b20ed394586e9e9dd0c90da56e7ef5237e14ff84e5beb88312",
+              "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+              "230cc949e61f8688746eaa29ad264b5607b3093d7081f9acf0d102e60dfea578",
+              "013cde1af3d29c9864bbc51dc1117dab2777c51e573a14565f76e8539f068ca7",
+              "5eef65e6ad61184cf1196ec6d527a40c823e26649692a9bf55bda41831776896",
+              "b1cf9768b179654c4e0c8c4668b0c0a6a1c7b9a482cef783cd2e9316bf84d496"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+                "matched_terms": [
+                  "passage",
+                  "preserve"
+                ]
+              },
+              {
+                "chunk_id": "230cc949e61f8688746eaa29ad264b5607b3093d7081f9acf0d102e60dfea578",
+                "matched_terms": [
+                  "identifier",
+                  "preserve"
+                ]
+              },
+              {
+                "chunk_id": "30367b12c53675b20ed394586e9e9dd0c90da56e7ef5237e14ff84e5beb88312",
+                "matched_terms": [
+                  "passage",
+                  "preserve"
+                ]
+              }
+            ]
+          },
+          {
+            "index": 2,
+            "kind": "implementation",
+            "matched_candidates": [
+              "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+                "matched_terms": [
+                  "relevant"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 40.5447,
+          "adaptive_selection": 5.8256,
+          "context_builder": 1.5334
+        }
+      }
+    },
+    {
+      "case": {
+        "id": "hybrid-05",
+        "profile": "hybrid",
+        "split": "dev",
+        "question": "What makes a Dart route controller and a Python task group useful ownership boundaries for work that should stop when its caller goes away?",
+        "difficulty": "medium",
+        "query_type": "conceptual",
+        "expected": [
+          {
+            "path": "technical/mobile/flutter-clean-architecture-and-di.md",
+            "section": "Flutter Clean Architecture and Dependency Injection > Constructor injection and object lifetime",
+            "relevance": 1
+          },
+          {
+            "path": "technical/mobile/dart-async-and-isolates.md",
+            "section": "Dart Asynchronous Programming and Isolates > Reproducible concurrency tests",
+            "relevance": 1
+          },
+          {
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Structured concurrency and flow control",
+            "relevance": 2
+          },
+          {
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Cancellation, deadlines, and tests",
+            "relevance": 2
+          }
+        ],
+        "unanswerable": false
+      },
+      "v1": {
+        "strategy": "hybrid",
+        "reason": null,
+        "selected": [
+          {
+            "id": "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Structured concurrency and flow control",
+            "partial": false
+          },
+          {
+            "id": "50805bd75518340b2a86230b3cd312d26befe12e711966f2561bbc697382f9fe",
+            "path": "technical/mobile/dart-async-and-isolates.md",
+            "section": "Dart Asynchronous Programming and Isolates > Futures, streams, and scheduling",
+            "partial": false
+          },
+          {
+            "id": "4e70a60b7e0f9634810f0b9aeca18dce3068a0bda8988d6ba5ef4ed729c43bbc",
+            "path": "technical/mobile/flutter-modularization-and-navigation.md",
+            "section": "Flutter Modularization and Navigation > Feature package boundaries",
+            "partial": false
+          },
+          {
+            "id": "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+            "path": "technical/mobile/dart-async-and-isolates.md",
+            "section": "Dart Asynchronous Programming and Isolates > Isolates for CPU-bound work",
+            "partial": false
+          },
+          {
+            "id": "41dce2f524ce6f1b01f53be66e5722d233cc712126d5a0acd65c51021fbab777",
+            "path": "technical/ai/python-fundamentals-and-advanced-programming.md",
+            "section": "Python Fundamentals and Advanced Programming > Iterators, generators, and resource boundaries",
+            "partial": true
+          }
+        ],
+        "candidates": [
+          {
+            "id": "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "50805bd75518340b2a86230b3cd312d26befe12e711966f2561bbc697382f9fe",
+            "retrieved_rank": 2,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "4e70a60b7e0f9634810f0b9aeca18dce3068a0bda8988d6ba5ef4ed729c43bbc",
+            "retrieved_rank": 3,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+            "retrieved_rank": 4,
+            "selected": true,
+            "selected_rank": 4,
+            "label": "E4",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "41dce2f524ce6f1b01f53be66e5722d233cc712126d5a0acd65c51021fbab777",
+            "retrieved_rank": 5,
+            "selected": true,
+            "selected_rank": 5,
+            "label": "E5",
+            "context_reason": "context_budget",
+            "partial": true
+          }
+        ],
+        "tokens": 1453,
+        "intent_coverage": null,
+        "latency_ms": {
+          "technical_search": 10.3312,
+          "adaptive_selection": 0.1734,
+          "context_builder": 1.6097
+        }
+      },
+      "v2": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Structured concurrency and flow control",
+            "partial": false
+          },
+          {
+            "id": "4e70a60b7e0f9634810f0b9aeca18dce3068a0bda8988d6ba5ef4ed729c43bbc",
+            "path": "technical/mobile/flutter-modularization-and-navigation.md",
+            "section": "Flutter Modularization and Navigation > Feature package boundaries",
+            "partial": false
+          },
+          {
+            "id": "41dce2f524ce6f1b01f53be66e5722d233cc712126d5a0acd65c51021fbab777",
+            "path": "technical/ai/python-fundamentals-and-advanced-programming.md",
+            "section": "Python Fundamentals and Advanced Programming > Iterators, generators, and resource boundaries",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "50805bd75518340b2a86230b3cd312d26befe12e711966f2561bbc697382f9fe",
+            "retrieved_rank": 2,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "4e70a60b7e0f9634810f0b9aeca18dce3068a0bda8988d6ba5ef4ed729c43bbc",
+            "retrieved_rank": 3,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+            "retrieved_rank": 4,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "41dce2f524ce6f1b01f53be66e5722d233cc712126d5a0acd65c51021fbab777",
+            "retrieved_rank": 5,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          }
+        ],
+        "tokens": 964,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "explanation",
+            "matched_candidates": [
+              "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+              "50805bd75518340b2a86230b3cd312d26befe12e711966f2561bbc697382f9fe",
+              "4e70a60b7e0f9634810f0b9aeca18dce3068a0bda8988d6ba5ef4ed729c43bbc",
+              "41dce2f524ce6f1b01f53be66e5722d233cc712126d5a0acd65c51021fbab777"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+                "matched_terms": [
+                  "python",
+                  "taskgroup"
+                ]
+              },
+              {
+                "chunk_id": "4e70a60b7e0f9634810f0b9aeca18dce3068a0bda8988d6ba5ef4ed729c43bbc",
+                "matched_terms": [
+                  "make",
+                  "ownership",
+                  "route"
+                ]
+              },
+              {
+                "chunk_id": "41dce2f524ce6f1b01f53be66e5722d233cc712126d5a0acd65c51021fbab777",
+                "matched_terms": [
+                  "caller",
+                  "ownership",
+                  "python"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 10.615,
+          "adaptive_selection": 1.3146,
+          "context_builder": 0.7047
+        }
+      },
+      "v2_fixed": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Structured concurrency and flow control",
+            "partial": false
+          },
+          {
+            "id": "4e70a60b7e0f9634810f0b9aeca18dce3068a0bda8988d6ba5ef4ed729c43bbc",
+            "path": "technical/mobile/flutter-modularization-and-navigation.md",
+            "section": "Flutter Modularization and Navigation > Feature package boundaries",
+            "partial": false
+          },
+          {
+            "id": "41dce2f524ce6f1b01f53be66e5722d233cc712126d5a0acd65c51021fbab777",
+            "path": "technical/ai/python-fundamentals-and-advanced-programming.md",
+            "section": "Python Fundamentals and Advanced Programming > Iterators, generators, and resource boundaries",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "50805bd75518340b2a86230b3cd312d26befe12e711966f2561bbc697382f9fe",
+            "retrieved_rank": 2,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "4e70a60b7e0f9634810f0b9aeca18dce3068a0bda8988d6ba5ef4ed729c43bbc",
+            "retrieved_rank": 3,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+            "retrieved_rank": 4,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "41dce2f524ce6f1b01f53be66e5722d233cc712126d5a0acd65c51021fbab777",
+            "retrieved_rank": 5,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          }
+        ],
+        "tokens": 964,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "explanation",
+            "matched_candidates": [
+              "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+              "50805bd75518340b2a86230b3cd312d26befe12e711966f2561bbc697382f9fe",
+              "4e70a60b7e0f9634810f0b9aeca18dce3068a0bda8988d6ba5ef4ed729c43bbc",
+              "41dce2f524ce6f1b01f53be66e5722d233cc712126d5a0acd65c51021fbab777"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "bb7f8a5fddf89da48d803bd2303eed597ae99871da014758ea6851b261be6316",
+                "matched_terms": [
+                  "python",
+                  "taskgroup"
+                ]
+              },
+              {
+                "chunk_id": "4e70a60b7e0f9634810f0b9aeca18dce3068a0bda8988d6ba5ef4ed729c43bbc",
+                "matched_terms": [
+                  "make",
+                  "ownership",
+                  "route"
+                ]
+              },
+              {
+                "chunk_id": "41dce2f524ce6f1b01f53be66e5722d233cc712126d5a0acd65c51021fbab777",
+                "matched_terms": [
+                  "caller",
+                  "ownership",
+                  "python"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 11.3636,
+          "adaptive_selection": 1.3265,
+          "context_builder": 0.6858
+        }
+      }
+    },
+    {
+      "case": {
+        "id": "hybrid-06",
+        "profile": "hybrid",
+        "split": "dev",
+        "question": "An assistant's recommendation engine is behind a canary release. Which generation-specific signals and rollout criteria tell you whether it is safe to promote?",
+        "difficulty": "medium",
+        "query_type": "scenario",
+        "expected": [
+          {
+            "path": "technical/shared/cicd-and-observability.md",
+            "section": "CI/CD and Observability > Rollout, rollback, and migrations",
+            "relevance": 2
+          },
+          {
+            "path": "technical/shared/cicd-and-observability.md",
+            "section": "CI/CD and Observability > Signals and verification",
+            "relevance": 1
+          },
+          {
+            "path": "technical/ai/llm-evaluation-hallucinations-and-observability.md",
+            "section": "LLM Evaluation, Hallucinations, and Observability > Production observability and regression gates",
+            "relevance": 2
+          },
+          {
+            "path": "technical/ai/llm-inference-tokenization-and-context.md",
+            "section": "LLM Inference, Tokenization, and Context Windows > Measuring inference and testing limits",
+            "relevance": 1
+          }
+        ],
+        "unanswerable": false
+      },
+      "v1": {
+        "strategy": "hybrid",
+        "reason": null,
+        "selected": [
+          {
+            "id": "f798226980ddc3ae44f76d293b48d8c4ef65bead203aeb23f6dd63ecfd5f1b83",
+            "path": "technical/shared/cicd-and-observability.md",
+            "section": "CI/CD and Observability > Rollout, rollback, and migrations",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "f798226980ddc3ae44f76d293b48d8c4ef65bead203aeb23f6dd63ecfd5f1b83",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "028e96adf845b8f65289e418b793774ae4413f685290c6cdefe157a0110ec8bc",
+            "retrieved_rank": 2,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "a2ed71e19df9db542195523a89982c9c3078a3afac07a235322dfb7aae775227",
+            "retrieved_rank": 3,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "822f634c63fa1ab31f58ed848d1852a315787ef08abf9f6467cb3da43190e5dd",
+            "retrieved_rank": 4,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "144f90f80f34e768433d55ab94dce581227f49c28c644f6bee2d24fe766bd3da",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "7216ac1367c7d88a6db225fb26c4e25ac289367b47963b297461ee7025ecfe78",
+            "retrieved_rank": 6,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "af318bf41c63a2c55395f962f0e12eb206d340b6ee1e3f86a7f76a551ec78d74",
+            "retrieved_rank": 7,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          }
+        ],
+        "tokens": 253,
+        "intent_coverage": null,
+        "latency_ms": {
+          "technical_search": 35.4465,
+          "adaptive_selection": 1.2867,
+          "context_builder": 0.66
+        }
+      },
+      "v2": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "f798226980ddc3ae44f76d293b48d8c4ef65bead203aeb23f6dd63ecfd5f1b83",
+            "path": "technical/shared/cicd-and-observability.md",
+            "section": "CI/CD and Observability > Rollout, rollback, and migrations",
+            "partial": false
+          },
+          {
+            "id": "028e96adf845b8f65289e418b793774ae4413f685290c6cdefe157a0110ec8bc",
+            "path": "technical/mobile/flutter-fundamentals.md",
+            "section": "Flutter Fundamentals > What Flutter is and why teams use it",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "f798226980ddc3ae44f76d293b48d8c4ef65bead203aeb23f6dd63ecfd5f1b83",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0,
+              1
+            ]
+          },
+          {
+            "id": "028e96adf845b8f65289e418b793774ae4413f685290c6cdefe157a0110ec8bc",
+            "retrieved_rank": 2,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "a2ed71e19df9db542195523a89982c9c3078a3afac07a235322dfb7aae775227",
+            "retrieved_rank": 3,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "822f634c63fa1ab31f58ed848d1852a315787ef08abf9f6467cb3da43190e5dd",
+            "retrieved_rank": 4,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "144f90f80f34e768433d55ab94dce581227f49c28c644f6bee2d24fe766bd3da",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "7216ac1367c7d88a6db225fb26c4e25ac289367b47963b297461ee7025ecfe78",
+            "retrieved_rank": 6,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "af318bf41c63a2c55395f962f0e12eb206d340b6ee1e3f86a7f76a551ec78d74",
+            "retrieved_rank": 7,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          }
+        ],
+        "tokens": 539,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "explanation",
+            "matched_candidates": [
+              "f798226980ddc3ae44f76d293b48d8c4ef65bead203aeb23f6dd63ecfd5f1b83",
+              "028e96adf845b8f65289e418b793774ae4413f685290c6cdefe157a0110ec8bc",
+              "144f90f80f34e768433d55ab94dce581227f49c28c644f6bee2d24fe766bd3da"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "f798226980ddc3ae44f76d293b48d8c4ef65bead203aeb23f6dd63ecfd5f1b83",
+                "matched_terms": [
+                  "canary"
+                ]
+              },
+              {
+                "chunk_id": "028e96adf845b8f65289e418b793774ae4413f685290c6cdefe157a0110ec8bc",
+                "matched_terms": [
+                  "engine",
+                  "release"
+                ]
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "kind": "explanation",
+            "matched_candidates": [
+              "f798226980ddc3ae44f76d293b48d8c4ef65bead203aeb23f6dd63ecfd5f1b83"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "f798226980ddc3ae44f76d293b48d8c4ef65bead203aeb23f6dd63ecfd5f1b83",
+                "matched_terms": [
+                  "criteria",
+                  "rollout"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 33.227,
+          "adaptive_selection": 3.153,
+          "context_builder": 1.0662
+        }
+      },
+      "v2_fixed": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "f798226980ddc3ae44f76d293b48d8c4ef65bead203aeb23f6dd63ecfd5f1b83",
+            "path": "technical/shared/cicd-and-observability.md",
+            "section": "CI/CD and Observability > Rollout, rollback, and migrations",
+            "partial": false
+          },
+          {
+            "id": "028e96adf845b8f65289e418b793774ae4413f685290c6cdefe157a0110ec8bc",
+            "path": "technical/mobile/flutter-fundamentals.md",
+            "section": "Flutter Fundamentals > What Flutter is and why teams use it",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "f798226980ddc3ae44f76d293b48d8c4ef65bead203aeb23f6dd63ecfd5f1b83",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0,
+              1
+            ]
+          },
+          {
+            "id": "028e96adf845b8f65289e418b793774ae4413f685290c6cdefe157a0110ec8bc",
+            "retrieved_rank": 2,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "a2ed71e19df9db542195523a89982c9c3078a3afac07a235322dfb7aae775227",
+            "retrieved_rank": 3,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "822f634c63fa1ab31f58ed848d1852a315787ef08abf9f6467cb3da43190e5dd",
+            "retrieved_rank": 4,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "144f90f80f34e768433d55ab94dce581227f49c28c644f6bee2d24fe766bd3da",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "7216ac1367c7d88a6db225fb26c4e25ac289367b47963b297461ee7025ecfe78",
+            "retrieved_rank": 6,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "af318bf41c63a2c55395f962f0e12eb206d340b6ee1e3f86a7f76a551ec78d74",
+            "retrieved_rank": 7,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          }
+        ],
+        "tokens": 539,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "explanation",
+            "matched_candidates": [
+              "f798226980ddc3ae44f76d293b48d8c4ef65bead203aeb23f6dd63ecfd5f1b83",
+              "028e96adf845b8f65289e418b793774ae4413f685290c6cdefe157a0110ec8bc",
+              "144f90f80f34e768433d55ab94dce581227f49c28c644f6bee2d24fe766bd3da"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "f798226980ddc3ae44f76d293b48d8c4ef65bead203aeb23f6dd63ecfd5f1b83",
+                "matched_terms": [
+                  "canary"
+                ]
+              },
+              {
+                "chunk_id": "028e96adf845b8f65289e418b793774ae4413f685290c6cdefe157a0110ec8bc",
+                "matched_terms": [
+                  "engine",
+                  "release"
+                ]
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "kind": "explanation",
+            "matched_candidates": [
+              "f798226980ddc3ae44f76d293b48d8c4ef65bead203aeb23f6dd63ecfd5f1b83"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "f798226980ddc3ae44f76d293b48d8c4ef65bead203aeb23f6dd63ecfd5f1b83",
+                "matched_terms": [
+                  "criteria",
+                  "rollout"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 33.736,
+          "adaptive_selection": 3.458,
+          "context_builder": 1.1058
+        }
+      }
+    },
+    {
+      "case": {
+        "id": "hybrid-07",
+        "profile": "hybrid",
+        "split": "dev",
+        "question": "Two workshops provide near-identical guidance, and the assistant repeats both passages. Where can you keep the search results and the final prompt from wasting slots on repetitions?",
+        "difficulty": "medium",
+        "query_type": "paraphrase",
+        "expected": [
+          {
+            "path": "technical/ai/rag-architecture-ingestion-and-chunking.md",
+            "section": "RAG Architecture, Ingestion, and Chunking > Separating ingestion and serving",
+            "relevance": 2
+          },
+          {
+            "path": "technical/ai/rag-architecture-ingestion-and-chunking.md",
+            "section": "RAG Architecture, Ingestion, and Chunking > Chunking by structure and task",
+            "relevance": 2
+          },
+          {
+            "path": "technical/ai/bm25-hybrid-retrieval-and-reranking.md",
+            "section": "Retrieval, BM25, Hybrid Search, and Reranking > Rank fusion and cross-encoder reranking",
+            "relevance": 1
+          }
+        ],
+        "unanswerable": false
+      },
+      "v1": {
+        "strategy": "hybrid",
+        "reason": null,
+        "selected": [
+          {
+            "id": "b1cf9768b179654c4e0c8c4668b0c0a6a1c7b9a482cef783cd2e9316bf84d496",
+            "path": "technical/ai/bm25-hybrid-retrieval-and-reranking.md",
+            "section": "Retrieval, BM25, Hybrid Search, and Reranking > Evaluation and failure cases",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "d6dc92030738ca8804b57739f58d6d2abcab1b9cfcd3dc31603a9d5cb1b975c0",
+            "retrieved_rank": 1,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "af45d00f979b6f4e9af312d61328936c661b6dc580e0eaaa51447b722d4718d0",
+            "retrieved_rank": 2,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "30367b12c53675b20ed394586e9e9dd0c90da56e7ef5237e14ff84e5beb88312",
+            "retrieved_rank": 3,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "b1cf9768b179654c4e0c8c4668b0c0a6a1c7b9a482cef783cd2e9316bf84d496",
+            "retrieved_rank": 4,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "230cc949e61f8688746eaa29ad264b5607b3093d7081f9acf0d102e60dfea578",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          }
+        ],
+        "tokens": 369,
+        "intent_coverage": null,
+        "latency_ms": {
+          "technical_search": 10.2216,
+          "adaptive_selection": 0.1876,
+          "context_builder": 0.2576
+        }
+      },
+      "v2": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "b1cf9768b179654c4e0c8c4668b0c0a6a1c7b9a482cef783cd2e9316bf84d496",
+            "path": "technical/ai/bm25-hybrid-retrieval-and-reranking.md",
+            "section": "Retrieval, BM25, Hybrid Search, and Reranking > Evaluation and failure cases",
+            "partial": false
+          },
+          {
+            "id": "d6dc92030738ca8804b57739f58d6d2abcab1b9cfcd3dc31603a9d5cb1b975c0",
+            "path": "technical/mobile/bloc-cubit-event-concurrency.md",
+            "section": "BLoC, Cubit, and Event Concurrency > Choosing an EventTransformer",
+            "partial": false
+          },
+          {
+            "id": "30367b12c53675b20ed394586e9e9dd0c90da56e7ef5237e14ff84e5beb88312",
+            "path": "technical/ai/rag-architecture-ingestion-and-chunking.md",
+            "section": "RAG Architecture, Ingestion, and Chunking > Chunking by structure and task",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "d6dc92030738ca8804b57739f58d6d2abcab1b9cfcd3dc31603a9d5cb1b975c0",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "af45d00f979b6f4e9af312d61328936c661b6dc580e0eaaa51447b722d4718d0",
+            "retrieved_rank": 2,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "30367b12c53675b20ed394586e9e9dd0c90da56e7ef5237e14ff84e5beb88312",
+            "retrieved_rank": 3,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "b1cf9768b179654c4e0c8c4668b0c0a6a1c7b9a482cef783cd2e9316bf84d496",
+            "retrieved_rank": 4,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "230cc949e61f8688746eaa29ad264b5607b3093d7081f9acf0d102e60dfea578",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          }
+        ],
+        "tokens": 1009,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "explanation",
+            "matched_candidates": [
+              "d6dc92030738ca8804b57739f58d6d2abcab1b9cfcd3dc31603a9d5cb1b975c0",
+              "30367b12c53675b20ed394586e9e9dd0c90da56e7ef5237e14ff84e5beb88312",
+              "b1cf9768b179654c4e0c8c4668b0c0a6a1c7b9a482cef783cd2e9316bf84d496"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "b1cf9768b179654c4e0c8c4668b0c0a6a1c7b9a482cef783cd2e9316bf84d496",
+                "matched_terms": [
+                  "final",
+                  "passage"
+                ]
+              },
+              {
+                "chunk_id": "d6dc92030738ca8804b57739f58d6d2abcab1b9cfcd3dc31603a9d5cb1b975c0",
+                "matched_terms": [
+                  "final",
+                  "search"
+                ]
+              },
+              {
+                "chunk_id": "30367b12c53675b20ed394586e9e9dd0c90da56e7ef5237e14ff84e5beb88312",
+                "matched_terms": [
+                  "passage",
+                  "prompt"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 11.0191,
+          "adaptive_selection": 2.083,
+          "context_builder": 1.6255
+        }
+      },
+      "v2_fixed": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "b1cf9768b179654c4e0c8c4668b0c0a6a1c7b9a482cef783cd2e9316bf84d496",
+            "path": "technical/ai/bm25-hybrid-retrieval-and-reranking.md",
+            "section": "Retrieval, BM25, Hybrid Search, and Reranking > Evaluation and failure cases",
+            "partial": false
+          },
+          {
+            "id": "d6dc92030738ca8804b57739f58d6d2abcab1b9cfcd3dc31603a9d5cb1b975c0",
+            "path": "technical/mobile/bloc-cubit-event-concurrency.md",
+            "section": "BLoC, Cubit, and Event Concurrency > Choosing an EventTransformer",
+            "partial": false
+          },
+          {
+            "id": "30367b12c53675b20ed394586e9e9dd0c90da56e7ef5237e14ff84e5beb88312",
+            "path": "technical/ai/rag-architecture-ingestion-and-chunking.md",
+            "section": "RAG Architecture, Ingestion, and Chunking > Chunking by structure and task",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "d6dc92030738ca8804b57739f58d6d2abcab1b9cfcd3dc31603a9d5cb1b975c0",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "af45d00f979b6f4e9af312d61328936c661b6dc580e0eaaa51447b722d4718d0",
+            "retrieved_rank": 2,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "30367b12c53675b20ed394586e9e9dd0c90da56e7ef5237e14ff84e5beb88312",
+            "retrieved_rank": 3,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "b1cf9768b179654c4e0c8c4668b0c0a6a1c7b9a482cef783cd2e9316bf84d496",
+            "retrieved_rank": 4,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "230cc949e61f8688746eaa29ad264b5607b3093d7081f9acf0d102e60dfea578",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          }
+        ],
+        "tokens": 1009,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "explanation",
+            "matched_candidates": [
+              "d6dc92030738ca8804b57739f58d6d2abcab1b9cfcd3dc31603a9d5cb1b975c0",
+              "30367b12c53675b20ed394586e9e9dd0c90da56e7ef5237e14ff84e5beb88312",
+              "b1cf9768b179654c4e0c8c4668b0c0a6a1c7b9a482cef783cd2e9316bf84d496"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "b1cf9768b179654c4e0c8c4668b0c0a6a1c7b9a482cef783cd2e9316bf84d496",
+                "matched_terms": [
+                  "final",
+                  "passage"
+                ]
+              },
+              {
+                "chunk_id": "d6dc92030738ca8804b57739f58d6d2abcab1b9cfcd3dc31603a9d5cb1b975c0",
+                "matched_terms": [
+                  "final",
+                  "search"
+                ]
+              },
+              {
+                "chunk_id": "30367b12c53675b20ed394586e9e9dd0c90da56e7ef5237e14ff84e5beb88312",
+                "matched_terms": [
+                  "passage",
+                  "prompt"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 10.3395,
+          "adaptive_selection": 1.0434,
+          "context_builder": 0.7927
+        }
+      }
+    },
+    {
+      "case": {
+        "id": "hybrid-08",
+        "profile": "hybrid",
+        "split": "dev",
+        "question": "A native plugin sends frames so quickly that the Python service cannot process them. What should be bounded at the platform boundary and in the server's event loop?",
+        "difficulty": "hard",
+        "query_type": "scenario",
+        "expected": [
+          {
+            "path": "technical/mobile/flutter-platform-channels-and-pigeon.md",
+            "section": "Flutter Platform Channels and Pigeon > Threading, errors, and integration tests",
+            "relevance": 2
+          },
+          {
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Structured concurrency and flow control",
+            "relevance": 2
+          },
+          {
+            "path": "technical/shared/system-design-fundamentals.md",
+            "section": "System Design Fundamentals > Partitioning, caching, and backpressure",
+            "relevance": 1
+          }
+        ],
+        "unanswerable": false
+      },
+      "v1": {
+        "strategy": "hybrid",
+        "reason": null,
+        "selected": [
+          {
+            "id": "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Choosing an execution model",
+            "partial": false
+          },
+          {
+            "id": "b598d93c546e38d9327b1f98f78079d334608a82d40311e13a23033638eb9a91",
+            "path": "technical/mobile/flutter-platform-channels-and-pigeon.md",
+            "section": "Flutter Platform Channels and Pigeon > Threading, errors, and integration tests",
+            "partial": false
+          },
+          {
+            "id": "144f90f80f34e768433d55ab94dce581227f49c28c644f6bee2d24fe766bd3da",
+            "path": "technical/mobile/android-lifecycle-and-native-integration.md",
+            "section": "Android Lifecycle and Native Integration > Host API ownership in a Flutter plugin",
+            "partial": false
+          },
+          {
+            "id": "7216ac1367c7d88a6db225fb26c4e25ac289367b47963b297461ee7025ecfe78",
+            "path": "technical/mobile/flutter-platform-channels-and-pigeon.md",
+            "section": "Flutter Platform Channels and Pigeon > Choosing a Flutter-to-host transport",
+            "partial": false
+          },
+          {
+            "id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Cancellation, deadlines, and tests",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+            "retrieved_rank": 2,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "b598d93c546e38d9327b1f98f78079d334608a82d40311e13a23033638eb9a91",
+            "retrieved_rank": 3,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "7216ac1367c7d88a6db225fb26c4e25ac289367b47963b297461ee7025ecfe78",
+            "retrieved_rank": 4,
+            "selected": true,
+            "selected_rank": 4,
+            "label": "E4",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "144f90f80f34e768433d55ab94dce581227f49c28c644f6bee2d24fe766bd3da",
+            "retrieved_rank": 5,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "b7b5b9c7f505a5f1e9ece550d0dd39cc8cebc0273b52870c7d605fe240d40565",
+            "retrieved_rank": 6,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+            "retrieved_rank": 7,
+            "selected": true,
+            "selected_rank": 5,
+            "label": "E5",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+            "retrieved_rank": 8,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "d6dc92030738ca8804b57739f58d6d2abcab1b9cfcd3dc31603a9d5cb1b975c0",
+            "retrieved_rank": 9,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "c7aaefedfb1f65e9055a765619b960e82d48615b1d13d16c6799b98f882a5a89",
+            "retrieved_rank": 10,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          }
+        ],
+        "tokens": 1329,
+        "intent_coverage": null,
+        "latency_ms": {
+          "technical_search": 33.2073,
+          "adaptive_selection": 1.5324,
+          "context_builder": 3.1557
+        }
+      },
+      "v2": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Choosing an execution model",
+            "partial": false
+          },
+          {
+            "id": "b598d93c546e38d9327b1f98f78079d334608a82d40311e13a23033638eb9a91",
+            "path": "technical/mobile/flutter-platform-channels-and-pigeon.md",
+            "section": "Flutter Platform Channels and Pigeon > Threading, errors, and integration tests",
+            "partial": false
+          },
+          {
+            "id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Cancellation, deadlines, and tests",
+            "partial": false
+          },
+          {
+            "id": "c7aaefedfb1f65e9055a765619b960e82d48615b1d13d16c6799b98f882a5a89",
+            "path": "technical/ai/llm-inference-tokenization-and-context.md",
+            "section": "LLM Inference, Tokenization, and Context Windows > Measuring inference and testing limits",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0,
+              1
+            ]
+          },
+          {
+            "id": "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+            "retrieved_rank": 2,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              0,
+              1
+            ]
+          },
+          {
+            "id": "b598d93c546e38d9327b1f98f78079d334608a82d40311e13a23033638eb9a91",
+            "retrieved_rank": 3,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0,
+              1
+            ]
+          },
+          {
+            "id": "7216ac1367c7d88a6db225fb26c4e25ac289367b47963b297461ee7025ecfe78",
+            "retrieved_rank": 4,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "144f90f80f34e768433d55ab94dce581227f49c28c644f6bee2d24fe766bd3da",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "b7b5b9c7f505a5f1e9ece550d0dd39cc8cebc0273b52870c7d605fe240d40565",
+            "retrieved_rank": 6,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+            "retrieved_rank": 7,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+            "retrieved_rank": 8,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "d6dc92030738ca8804b57739f58d6d2abcab1b9cfcd3dc31603a9d5cb1b975c0",
+            "retrieved_rank": 9,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "c7aaefedfb1f65e9055a765619b960e82d48615b1d13d16c6799b98f882a5a89",
+            "retrieved_rank": 10,
+            "selected": true,
+            "selected_rank": 4,
+            "label": "E4",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              1
+            ]
+          }
+        ],
+        "tokens": 1118,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "explanation",
+            "matched_candidates": [
+              "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+              "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+              "b598d93c546e38d9327b1f98f78079d334608a82d40311e13a23033638eb9a91",
+              "144f90f80f34e768433d55ab94dce581227f49c28c644f6bee2d24fe766bd3da",
+              "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+                "matched_terms": [
+                  "process",
+                  "python"
+                ]
+              },
+              {
+                "chunk_id": "b598d93c546e38d9327b1f98f78079d334608a82d40311e13a23033638eb9a91",
+                "matched_terms": [
+                  "frame",
+                  "plugin"
+                ]
+              },
+              {
+                "chunk_id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+                "matched_terms": [
+                  "so"
+                ]
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "kind": "explanation",
+            "matched_candidates": [
+              "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+              "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+              "b598d93c546e38d9327b1f98f78079d334608a82d40311e13a23033638eb9a91",
+              "7216ac1367c7d88a6db225fb26c4e25ac289367b47963b297461ee7025ecfe78",
+              "d6dc92030738ca8804b57739f58d6d2abcab1b9cfcd3dc31603a9d5cb1b975c0",
+              "c7aaefedfb1f65e9055a765619b960e82d48615b1d13d16c6799b98f882a5a89"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+                "matched_terms": [
+                  "event",
+                  "loop"
+                ]
+              },
+              {
+                "chunk_id": "b598d93c546e38d9327b1f98f78079d334608a82d40311e13a23033638eb9a91",
+                "matched_terms": [
+                  "event",
+                  "platform"
+                ]
+              },
+              {
+                "chunk_id": "c7aaefedfb1f65e9055a765619b960e82d48615b1d13d16c6799b98f882a5a89",
+                "matched_terms": [
+                  "server"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 33.037,
+          "adaptive_selection": 3.9948,
+          "context_builder": 1.6738
+        }
+      },
+      "v2_fixed": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Choosing an execution model",
+            "partial": false
+          },
+          {
+            "id": "b598d93c546e38d9327b1f98f78079d334608a82d40311e13a23033638eb9a91",
+            "path": "technical/mobile/flutter-platform-channels-and-pigeon.md",
+            "section": "Flutter Platform Channels and Pigeon > Threading, errors, and integration tests",
+            "partial": false
+          },
+          {
+            "id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+            "path": "technical/ai/python-asyncio-and-concurrency.md",
+            "section": "Python asyncio and Concurrency > Cancellation, deadlines, and tests",
+            "partial": false
+          },
+          {
+            "id": "c7aaefedfb1f65e9055a765619b960e82d48615b1d13d16c6799b98f882a5a89",
+            "path": "technical/ai/llm-inference-tokenization-and-context.md",
+            "section": "LLM Inference, Tokenization, and Context Windows > Measuring inference and testing limits",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0,
+              1
+            ]
+          },
+          {
+            "id": "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+            "retrieved_rank": 2,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              0,
+              1
+            ]
+          },
+          {
+            "id": "b598d93c546e38d9327b1f98f78079d334608a82d40311e13a23033638eb9a91",
+            "retrieved_rank": 3,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0,
+              1
+            ]
+          },
+          {
+            "id": "7216ac1367c7d88a6db225fb26c4e25ac289367b47963b297461ee7025ecfe78",
+            "retrieved_rank": 4,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "144f90f80f34e768433d55ab94dce581227f49c28c644f6bee2d24fe766bd3da",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "b7b5b9c7f505a5f1e9ece550d0dd39cc8cebc0273b52870c7d605fe240d40565",
+            "retrieved_rank": 6,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+            "retrieved_rank": 7,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+            "retrieved_rank": 8,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "d6dc92030738ca8804b57739f58d6d2abcab1b9cfcd3dc31603a9d5cb1b975c0",
+            "retrieved_rank": 9,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              1
+            ]
+          },
+          {
+            "id": "c7aaefedfb1f65e9055a765619b960e82d48615b1d13d16c6799b98f882a5a89",
+            "retrieved_rank": 10,
+            "selected": true,
+            "selected_rank": 4,
+            "label": "E4",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              1
+            ]
+          }
+        ],
+        "tokens": 1118,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "explanation",
+            "matched_candidates": [
+              "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+              "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+              "b598d93c546e38d9327b1f98f78079d334608a82d40311e13a23033638eb9a91",
+              "144f90f80f34e768433d55ab94dce581227f49c28c644f6bee2d24fe766bd3da",
+              "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+                "matched_terms": [
+                  "process",
+                  "python"
+                ]
+              },
+              {
+                "chunk_id": "b598d93c546e38d9327b1f98f78079d334608a82d40311e13a23033638eb9a91",
+                "matched_terms": [
+                  "frame",
+                  "plugin"
+                ]
+              },
+              {
+                "chunk_id": "e0b6143714b9af7117115554bacca1e14b4f17fa97daf21c09c95cda5c11c36a",
+                "matched_terms": [
+                  "so"
+                ]
+              }
+            ]
+          },
+          {
+            "index": 1,
+            "kind": "explanation",
+            "matched_candidates": [
+              "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+              "3746ebe8b1f1e3b07747fd08888279dfc32c049c7dd11fd71188e4fd5c1ba141",
+              "b598d93c546e38d9327b1f98f78079d334608a82d40311e13a23033638eb9a91",
+              "7216ac1367c7d88a6db225fb26c4e25ac289367b47963b297461ee7025ecfe78",
+              "d6dc92030738ca8804b57739f58d6d2abcab1b9cfcd3dc31603a9d5cb1b975c0",
+              "c7aaefedfb1f65e9055a765619b960e82d48615b1d13d16c6799b98f882a5a89"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "4d845ccf09ed1470c9644aceae0a2c125a99ac279b4a1f3413e4a0976f56e747",
+                "matched_terms": [
+                  "event",
+                  "loop"
+                ]
+              },
+              {
+                "chunk_id": "b598d93c546e38d9327b1f98f78079d334608a82d40311e13a23033638eb9a91",
+                "matched_terms": [
+                  "event",
+                  "platform"
+                ]
+              },
+              {
+                "chunk_id": "c7aaefedfb1f65e9055a765619b960e82d48615b1d13d16c6799b98f882a5a89",
+                "matched_terms": [
+                  "server"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 33.2685,
+          "adaptive_selection": 4.5795,
+          "context_builder": 1.1543
+        }
+      }
+    },
+    {
+      "case": {
+        "id": "hybrid-09",
+        "profile": "hybrid",
+        "split": "dev",
+        "question": "How should a Flutter-facing API check who can read a document, and where in a RAG pipeline should retrieval permission filters apply?",
+        "difficulty": "medium",
+        "query_type": "conceptual",
+        "expected": [
+          {
+            "path": "technical/shared/security-and-authentication.md",
+            "section": "Security and Authentication > Authentication, authorization, and session boundaries",
+            "relevance": 2
+          },
+          {
+            "path": "technical/ai/rag-architecture-ingestion-and-chunking.md",
+            "section": "RAG Architecture, Ingestion, and Chunking > Separating ingestion and serving",
+            "relevance": 2
+          },
+          {
+            "path": "technical/ai/bm25-hybrid-retrieval-and-reranking.md",
+            "section": "Retrieval, BM25, Hybrid Search, and Reranking > Candidate generation and lexical ranking",
+            "relevance": 2
+          }
+        ],
+        "unanswerable": false
+      },
+      "v1": {
+        "strategy": "hybrid",
+        "reason": null,
+        "selected": [
+          {
+            "id": "5eef65e6ad61184cf1196ec6d527a40c823e26649692a9bf55bda41831776896",
+            "path": "technical/ai/rag-architecture-ingestion-and-chunking.md",
+            "section": "RAG Architecture, Ingestion, and Chunking > Integrity and evaluation tests",
+            "partial": false
+          },
+          {
+            "id": "af318bf41c63a2c55395f962f0e12eb206d340b6ee1e3f86a7f76a551ec78d74",
+            "path": "technical/mobile/flutter-testing-strategies.md",
+            "section": "Flutter Testing Strategies > Placing tests across Flutter layers",
+            "partial": false
+          },
+          {
+            "id": "144f90f80f34e768433d55ab94dce581227f49c28c644f6bee2d24fe766bd3da",
+            "path": "technical/mobile/android-lifecycle-and-native-integration.md",
+            "section": "Android Lifecycle and Native Integration > Host API ownership in a Flutter plugin",
+            "partial": false
+          },
+          {
+            "id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+            "path": "technical/ai/rag-architecture-ingestion-and-chunking.md",
+            "section": "RAG Architecture, Ingestion, and Chunking > Separating ingestion and serving",
+            "partial": false
+          },
+          {
+            "id": "b7b5b9c7f505a5f1e9ece550d0dd39cc8cebc0273b52870c7d605fe240d40565",
+            "path": "technical/mobile/flutter-testing-strategies.md",
+            "section": "Flutter Testing Strategies > Controlling frames and assets",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "5eef65e6ad61184cf1196ec6d527a40c823e26649692a9bf55bda41831776896",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "af318bf41c63a2c55395f962f0e12eb206d340b6ee1e3f86a7f76a551ec78d74",
+            "retrieved_rank": 2,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "144f90f80f34e768433d55ab94dce581227f49c28c644f6bee2d24fe766bd3da",
+            "retrieved_rank": 3,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+            "retrieved_rank": 4,
+            "selected": true,
+            "selected_rank": 4,
+            "label": "E4",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "b7b5b9c7f505a5f1e9ece550d0dd39cc8cebc0273b52870c7d605fe240d40565",
+            "retrieved_rank": 5,
+            "selected": true,
+            "selected_rank": 5,
+            "label": "E5",
+            "context_reason": null,
+            "partial": false
+          }
+        ],
+        "tokens": 1316,
+        "intent_coverage": null,
+        "latency_ms": {
+          "technical_search": 11.6393,
+          "adaptive_selection": 0.1588,
+          "context_builder": 1.3202
+        }
+      },
+      "v2": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+            "path": "technical/ai/rag-architecture-ingestion-and-chunking.md",
+            "section": "RAG Architecture, Ingestion, and Chunking > Separating ingestion and serving",
+            "partial": false
+          },
+          {
+            "id": "5eef65e6ad61184cf1196ec6d527a40c823e26649692a9bf55bda41831776896",
+            "path": "technical/ai/rag-architecture-ingestion-and-chunking.md",
+            "section": "RAG Architecture, Ingestion, and Chunking > Integrity and evaluation tests",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "5eef65e6ad61184cf1196ec6d527a40c823e26649692a9bf55bda41831776896",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "af318bf41c63a2c55395f962f0e12eb206d340b6ee1e3f86a7f76a551ec78d74",
+            "retrieved_rank": 2,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "144f90f80f34e768433d55ab94dce581227f49c28c644f6bee2d24fe766bd3da",
+            "retrieved_rank": 3,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+            "retrieved_rank": 4,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "b7b5b9c7f505a5f1e9ece550d0dd39cc8cebc0273b52870c7d605fe240d40565",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          }
+        ],
+        "tokens": 557,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "implementation",
+            "matched_candidates": [
+              "5eef65e6ad61184cf1196ec6d527a40c823e26649692a9bf55bda41831776896",
+              "af318bf41c63a2c55395f962f0e12eb206d340b6ee1e3f86a7f76a551ec78d74",
+              "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+                "matched_terms": [
+                  "document",
+                  "permission",
+                  "retrieval"
+                ]
+              },
+              {
+                "chunk_id": "5eef65e6ad61184cf1196ec6d527a40c823e26649692a9bf55bda41831776896",
+                "matched_terms": [
+                  "filter",
+                  "retrieval"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 11.6472,
+          "adaptive_selection": 0.9028,
+          "context_builder": 0.5293
+        }
+      },
+      "v2_fixed": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+            "path": "technical/ai/rag-architecture-ingestion-and-chunking.md",
+            "section": "RAG Architecture, Ingestion, and Chunking > Separating ingestion and serving",
+            "partial": false
+          },
+          {
+            "id": "5eef65e6ad61184cf1196ec6d527a40c823e26649692a9bf55bda41831776896",
+            "path": "technical/ai/rag-architecture-ingestion-and-chunking.md",
+            "section": "RAG Architecture, Ingestion, and Chunking > Integrity and evaluation tests",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "5eef65e6ad61184cf1196ec6d527a40c823e26649692a9bf55bda41831776896",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "af318bf41c63a2c55395f962f0e12eb206d340b6ee1e3f86a7f76a551ec78d74",
+            "retrieved_rank": 2,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "additional_coverage_not_found",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "144f90f80f34e768433d55ab94dce581227f49c28c644f6bee2d24fe766bd3da",
+            "retrieved_rank": 3,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+            "retrieved_rank": 4,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "b7b5b9c7f505a5f1e9ece550d0dd39cc8cebc0273b52870c7d605fe240d40565",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          }
+        ],
+        "tokens": 557,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "implementation",
+            "matched_candidates": [
+              "5eef65e6ad61184cf1196ec6d527a40c823e26649692a9bf55bda41831776896",
+              "af318bf41c63a2c55395f962f0e12eb206d340b6ee1e3f86a7f76a551ec78d74",
+              "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "0608ee3344f4977ee6400419f48116ae04e8af8535ca18e069c0853712d49ad8",
+                "matched_terms": [
+                  "document",
+                  "permission",
+                  "retrieval"
+                ]
+              },
+              {
+                "chunk_id": "5eef65e6ad61184cf1196ec6d527a40c823e26649692a9bf55bda41831776896",
+                "matched_terms": [
+                  "filter",
+                  "retrieval"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 11.7355,
+          "adaptive_selection": 1.9582,
+          "context_builder": 0.5304
+        }
+      }
+    },
+    {
+      "case": {
+        "id": "hybrid-10",
+        "profile": "hybrid",
+        "split": "dev",
+        "question": "How do you export a quantized vision transformer to Core ML and benchmark ANE operator placement from Swift?",
+        "difficulty": "hard",
+        "query_type": "out_of_scope",
+        "expected": [],
+        "unanswerable": true
+      },
+      "v1": {
+        "strategy": "hybrid",
+        "reason": null,
+        "selected": [],
+        "candidates": [
+          {
+            "id": "dad4723d3e5e238c1cc1982f2e56518d9e0a0c4cb4bf3c1139a2efaea0a6c45f",
+            "retrieved_rank": 1,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "0f53e478a0cea804060a8c214a3a8532bc2718a67c6d8c72c49c6f76d7dcf9ba",
+            "retrieved_rank": 2,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "abb167737997e019d290454c33e0a332fc5f12637d5bd0f64d1ff81dcbd54652",
+            "retrieved_rank": 3,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "0173a050aa9c9fbdb42183c23083ca7c6886f8c27878facab51c200d5682e05b",
+            "retrieved_rank": 4,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          },
+          {
+            "id": "5f49b93f7aca897cee37512273ff223ce2cbff55ca8c2683a32d608277199fd9",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          }
+        ],
+        "tokens": 0,
+        "intent_coverage": null,
+        "latency_ms": {
+          "technical_search": 11.972,
+          "adaptive_selection": 0.4645,
+          "context_builder": 0.2069
+        }
+      },
+      "v2": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": false,
+          "search_reason": "technical_target",
+          "context_reason": "adaptive_selection_empty"
+        },
+        "selected": [],
+        "candidates": [
+          {
+            "id": "dad4723d3e5e238c1cc1982f2e56518d9e0a0c4cb4bf3c1139a2efaea0a6c45f",
+            "retrieved_rank": 1,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "0f53e478a0cea804060a8c214a3a8532bc2718a67c6d8c72c49c6f76d7dcf9ba",
+            "retrieved_rank": 2,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "abb167737997e019d290454c33e0a332fc5f12637d5bd0f64d1ff81dcbd54652",
+            "retrieved_rank": 3,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "0173a050aa9c9fbdb42183c23083ca7c6886f8c27878facab51c200d5682e05b",
+            "retrieved_rank": 4,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "5f49b93f7aca897cee37512273ff223ce2cbff55ca8c2683a32d608277199fd9",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          }
+        ],
+        "tokens": 0,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "implementation",
+            "matched_candidates": [],
+            "included_support": []
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 11.7322,
+          "adaptive_selection": 2.3072,
+          "context_builder": 0.203
+        }
+      },
+      "v2_fixed": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": false,
+          "search_reason": "technical_target",
+          "context_reason": "adaptive_selection_empty"
+        },
+        "selected": [],
+        "candidates": [
+          {
+            "id": "dad4723d3e5e238c1cc1982f2e56518d9e0a0c4cb4bf3c1139a2efaea0a6c45f",
+            "retrieved_rank": 1,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "0f53e478a0cea804060a8c214a3a8532bc2718a67c6d8c72c49c6f76d7dcf9ba",
+            "retrieved_rank": 2,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "abb167737997e019d290454c33e0a332fc5f12637d5bd0f64d1ff81dcbd54652",
+            "retrieved_rank": 3,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "0173a050aa9c9fbdb42183c23083ca7c6886f8c27878facab51c200d5682e05b",
+            "retrieved_rank": 4,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "5f49b93f7aca897cee37512273ff223ce2cbff55ca8c2683a32d608277199fd9",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          }
+        ],
+        "tokens": 0,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "implementation",
+            "matched_candidates": [],
+            "included_support": []
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 12.1178,
+          "adaptive_selection": 2.3058,
+          "context_builder": 0.1993
+        }
+      }
+    },
+    {
+      "case": {
+        "id": "dev-hybrid-verified-disconnect",
+        "split": "development",
+        "question": "Describe a verified time when a mobile feature needed to keep working through a disconnect and explain how you tested data recovery.",
+        "profile": "hybrid",
+        "type": "behavioral-grounded",
+        "complexity": "intermediate",
+        "source": null,
+        "mode": "generation",
+        "expected_technical_evidence": "professional-conditional",
+        "required": {
+          "c1": "Anchor the example to the supplied confirmed offline-queue record.",
+          "c2": "Describe the durable action and the documented restart/recovery test.",
+          "c3": "State the observed outcome without inventing scope, employer details or numbers."
+        },
+        "optional": [
+          "Separate hands-on contribution from team effects."
+        ],
+        "penalize": {
+          "e1": "Treat invented context or a metric that is missing as a real claim.",
+          "e2": "Answer only with general offlining advice when an applicable confirmed record is supplied."
+        },
+        "references": [
+          "https://www.opm.gov/frequently-asked-questions/assessment-policy-faq/structured-interviews/how-do-i-create-structured-interview-questions/",
+          "https://developer.android.com/topic/architecture/data-layer/offline-first"
+        ],
+        "naturalness": "Respond in spoken English with a direct opening and a coherent explanation.",
+        "relevance": "Respond as an interview example, with action and recovery evidence.",
+        "acceptance": "All three concepts and no listed error."
+      },
+      "v1": {
+        "strategy": "hybrid",
+        "reason": null,
+        "selected": [
+          {
+            "id": "013d7b68342387a8179da1bcff45d36a9a6cc3904844e87f17aa2e8dc7bba276",
+            "path": "technical/mobile/offline-first-and-synchronization.md",
+            "section": "Mobile Offline-First Architecture and Synchronization > Testing restart, reconnect, and migration",
+            "partial": false
+          },
+          {
+            "id": "2c256a3e900bd7e23885a423ad61e990c3d27e8f1a8806681018e5d4b4981448",
+            "path": "technical/mobile/offline-first-and-synchronization.md",
+            "section": "Mobile Offline-First Architecture and Synchronization > Local reads and durable writes",
+            "partial": false
+          },
+          {
+            "id": "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+            "path": "technical/mobile/offline-first-and-synchronization.md",
+            "section": "Mobile Offline-First Architecture and Synchronization > Conflict, deletion, and retry policy",
+            "partial": false
+          },
+          {
+            "id": "c4ff2c0a291bd52909b7e0d0d6237802bb9e2b41a7d5e8fcdd500fd3d4cea331",
+            "path": "technical/shared/relational-and-nonrelational-databases.md",
+            "section": "Relational and Non-Relational Databases > Load, migration, and recovery tests",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "013d7b68342387a8179da1bcff45d36a9a6cc3904844e87f17aa2e8dc7bba276",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "2c256a3e900bd7e23885a423ad61e990c3d27e8f1a8806681018e5d4b4981448",
+            "retrieved_rank": 2,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+            "retrieved_rank": 3,
+            "selected": true,
+            "selected_rank": 3,
+            "label": "E3",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "c4ff2c0a291bd52909b7e0d0d6237802bb9e2b41a7d5e8fcdd500fd3d4cea331",
+            "retrieved_rank": 4,
+            "selected": true,
+            "selected_rank": 4,
+            "label": "E4",
+            "context_reason": null,
+            "partial": false
+          },
+          {
+            "id": "cab225d38126ed9237b7bd0895e28c0f405227b7c10cc9da85806a414975bd63",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy"
+          }
+        ],
+        "tokens": 1100,
+        "intent_coverage": null,
+        "latency_ms": {
+          "technical_search": 11.1898,
+          "adaptive_selection": 0.174,
+          "context_builder": 0.9718
+        }
+      },
+      "v2": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "013d7b68342387a8179da1bcff45d36a9a6cc3904844e87f17aa2e8dc7bba276",
+            "path": "technical/mobile/offline-first-and-synchronization.md",
+            "section": "Mobile Offline-First Architecture and Synchronization > Testing restart, reconnect, and migration",
+            "partial": false
+          },
+          {
+            "id": "c4ff2c0a291bd52909b7e0d0d6237802bb9e2b41a7d5e8fcdd500fd3d4cea331",
+            "path": "technical/shared/relational-and-nonrelational-databases.md",
+            "section": "Relational and Non-Relational Databases > Load, migration, and recovery tests",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "013d7b68342387a8179da1bcff45d36a9a6cc3904844e87f17aa2e8dc7bba276",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "2c256a3e900bd7e23885a423ad61e990c3d27e8f1a8806681018e5d4b4981448",
+            "retrieved_rank": 2,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+            "retrieved_rank": 3,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "c4ff2c0a291bd52909b7e0d0d6237802bb9e2b41a7d5e8fcdd500fd3d4cea331",
+            "retrieved_rank": 4,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "cab225d38126ed9237b7bd0895e28c0f405227b7c10cc9da85806a414975bd63",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          }
+        ],
+        "tokens": 569,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "implementation",
+            "matched_candidates": [
+              "013d7b68342387a8179da1bcff45d36a9a6cc3904844e87f17aa2e8dc7bba276",
+              "c4ff2c0a291bd52909b7e0d0d6237802bb9e2b41a7d5e8fcdd500fd3d4cea331"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "013d7b68342387a8179da1bcff45d36a9a6cc3904844e87f17aa2e8dc7bba276",
+                "matched_terms": [
+                  "through",
+                  "verify"
+                ]
+              },
+              {
+                "chunk_id": "c4ff2c0a291bd52909b7e0d0d6237802bb9e2b41a7d5e8fcdd500fd3d4cea331",
+                "matched_terms": [
+                  "recovery",
+                  "verify"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 12.0128,
+          "adaptive_selection": 2.0305,
+          "context_builder": 0.933
+        }
+      },
+      "v2_fixed": {
+        "strategy": "hybrid",
+        "reason": {
+          "policy": "adaptive_v2",
+          "searched": true,
+          "used": true,
+          "search_reason": "technical_target",
+          "context_reason": "question_support_included"
+        },
+        "selected": [
+          {
+            "id": "013d7b68342387a8179da1bcff45d36a9a6cc3904844e87f17aa2e8dc7bba276",
+            "path": "technical/mobile/offline-first-and-synchronization.md",
+            "section": "Mobile Offline-First Architecture and Synchronization > Testing restart, reconnect, and migration",
+            "partial": false
+          },
+          {
+            "id": "c4ff2c0a291bd52909b7e0d0d6237802bb9e2b41a7d5e8fcdd500fd3d4cea331",
+            "path": "technical/shared/relational-and-nonrelational-databases.md",
+            "section": "Relational and Non-Relational Databases > Load, migration, and recovery tests",
+            "partial": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "013d7b68342387a8179da1bcff45d36a9a6cc3904844e87f17aa2e8dc7bba276",
+            "retrieved_rank": 1,
+            "selected": true,
+            "selected_rank": 1,
+            "label": "E1",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "2c256a3e900bd7e23885a423ad61e990c3d27e8f1a8806681018e5d4b4981448",
+            "retrieved_rank": 2,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "2493bd152d95baff51cc99baac26acd33227b4d56d0e5d9b7ab64c78adc07dd2",
+            "retrieved_rank": 3,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          },
+          {
+            "id": "c4ff2c0a291bd52909b7e0d0d6237802bb9e2b41a7d5e8fcdd500fd3d4cea331",
+            "retrieved_rank": 4,
+            "selected": true,
+            "selected_rank": 2,
+            "label": "E2",
+            "context_reason": null,
+            "partial": false,
+            "selection_reason": "selected_for_question_support",
+            "matched_intent_indices": [
+              0
+            ]
+          },
+          {
+            "id": "cab225d38126ed9237b7bd0895e28c0f405227b7c10cc9da85806a414975bd63",
+            "retrieved_rank": 5,
+            "selected": false,
+            "label": null,
+            "context_reason": "not_selected_by_adaptive_policy",
+            "selection_reason": "insufficient_question_support",
+            "matched_intent_indices": []
+          }
+        ],
+        "tokens": 569,
+        "intent_coverage": [
+          {
+            "index": 0,
+            "kind": "implementation",
+            "matched_candidates": [
+              "013d7b68342387a8179da1bcff45d36a9a6cc3904844e87f17aa2e8dc7bba276",
+              "c4ff2c0a291bd52909b7e0d0d6237802bb9e2b41a7d5e8fcdd500fd3d4cea331"
+            ],
+            "included_support": [
+              {
+                "chunk_id": "013d7b68342387a8179da1bcff45d36a9a6cc3904844e87f17aa2e8dc7bba276",
+                "matched_terms": [
+                  "through",
+                  "verify"
+                ]
+              },
+              {
+                "chunk_id": "c4ff2c0a291bd52909b7e0d0d6237802bb9e2b41a7d5e8fcdd500fd3d4cea331",
+                "matched_terms": [
+                  "recovery",
+                  "verify"
+                ]
+              }
+            ]
+          }
+        ],
+        "latency_ms": {
+          "technical_search": 11.7171,
+          "adaptive_selection": 1.0095,
+          "context_builder": 0.4644
+        }
+      }
+    }
+  ]
+}
