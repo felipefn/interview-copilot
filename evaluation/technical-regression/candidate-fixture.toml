@@ -1,0 +1,30 @@
+# Synthetic candidate used only in evaluation. Records simulate facts confirmed by
+# a candidate so the positive control can exercise first-person grounding.
+version = 1
+fictional = false
+
+[candidate]
+display_name = "Synthetic regression candidate"
+headline = "Evaluation fixture"
+
+[[records]]
+id = "test-map-rollback"
+kind = "experience"
+profiles = ["mobile", "hybrid"]
+title = "Led a map feature rollback during production release"
+skills = ["mobile", "rollback", "production"]
+role = "Mobile engineer"
+details = "I investigated slower app startup after enabling a new map feature and led a feature flag rollback after comparing startup traces."
+results = ["I verified that startup returned to the previous baseline after the rollback."]
+confirmed = true
+
+[[records]]
+id = "test-field-queue"
+kind = "experience"
+profiles = ["hybrid"]
+title = "Verified recovery of mobile edits through a disconnect"
+skills = ["offline", "mobile", "data recovery"]
+role = "Mobile engineer"
+details = "I persisted draft edits to a durable offline queue before showing them as pending. I tested data recovery by disconnecting a fixture device, terminating the app before the acknowledgement, and reopening it."
+results = ["The queued draft appeared after restart and replayed once when the connection returned."]
+confirmed = true

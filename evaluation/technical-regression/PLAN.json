@@ -1,0 +1,30 @@
+{
+  "core_conditions": {
+    "tr-channels": ["adaptive", "manual", "no-rag"],
+    "tr-payments": ["no-rag", "adaptive", "manual"],
+    "tr-ui-jank": ["manual", "no-rag", "adaptive"]
+  },
+  "manual_sections": {
+    "tr-channels": [
+      ["technical/mobile/flutter-platform-channels-and-pigeon.md", "Choosing a Flutter-to-host transport"],
+      ["technical/mobile/flutter-platform-channels-and-pigeon.md", "MethodChannel request example"]
+    ],
+    "tr-payments": [
+      ["technical/shared/rest-apis-and-websockets.md", "HTTP resource semantics"],
+      ["technical/shared/relational-and-nonrelational-databases.md", "Isolation and query plans"],
+      ["technical/shared/distributed-systems-and-microservices.md", "Service data ownership and event delivery"]
+    ],
+    "tr-ui-jank": [
+      ["technical/mobile/flutter-performance-and-memory.md", "Frame budgets and diagnosis"],
+      ["technical/mobile/dart-async-and-isolates.md", "Isolates for CPU-bound work"]
+    ]
+  },
+  "reused": {
+    "tr-dart-build": 1,
+    "tr-payments": 2,
+    "tr-ui-jank": 3,
+    "tr-channels": 4,
+    "tr-migration": 5
+  },
+  "max_new_generations": 24
+}

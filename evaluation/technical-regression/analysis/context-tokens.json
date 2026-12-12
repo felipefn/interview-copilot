@@ -1,0 +1,177 @@
+{
+  "method": "LM Studio generation tokenizer and active chat template",
+  "measured_separately": true,
+  "generation_calls": 0,
+  "rows": {
+    "tr-dart-build--prior-adaptive": {
+      "technical": 305,
+      "professional": 84,
+      "total_input_backend": 999
+    },
+    "tr-dart-build--prior-no-rag": {
+      "technical": 0,
+      "professional": 84,
+      "total_input_backend": 512
+    },
+    "tr-payments--prior-adaptive": {
+      "technical": 472,
+      "professional": 0,
+      "total_input_backend": 917
+    },
+    "tr-payments--prior-no-rag": {
+      "technical": 0,
+      "professional": 0,
+      "total_input_backend": 263
+    },
+    "tr-ui-jank--prior-adaptive": {
+      "technical": 1349,
+      "professional": 84,
+      "total_input_backend": 2014
+    },
+    "tr-ui-jank--prior-no-rag": {
+      "technical": 0,
+      "professional": 84,
+      "total_input_backend": 483
+    },
+    "tr-channels--prior-adaptive": {
+      "technical": 0,
+      "professional": 0,
+      "total_input_backend": 270
+    },
+    "tr-channels--prior-no-rag": {
+      "technical": 0,
+      "professional": 0,
+      "total_input_backend": 257
+    },
+    "tr-migration--prior-adaptive": {
+      "technical": 0,
+      "professional": 0,
+      "total_input_backend": 276
+    },
+    "tr-migration--prior-no-rag": {
+      "technical": 0,
+      "professional": 0,
+      "total_input_backend": 263
+    },
+    "tr-channels--adaptive": {
+      "technical": 0,
+      "professional": 0,
+      "total_input_backend": 270
+    },
+    "tr-channels--manual": {
+      "technical": 526,
+      "professional": 0,
+      "total_input_backend": 965
+    },
+    "tr-channels--no-rag": {
+      "technical": 0,
+      "professional": 0,
+      "total_input_backend": 257
+    },
+    "tr-payments--no-rag": {
+      "technical": 0,
+      "professional": 0,
+      "total_input_backend": 263
+    },
+    "tr-payments--adaptive": {
+      "technical": 472,
+      "professional": 0,
+      "total_input_backend": 917
+    },
+    "tr-payments--manual": {
+      "technical": 765,
+      "professional": 0,
+      "total_input_backend": 1210
+    },
+    "tr-ui-jank--manual": {
+      "technical": 582,
+      "professional": 84,
+      "total_input_backend": 1247
+    },
+    "tr-ui-jank--no-rag": {
+      "technical": 0,
+      "professional": 84,
+      "total_input_backend": 483
+    },
+    "tr-ui-jank--adaptive": {
+      "technical": 1349,
+      "professional": 84,
+      "total_input_backend": 2014
+    },
+    "tr-widgets--adaptive": {
+      "technical": 284,
+      "professional": 84,
+      "total_input_backend": 977
+    },
+    "tr-animation-channel--adaptive": {
+      "technical": 1267,
+      "professional": 84,
+      "total_input_backend": 1948
+    },
+    "tr-frame-budget--adaptive": {
+      "technical": 1284,
+      "professional": 84,
+      "total_input_backend": 1975
+    },
+    "tr-event-lifecycle--adaptive": {
+      "technical": 995,
+      "professional": 84,
+      "total_input_backend": 1670
+    },
+    "tr-future--adaptive": {
+      "technical": 0,
+      "professional": 0,
+      "total_input_backend": 303
+    },
+    "tr-isolates--adaptive": {
+      "technical": 1397,
+      "professional": 84,
+      "total_input_backend": 2069
+    },
+    "tr-bloc-order--adaptive": {
+      "technical": 956,
+      "professional": 0,
+      "total_input_backend": 1506
+    },
+    "tr-android-denial--adaptive": {
+      "technical": 1282,
+      "professional": 84,
+      "total_input_backend": 1959
+    },
+    "tr-compound--adaptive": {
+      "technical": 769,
+      "professional": 84,
+      "total_input_backend": 1439
+    },
+    "tr-professional--adaptive-verified-fixture": {
+      "technical": 254,
+      "professional": 86,
+      "total_input_backend": 895
+    },
+    "tr-professional--adaptive-no-professional": {
+      "technical": 254,
+      "professional": 0,
+      "total_input_backend": 722
+    },
+    "tr-normalize--adaptive": {
+      "technical": 1253,
+      "professional": 84,
+      "total_input_backend": 1912
+    },
+    "dev-mobile-editable-rows--adaptive": {
+      "technical": 1017,
+      "professional": 84,
+      "total_input_backend": 1710
+    },
+    "dev-ai-paraphrase-split--adaptive": {
+      "technical": 567,
+      "professional": 0,
+      "total_input_backend": 1051
+    },
+    "dev-hybrid-verified-disconnect--adaptive-verified-fixture": {
+      "technical": 531,
+      "professional": 181,
+      "total_input_backend": 1296
+    }
+  }
+}

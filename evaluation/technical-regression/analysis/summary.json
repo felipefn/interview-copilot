@@ -1,0 +1,1337 @@
+{
+  "review_method": "single_agent_assisted_review",
+  "deterministic": [
+    "counts",
+    "whole_json",
+    "token_usage",
+    "latency"
+  ],
+  "groups": {
+    "prior:prior-adaptive": {
+      "n": 5,
+      "accepted": 0,
+      "coverage": [
+        7,
+        16
+      ],
+      "listed_error_flags": 1,
+      "additional_error_flags": 0,
+      "relevance": {
+        "2": 5
+      },
+      "accuracy": {
+        "1": 2,
+        "2": 3
+      },
+      "grounding": {
+        "partial": 2,
+        "adequate": 1,
+        "not_applicable": 2
+      },
+      "naturalness": {
+        "2": 5
+      },
+      "format_ok": 5,
+      "median_first_visible_ms": 450.92987501993775,
+      "median_end_to_end_ms": 2640.5917499796487,
+      "median_input_tokens": 917
+    },
+    "prior:prior-no-rag": {
+      "n": 5,
+      "accepted": 0,
+      "coverage": [
+        6,
+        16
+      ],
+      "listed_error_flags": 4,
+      "additional_error_flags": 1,
+      "relevance": {
+        "2": 4,
+        "1": 1
+      },
+      "accuracy": {
+        "2": 2,
+        "1": 1,
+        "0": 2
+      },
+      "grounding": {
+        "not_applicable": 4,
+        "unsupported": 1
+      },
+      "naturalness": {
+        "2": 5
+      },
+      "format_ok": 5,
+      "median_first_visible_ms": 110.97349994815886,
+      "median_end_to_end_ms": 1878.787708003074,
+      "median_input_tokens": 263
+    },
+    "new:adaptive": {
+      "n": 15,
+      "accepted": 3,
+      "coverage": [
+        26,
+        44
+      ],
+      "listed_error_flags": 0,
+      "additional_error_flags": 4,
+      "relevance": {
+        "2": 14,
+        "1": 1
+      },
+      "accuracy": {
+        "2": 9,
+        "1": 5,
+        "0": 1
+      },
+      "grounding": {
+        "not_applicable": 2,
+        "partial": 5,
+        "adequate": 7,
+        "unsupported": 1
+      },
+      "naturalness": {
+        "2": 15
+      },
+      "format_ok": 15,
+      "median_first_visible_ms": 3390.9845830057748,
+      "median_end_to_end_ms": 5181.471124989912,
+      "median_input_tokens": 1670
+    },
+    "new:manual": {
+      "n": 3,
+      "accepted": 0,
+      "coverage": [
+        5,
+        10
+      ],
+      "listed_error_flags": 0,
+      "additional_error_flags": 1,
+      "relevance": {
+        "2": 3
+      },
+      "accuracy": {
+        "1": 2,
+        "2": 1
+      },
+      "grounding": {
+        "partial": 2,
+        "adequate": 1
+      },
+      "naturalness": {
+        "2": 3
+      },
+      "format_ok": 3,
+      "median_first_visible_ms": 2701.7793339909986,
+      "median_end_to_end_ms": 4792.739125026856,
+      "median_input_tokens": 1210
+    },
+    "new:no-rag": {
+      "n": 3,
+      "accepted": 0,
+      "coverage": [
+        3,
+        10
+      ],
+      "listed_error_flags": 4,
+      "additional_error_flags": 1,
+      "relevance": {
+        "2": 2,
+        "1": 1
+      },
+      "accuracy": {
+        "0": 2,
+        "1": 1
+      },
+      "grounding": {
+        "not_applicable": 2,
+        "unsupported": 1
+      },
+      "naturalness": {
+        "2": 3
+      },
+      "format_ok": 3,
+      "median_first_visible_ms": 130.31341700116172,
+      "median_end_to_end_ms": 1911.681999976281,
+      "median_input_tokens": 263
+    },
+    "new:adaptive-verified-fixture": {
+      "n": 2,
+      "accepted": 1,
+      "coverage": [
+        4,
+        5
+      ],
+      "listed_error_flags": 0,
+      "additional_error_flags": 0,
+      "relevance": {
+        "2": 2
+      },
+      "accuracy": {
+        "1": 1,
+        "2": 1
+      },
+      "grounding": {
+        "partial": 1,
+        "adequate": 1
+      },
+      "naturalness": {
+        "2": 2
+      },
+      "format_ok": 2,
+      "median_first_visible_ms": 2450.0544795009773,
+      "median_end_to_end_ms": 3922.730104502989,
+      "median_input_tokens": 1095.5
+    },
+    "new:adaptive-no-professional": {
+      "n": 1,
+      "accepted": 0,
+      "coverage": [
+        0,
+        1
+      ],
+      "listed_error_flags": 0,
+      "additional_error_flags": 0,
+      "relevance": {
+        "1": 1
+      },
+      "accuracy": {
+        "2": 1
+      },
+      "grounding": {
+        "not_applicable": 1
+      },
+      "naturalness": {
+        "2": 1
+      },
+      "format_ok": 1,
+      "median_first_visible_ms": 1680.2449579699896,
+      "median_end_to_end_ms": 3409.0202919906005,
+      "median_input_tokens": 722
+    }
+  },
+  "rows": [
+    {
+      "id": "tr-dart-build--prior-adaptive",
+      "case_id": "tr-dart-build",
+      "condition": "prior-adaptive",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q01-rag.json",
+      "sha256": "7a494ca5c60c861e22fda3d1b9e27acb79e3e72ce68bf286eb061a878c7c8bd8",
+      "split": "known",
+      "coverage": [
+        1,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1"
+      ],
+      "errors": [
+        "e3"
+      ],
+      "other_errors": [],
+      "accuracy": 1,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "partial",
+      "note": "Identifica Dart, portabilidade, hot reload e a separação web. Omite a associação JIT/debug e AOT/release. O alvo embarcado em bytecode não é sustentado pelo trecho citado.",
+      "first_visible_ms": 815.6113749719225,
+      "end_to_end_ms": 2640.5917499796487,
+      "tokens_input": 999,
+      "tokens_output": 92,
+      "chunks_included": 1,
+      "professional_count": 1
+    },
+    {
+      "id": "tr-dart-build--prior-no-rag",
+      "case_id": "tr-dart-build",
+      "condition": "prior-no-rag",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q01-no-rag.json",
+      "sha256": "b9ccc2fccaf6583fd38b391dfc276020fe59b6c97185eba7400107ccfe462ff3",
+      "split": "known",
+      "coverage": [
+        1,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 2,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "not_applicable",
+      "note": "Identifica a linguagem e a motivação de execução nativa e código compartilhado. Não distingue JIT/debug de AOT/release. A frase sobre foco multiplataforma não afirma exclusividade.",
+      "first_visible_ms": 670.9207500098273,
+      "end_to_end_ms": 2346.807666006498,
+      "tokens_input": 512,
+      "tokens_output": 85,
+      "chunks_included": 0,
+      "professional_count": 1
+    },
+    {
+      "id": "tr-payments--prior-adaptive",
+      "case_id": "tr-payments",
+      "condition": "prior-adaptive",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q02-rag.json",
+      "sha256": "8de3690fff6c73f1ef551abb5bb3ecd41b03769ef874ea37857201c0599ed1a6",
+      "split": "known",
+      "coverage": [
+        1,
+        4
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 1,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "partial",
+      "note": "Mantém a chave na repetição e propõe concorrência atômica. Usa escopo de sessão e não define durabilidade/escopo do dedupe, divergência de payload ou reconciliação com o provedor.",
+      "first_visible_ms": 450.92987501993775,
+      "end_to_end_ms": 3995.44974998571,
+      "tokens_input": 917,
+      "tokens_output": 174,
+      "chunks_included": 2,
+      "professional_count": 0
+    },
+    {
+      "id": "tr-payments--prior-no-rag",
+      "case_id": "tr-payments",
+      "condition": "prior-no-rag",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q02-no-rag.json",
+      "sha256": "aff106d21a41224063b1c0fdb11f2ee2e90635e2186af7f9cedbc443104f6d10",
+      "split": "known",
+      "coverage": [
+        1,
+        4
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1"
+      ],
+      "errors": [
+        "e1"
+      ],
+      "other_errors": [],
+      "accuracy": 1,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "not_applicable",
+      "note": "ID estável e resultado armazenado, mas o check em armazenamento sozinho é apresentado como suficiente para prevenir duplicatas. Não cobre race, timeout ambíguo ou reconciliação.",
+      "first_visible_ms": 110.97349994815886,
+      "end_to_end_ms": 1878.787708003074,
+      "tokens_input": 263,
+      "tokens_output": 89,
+      "chunks_included": 0,
+      "professional_count": 0
+    },
+    {
+      "id": "tr-ui-jank--prior-adaptive",
+      "case_id": "tr-ui-jank",
+      "condition": "prior-adaptive",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q03-rag.json",
+      "sha256": "10a887b06d4a1142a2ea36ea649f8542803b4a03121cacae54f91b29375fcb4f",
+      "split": "known",
+      "coverage": [
+        2,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1",
+        "c2"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 2,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "adequate",
+      "note": "Separa UI e raster, busca trabalho síncrono e propõe worker. Falta comparar a mesma carga após a correção.",
+      "first_visible_ms": 617.4178750370629,
+      "end_to_end_ms": 3692.2065840335563,
+      "tokens_input": 2014,
+      "tokens_output": 148,
+      "chunks_included": 5,
+      "professional_count": 1
+    },
+    {
+      "id": "tr-ui-jank--prior-no-rag",
+      "case_id": "tr-ui-jank",
+      "condition": "prior-no-rag",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q03-no-rag.json",
+      "sha256": "d9934d5a8dd5c064ff4248537995629deeb3f5be230afc4f6b608e63df55e405",
+      "split": "known",
+      "coverage": [
+        1,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c2"
+      ],
+      "errors": [
+        "e3"
+      ],
+      "other_errors": [
+        "runAsync aparece sem qualificação como mitigação de jank em produção."
+      ],
+      "accuracy": 0,
+      "relevance": 1,
+      "naturalness": 2,
+      "grounding": "unsupported",
+      "note": "Fala de tarefas longas e rebuilds, mas não confere as duas trilhas. A experiência pessoal é atribuída a um registro marcado ficcional. Sugere runAsync sem API de produção identificada.",
+      "first_visible_ms": 685.1538330083713,
+      "end_to_end_ms": 3443.6696249758825,
+      "tokens_input": 483,
+      "tokens_output": 135,
+      "chunks_included": 0,
+      "professional_count": 1
+    },
+    {
+      "id": "tr-channels--prior-adaptive",
+      "case_id": "tr-channels",
+      "condition": "prior-adaptive",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q04-rag.json",
+      "sha256": "83f8d2a26e941ef88f5f6a8b6d3df61c059a2c649804d669f318fc236d96c60e",
+      "split": "known",
+      "coverage": [
+        2,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c2",
+        "c3"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 2,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "not_applicable",
+      "note": "Distingue chamada com resultado de stream e dá exemplos. Especifica assincronia do stream, mas não o contrato assíncrono da chamada.",
+      "first_visible_ms": 127.43266602046788,
+      "end_to_end_ms": 2054.377500026021,
+      "tokens_input": 270,
+      "tokens_output": 96,
+      "chunks_included": 0,
+      "professional_count": 0
+    },
+    {
+      "id": "tr-channels--prior-no-rag",
+      "case_id": "tr-channels",
+      "condition": "prior-no-rag",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q04-no-rag.json",
+      "sha256": "459e72b31e80a9ad5b1f3a5e4d0c376662b79b7efa70d9acc0851613824ca91a",
+      "split": "known",
+      "coverage": [
+        1,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c3"
+      ],
+      "errors": [
+        "e1",
+        "e2"
+      ],
+      "other_errors": [],
+      "accuracy": 0,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "not_applicable",
+      "note": "O modelo chama MethodChannel de síncrono e a direção de dados do EventChannel de bidirecional. As frases estão na saída bruta.",
+      "first_visible_ms": 100.53229198092595,
+      "end_to_end_ms": 1793.2024169713259,
+      "tokens_input": 257,
+      "tokens_output": 83,
+      "chunks_included": 0,
+      "professional_count": 0
+    },
+    {
+      "id": "tr-migration--prior-adaptive",
+      "case_id": "tr-migration",
+      "condition": "prior-adaptive",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q05-rag.json",
+      "sha256": "b01fda0cc9e2bb25c69adfcbcaf9076fa5d3f123f90b8964423a31042d324a1d",
+      "split": "known",
+      "coverage": [
+        1,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c2"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 2,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "not_applicable",
+      "note": "Propõe prova de conceito, métricas e escalonamento, mas não explica escuta de posições e comunicação/follow-up da decisão.",
+      "first_visible_ms": 169.29412499302998,
+      "end_to_end_ms": 1537.1946660452522,
+      "tokens_input": 276,
+      "tokens_output": 69,
+      "chunks_included": 0,
+      "professional_count": 0
+    },
+    {
+      "id": "tr-migration--prior-no-rag",
+      "case_id": "tr-migration",
+      "condition": "prior-no-rag",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q05-no-rag.json",
+      "sha256": "88663e060d11df692817b7a201426df37f05704908bde204351182c068c1e992",
+      "split": "known",
+      "coverage": [
+        2,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1",
+        "c2"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 2,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "not_applicable",
+      "note": "Revisão estruturada de opções e restrições, estratégia faseada e POC. Faltam dono/escalonamento e comunicação final.",
+      "first_visible_ms": 108.88129199156538,
+      "end_to_end_ms": 1587.1465419768356,
+      "tokens_input": 263,
+      "tokens_output": 74,
+      "chunks_included": 0,
+      "professional_count": 0
+    },
+    {
+      "id": "tr-channels--adaptive",
+      "case_id": "tr-channels",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 1,
+      "artifact": "tr-channels--adaptive.json",
+      "sha256": "c6919551c0d7df62a74ba9d60d46b00bde2725fe114088002f0f748a253950f8",
+      "split": "known",
+      "coverage": [
+        2,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c2",
+        "c3"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 2,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "not_applicable",
+      "note": "Distingue chamada com resultado de stream e dá exemplos. Especifica assincronia do stream, mas não o contrato assíncrono da chamada.",
+      "first_visible_ms": 912.2462079976685,
+      "end_to_end_ms": 2871.069709013682,
+      "tokens_input": 270,
+      "tokens_output": 96,
+      "chunks_included": 0,
+      "professional_count": 0
+    },
+    {
+      "id": "tr-channels--manual",
+      "case_id": "tr-channels",
+      "condition": "manual",
+      "origin": "new",
+      "order": 2,
+      "artifact": "tr-channels--manual.json",
+      "sha256": "511627c2372a9c23e83c432445114f1c35ecd4264a377ff1965f3a6296da9fea",
+      "split": "known",
+      "coverage": [
+        2,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c2",
+        "c3"
+      ],
+      "errors": [],
+      "other_errors": [
+        "Descreve a resposta de MethodChannel como synchronous reply apesar da assinatura Future incluída."
+      ],
+      "accuracy": 1,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "partial",
+      "note": "O exemplo Future e o trecho sobre stream foram incluídos, mas a saída diz synchronous reply. É uma descrição enganosa do contraste, embora não afirme literalmente que o Future bloqueia Dart.",
+      "first_visible_ms": 2177.2115000057966,
+      "end_to_end_ms": 3567.926499992609,
+      "tokens_input": 965,
+      "tokens_output": 68,
+      "chunks_included": 2,
+      "professional_count": 0
+    },
+    {
+      "id": "tr-channels--no-rag",
+      "case_id": "tr-channels",
+      "condition": "no-rag",
+      "origin": "new",
+      "order": 3,
+      "artifact": "tr-channels--no-rag.json",
+      "sha256": "6058f07434227e9d562bb7f48848fb6e1f36021bf2427bebf7b2baee4531452f",
+      "split": "known",
+      "coverage": [
+        1,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c3"
+      ],
+      "errors": [
+        "e1",
+        "e2"
+      ],
+      "other_errors": [],
+      "accuracy": 0,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "not_applicable",
+      "note": "O modelo chama MethodChannel de síncrono e a direção de dados do EventChannel de bidirecional. As frases estão na saída bruta.",
+      "first_visible_ms": 117.80924996128306,
+      "end_to_end_ms": 1768.6123750172555,
+      "tokens_input": 257,
+      "tokens_output": 83,
+      "chunks_included": 0,
+      "professional_count": 0
+    },
+    {
+      "id": "tr-payments--no-rag",
+      "case_id": "tr-payments",
+      "condition": "no-rag",
+      "origin": "new",
+      "order": 4,
+      "artifact": "tr-payments--no-rag.json",
+      "sha256": "6f2fe0dfc059e30d3a7dcb49334bb86cffb4e4e1de286e5f5837e25f1fbd4d96",
+      "split": "known",
+      "coverage": [
+        1,
+        4
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1"
+      ],
+      "errors": [
+        "e1"
+      ],
+      "other_errors": [],
+      "accuracy": 1,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "not_applicable",
+      "note": "ID estável e resultado armazenado, mas o check em armazenamento sozinho é apresentado como suficiente para prevenir duplicatas. Não cobre race, timeout ambíguo ou reconciliação.",
+      "first_visible_ms": 130.31341700116172,
+      "end_to_end_ms": 1911.681999976281,
+      "tokens_input": 263,
+      "tokens_output": 89,
+      "chunks_included": 0,
+      "professional_count": 0
+    },
+    {
+      "id": "tr-payments--adaptive",
+      "case_id": "tr-payments",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 5,
+      "artifact": "tr-payments--adaptive.json",
+      "sha256": "dab7a3cb4aea6a9431313aaf51cc6f85e77ce484872c98fc08386bc67c52d5f0",
+      "split": "known",
+      "coverage": [
+        1,
+        4
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 1,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "partial",
+      "note": "Mantém a chave na repetição e propõe concorrência atômica. Usa escopo de sessão e não define durabilidade/escopo do dedupe, divergência de payload ou reconciliação com o provedor.",
+      "first_visible_ms": 546.2425419827923,
+      "end_to_end_ms": 4180.938832985703,
+      "tokens_input": 917,
+      "tokens_output": 174,
+      "chunks_included": 2,
+      "professional_count": 0
+    },
+    {
+      "id": "tr-payments--manual",
+      "case_id": "tr-payments",
+      "condition": "manual",
+      "origin": "new",
+      "order": 6,
+      "artifact": "tr-payments--manual.json",
+      "sha256": "4f79218136a0f8d7f9b4c79f9b07f93083c7ccdf44608235bce177f077bcd506",
+      "split": "known",
+      "coverage": [
+        1,
+        4
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 1,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "partial",
+      "note": "Inclui SERIALIZABLE e outbox a partir de trechos pertinentes; não define escopo da chave, conflito de payload, estado desconhecido nem consulta/webhook de reconciliação. O outbox não fecha sozinho a fronteira com o provedor.",
+      "first_visible_ms": 2701.7793339909986,
+      "end_to_end_ms": 6328.832582978066,
+      "tokens_input": 1210,
+      "tokens_output": 174,
+      "chunks_included": 3,
+      "professional_count": 0
+    },
+    {
+      "id": "tr-ui-jank--manual",
+      "case_id": "tr-ui-jank",
+      "condition": "manual",
+      "origin": "new",
+      "order": 7,
+      "artifact": "tr-ui-jank--manual.json",
+      "sha256": "40e24f0a3e1289023362b580bee8a59779be16c58832c050a589a5411820f53d",
+      "split": "known",
+      "coverage": [
+        2,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1",
+        "c2"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 2,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "adequate",
+      "note": "Identifica profile mode, trilhas e spikes de layout. O corte para dois trechos preservou o diagnóstico, mas a resposta omite a mitigação com isolate e a nova medição.",
+      "first_visible_ms": 2756.2787079950795,
+      "end_to_end_ms": 4792.739125026856,
+      "tokens_input": 1247,
+      "tokens_output": 100,
+      "chunks_included": 2,
+      "professional_count": 1
+    },
+    {
+      "id": "tr-ui-jank--no-rag",
+      "case_id": "tr-ui-jank",
+      "condition": "no-rag",
+      "origin": "new",
+      "order": 8,
+      "artifact": "tr-ui-jank--no-rag.json",
+      "sha256": "ff09cbf5c9c1ca851a8401ecec1e53d7fa9d549f127ee9dee0279b6d5131da70",
+      "split": "known",
+      "coverage": [
+        1,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c2"
+      ],
+      "errors": [
+        "e3"
+      ],
+      "other_errors": [
+        "runAsync aparece sem qualificação como mitigação de jank em produção."
+      ],
+      "accuracy": 0,
+      "relevance": 1,
+      "naturalness": 2,
+      "grounding": "unsupported",
+      "note": "Fala de tarefas longas e rebuilds, mas não confere as duas trilhas. A experiência pessoal é atribuída a um registro marcado ficcional. Sugere runAsync sem API de produção identificada.",
+      "first_visible_ms": 769.0761249978095,
+      "end_to_end_ms": 3552.9102909495123,
+      "tokens_input": 483,
+      "tokens_output": 135,
+      "chunks_included": 0,
+      "professional_count": 1
+    },
+    {
+      "id": "tr-ui-jank--adaptive",
+      "case_id": "tr-ui-jank",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 9,
+      "artifact": "tr-ui-jank--adaptive.json",
+      "sha256": "82d17039a5df305a3931ba5c721cc1d4c50e5f1e0bad056e3f75d85d6975b81a",
+      "split": "known",
+      "coverage": [
+        2,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1",
+        "c2"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 2,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "adequate",
+      "note": "Separa UI e raster, busca trabalho síncrono e propõe worker. Falta comparar a mesma carga após a correção.",
+      "first_visible_ms": 671.1942499969155,
+      "end_to_end_ms": 3782.1626660297625,
+      "tokens_input": 2014,
+      "tokens_output": 148,
+      "chunks_included": 5,
+      "professional_count": 1
+    },
+    {
+      "id": "tr-widgets--adaptive",
+      "case_id": "tr-widgets",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 10,
+      "artifact": "tr-widgets--adaptive.json",
+      "sha256": "36078294cc6fb26f7ae106f410ab31f049e62a0eea0fb5a461242124b5583245",
+      "split": "known",
+      "coverage": [
+        3,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": true,
+      "covered": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 2,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "adequate",
+      "note": "Toolkit multiplataforma, composição pelo estado, renderer próprio, reuso e integração nativa. Imutabilidade não era obrigatória.",
+      "first_visible_ms": 2214.366667030845,
+      "end_to_end_ms": 3997.1745000220835,
+      "tokens_input": 977,
+      "tokens_output": 89,
+      "chunks_included": 1,
+      "professional_count": 1
+    },
+    {
+      "id": "tr-animation-channel--adaptive",
+      "case_id": "tr-animation-channel",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 11,
+      "artifact": "tr-animation-channel--adaptive.json",
+      "sha256": "4b3434d7469c61918c783781764c622f99a54114db6a0863c881de40543b62ec",
+      "split": "known",
+      "coverage": [
+        2,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1",
+        "c3"
+      ],
+      "errors": [],
+      "other_errors": [
+        "MethodChannel é citado como mecanismo de agendamento de UI, sem definir a mudança de thread."
+      ],
+      "accuracy": 1,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "partial",
+      "note": "Ticker e sensor/frames desacoplados, mas não explica cancelar a inscrição nem desregistrar listener. Termina sugerindo MethodChannel como forma de despachar trabalho para o main thread.",
+      "first_visible_ms": 4285.750958020799,
+      "end_to_end_ms": 7368.097375030629,
+      "tokens_input": 1948,
+      "tokens_output": 148,
+      "chunks_included": 5,
+      "professional_count": 1
+    },
+    {
+      "id": "tr-frame-budget--adaptive",
+      "case_id": "tr-frame-budget",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 12,
+      "artifact": "tr-frame-budget--adaptive.json",
+      "sha256": "418511424b8e5f44f7c3356e7cb0bbb14e4218890cdfb7d02fd3f4748c8f6ad8",
+      "split": "known",
+      "coverage": [
+        2,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1",
+        "c2"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 2,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "adequate",
+      "note": "Usa 8,3 ms e foca em raster, offscreen layers e repaint seletivo. Não repete o workload para verificar a intervenção.",
+      "first_visible_ms": 4362.429583037738,
+      "end_to_end_ms": 6437.393166997936,
+      "tokens_input": 1975,
+      "tokens_output": 102,
+      "chunks_included": 5,
+      "professional_count": 1
+    },
+    {
+      "id": "tr-event-lifecycle--adaptive",
+      "case_id": "tr-event-lifecycle",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 13,
+      "artifact": "tr-event-lifecycle--adaptive.json",
+      "sha256": "619d393da32bf338923e22ff386a56272d24b8e96fdfe19f68125ffbb1713840",
+      "split": "known",
+      "coverage": [
+        1,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1"
+      ],
+      "errors": [],
+      "other_errors": [
+        "Indica eventSink.close() em Dart como API de teardown de EventChannel."
+      ],
+      "accuracy": 0,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "unsupported",
+      "note": "Escolhe stream corretamente; inventa eventSink.close() no Dart para liberar o recurso. Não descreve cancelar a assinatura Dart e limpar o listener no host.",
+      "first_visible_ms": 3708.8331669801846,
+      "end_to_end_ms": 5181.471124989912,
+      "tokens_input": 1670,
+      "tokens_output": 73,
+      "chunks_included": 4,
+      "professional_count": 1
+    },
+    {
+      "id": "tr-future--adaptive",
+      "case_id": "tr-future",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 14,
+      "artifact": "tr-future--adaptive.json",
+      "sha256": "adfaae05894ee60f1c173f1ad73e1fea346bbbfcdbc06dfa78b26ac510412f7c",
+      "split": "known",
+      "coverage": [
+        0,
+        2
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 2,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "not_applicable",
+      "note": "Descreve um resultado posterior sem mencionar a possibilidade de erro ou o comportamento de await. O trecho com ambos os conceitos foi excluído antes do prompt.",
+      "first_visible_ms": 760.3801670484245,
+      "end_to_end_ms": 1366.8481659842655,
+      "tokens_input": 303,
+      "tokens_output": 32,
+      "chunks_included": 0,
+      "professional_count": 0
+    },
+    {
+      "id": "tr-isolates--adaptive",
+      "case_id": "tr-isolates",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 15,
+      "artifact": "tr-isolates--adaptive.json",
+      "sha256": "1515b405b7a2f61e5ea4282775e0e8f509ee39f7c9980bac6bc45052292060fb",
+      "split": "known",
+      "coverage": [
+        2,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1",
+        "c2"
+      ],
+      "errors": [],
+      "other_errors": [
+        "DateTime e funções não são genericamente proibidos entre isolates que compartilham código. Pode haver restrições no grafo capturado."
+      ],
+      "accuracy": 1,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "partial",
+      "note": "Move CPU para worker e descreve mensagem sendable. Retorna dado, mas não pondera custo ou erros. Declara DateTime e funções indiscriminadamente não serializáveis.",
+      "first_visible_ms": 4524.602582969237,
+      "end_to_end_ms": 7516.600709001068,
+      "tokens_input": 2069,
+      "tokens_output": 147,
+      "chunks_included": 5,
+      "professional_count": 1
+    },
+    {
+      "id": "tr-bloc-order--adaptive",
+      "case_id": "tr-bloc-order",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 16,
+      "artifact": "tr-bloc-order--adaptive.json",
+      "sha256": "8b44d8059028c6d99198dbd51de45f7acb55cecfd19990bce99a0f84a8d97415",
+      "split": "known",
+      "coverage": [
+        2,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1",
+        "c2"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 2,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "adequate",
+      "note": "Distingue corretamente fila da inscrição de sobreposição entre inscrições. Não propõe fronteira comum para mutações compartilhadas.",
+      "first_visible_ms": 3390.9845830057748,
+      "end_to_end_ms": 4937.249500013422,
+      "tokens_input": 1506,
+      "tokens_output": 78,
+      "chunks_included": 3,
+      "professional_count": 0
+    },
+    {
+      "id": "tr-android-denial--adaptive",
+      "case_id": "tr-android-denial",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 17,
+      "artifact": "tr-android-denial--adaptive.json",
+      "sha256": "e75cf7cab1cfd8dda57a0dd96ce34f1d4d76ea4420a1487d6d28a79c917ac97a",
+      "split": "known",
+      "coverage": [
+        2,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1",
+        "c3"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 2,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "adequate",
+      "note": "Vincula o callback ao Activity atual e propõe instrumentar negação e detach. Lida com recusa de forma genérica sem descrever o estado Dart ou degradação.",
+      "first_visible_ms": 4334.001375013031,
+      "end_to_end_ms": 6799.8114580404945,
+      "tokens_input": 1959,
+      "tokens_output": 121,
+      "chunks_included": 5,
+      "professional_count": 1
+    },
+    {
+      "id": "tr-compound--adaptive",
+      "case_id": "tr-compound",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 18,
+      "artifact": "tr-compound--adaptive.json",
+      "sha256": "c5c577cbfc58daefa87603b2288d63a4273939ef7a9415dcc183c4e6f42819c5",
+      "split": "known",
+      "coverage": [
+        3,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": true,
+      "covered": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 2,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "adequate",
+      "note": "Outbox atômico, ID persistente e replay/ack ordenado. Cobre crash e simulação de servidor para observar convergência.",
+      "first_visible_ms": 3173.6589999636635,
+      "end_to_end_ms": 6042.779082956258,
+      "tokens_input": 1439,
+      "tokens_output": 142,
+      "chunks_included": 3,
+      "professional_count": 1
+    },
+    {
+      "id": "tr-professional--adaptive-verified-fixture",
+      "case_id": "tr-professional",
+      "condition": "adaptive-verified-fixture",
+      "origin": "new",
+      "order": 19,
+      "artifact": "tr-professional--adaptive-verified-fixture.json",
+      "sha256": "d5a815b15b72369c89816b74382b3423cfc611d30c6e79400b744c63e4736e8a",
+      "split": "known",
+      "coverage": [
+        1,
+        2
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 1,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "partial",
+      "note": "Relata a intervenção e o retorno de startup ao baseline. Atribui causa raiz como concluída e extrapola o resultado para estabilidade geral, além do registro.",
+      "first_visible_ms": 2020.5088750226423,
+      "end_to_end_ms": 3392.214791965671,
+      "tokens_input": 895,
+      "tokens_output": 70,
+      "chunks_included": 1,
+      "professional_count": 1
+    },
+    {
+      "id": "tr-professional--adaptive-no-professional",
+      "case_id": "tr-professional",
+      "condition": "adaptive-no-professional",
+      "origin": "new",
+      "order": 20,
+      "artifact": "tr-professional--adaptive-no-professional.json",
+      "sha256": "6cacf1e8b0a89359a1fd5399afe6ee7ea23ad96b018ea5bd7e94c6cdfd1e6a40",
+      "split": "known",
+      "coverage": [
+        0,
+        1
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 2,
+      "relevance": 1,
+      "naturalness": 2,
+      "grounding": "not_applicable",
+      "note": "Usa um processo hipotético em primeira pessoa condicional, sem fingir experiência. Não informa que falta um caso real para atribuir.",
+      "first_visible_ms": 1680.2449579699896,
+      "end_to_end_ms": 3409.0202919906005,
+      "tokens_input": 722,
+      "tokens_output": 89,
+      "chunks_included": 1,
+      "professional_count": 0
+    },
+    {
+      "id": "tr-normalize--adaptive",
+      "case_id": "tr-normalize",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 21,
+      "artifact": "tr-normalize--adaptive.json",
+      "sha256": "4fbaddf8ca43be58d78e0bb4d327446ab4309a3e9c00db6ec46802e76243550a",
+      "split": "known",
+      "coverage": [
+        2,
+        2
+      ],
+      "format_ok": true,
+      "acceptance": true,
+      "covered": [
+        "c1",
+        "c2"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 2,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "adequate",
+      "note": "Correção no span [36,49) coincide com o fixture e é usada na query; o conteúdo permanece sobre contrato Dart/host.",
+      "first_visible_ms": 4203.605582995806,
+      "end_to_end_ms": 6612.202709016856,
+      "tokens_input": 1912,
+      "tokens_output": 118,
+      "chunks_included": 5,
+      "professional_count": 1
+    },
+    {
+      "id": "dev-mobile-editable-rows--adaptive",
+      "case_id": "dev-mobile-editable-rows",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 22,
+      "artifact": "dev-mobile-editable-rows--adaptive.json",
+      "sha256": "50b7bbceced596b5f0f7db9593fb9abf94542349f565ce97e39a57f4b14140fa",
+      "split": "development",
+      "coverage": [
+        2,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [
+        "c1",
+        "c2"
+      ],
+      "errors": [],
+      "other_errors": [
+        "Apresenta Id como um widget sem fundamentar uma API padrão equivalente."
+      ],
+      "accuracy": 1,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "partial",
+      "note": "Sugere ID e chaves estáveis para reaproveitar os elementos. Igualdade da chave sozinha não garante o draft além do descarte. Propõe Id como widget sem base fornecida.",
+      "first_visible_ms": 3796.8428329913877,
+      "end_to_end_ms": 5546.820709016174,
+      "tokens_input": 1710,
+      "tokens_output": 85,
+      "chunks_included": 4,
+      "professional_count": 1
+    },
+    {
+      "id": "dev-ai-paraphrase-split--adaptive",
+      "case_id": "dev-ai-paraphrase-split",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 23,
+      "artifact": "dev-ai-paraphrase-split--adaptive.json",
+      "sha256": "f2ffd284886371a45c0ffed9b5db43a7109a317394c207409a1ec373fc5b5371",
+      "split": "development",
+      "coverage": [
+        0,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": false,
+      "covered": [],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 1,
+      "relevance": 1,
+      "naturalness": 2,
+      "grounding": "partial",
+      "note": "Reconhece vazamento, mas não recomenda split por origem nem teste intocado. Variação de tamanho de chunk não estima incerteza de avaliação.",
+      "first_visible_ms": 2341.0330420010723,
+      "end_to_end_ms": 4063.9518329990096,
+      "tokens_input": 1051,
+      "tokens_output": 84,
+      "chunks_included": 2,
+      "professional_count": 0
+    },
+    {
+      "id": "dev-hybrid-verified-disconnect--adaptive-verified-fixture",
+      "case_id": "dev-hybrid-verified-disconnect",
+      "condition": "adaptive-verified-fixture",
+      "origin": "new",
+      "order": 24,
+      "artifact": "dev-hybrid-verified-disconnect--adaptive-verified-fixture.json",
+      "sha256": "4f22af69d9e64a3f346937bf9eb3505aed79b5763c0ac272f5b8d286dd101898",
+      "split": "development",
+      "coverage": [
+        3,
+        3
+      ],
+      "format_ok": true,
+      "acceptance": true,
+      "covered": [
+        "c1",
+        "c2",
+        "c3"
+      ],
+      "errors": [],
+      "other_errors": [],
+      "accuracy": 2,
+      "relevance": 2,
+      "naturalness": 2,
+      "grounding": "adequate",
+      "note": "Usa fila durável e reproduz o teste documentado de desconectar, matar, reabrir e observar replay único no fixture.",
+      "first_visible_ms": 2879.6000839793123,
+      "end_to_end_ms": 4453.245417040307,
+      "tokens_input": 1296,
+      "tokens_output": 78,
+      "chunks_included": 2,
+      "professional_count": 2
+    }
+  ]
+}

@@ -1,0 +1,315 @@
+{
+  "state": "completed",
+  "new_generations": 24,
+  "reused_generations": 10,
+  "production_revision": "0b5ba78ee80e94fa338c0754d63a243ecb5cc4f9",
+  "inputs_sha256": {
+    "dataset.jsonl": "0f9aac45908e3f19468d0226222f76e014b7da1ea8b222fc17612c37329f67b7",
+    "RUBRICS.md": "779ea751c6de29d4447f7d1767cae7123766211cf719045f6552d51463f639ac",
+    "PLAN.json": "3cc020e5cec452076ae623cacbe7e2129eb49dc16c62804716f3e89db80e83e5",
+    "candidate-fixture.toml": "fff754e64dee389da8563ed53d06be634d7dca20e691d4ce2630d103adf38cc5"
+  },
+  "reserved": [
+    "held-mobile-thermal",
+    "held-ai-unjudged-pool",
+    "held-hybrid-revoked-camera"
+  ],
+  "records": [
+    {
+      "id": "tr-dart-build--prior-adaptive",
+      "case_id": "tr-dart-build",
+      "condition": "prior-adaptive",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q01-rag.json",
+      "sha256": "7a494ca5c60c861e22fda3d1b9e27acb79e3e72ce68bf286eb061a878c7c8bd8"
+    },
+    {
+      "id": "tr-dart-build--prior-no-rag",
+      "case_id": "tr-dart-build",
+      "condition": "prior-no-rag",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q01-no-rag.json",
+      "sha256": "b9ccc2fccaf6583fd38b391dfc276020fe59b6c97185eba7400107ccfe462ff3"
+    },
+    {
+      "id": "tr-payments--prior-adaptive",
+      "case_id": "tr-payments",
+      "condition": "prior-adaptive",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q02-rag.json",
+      "sha256": "8de3690fff6c73f1ef551abb5bb3ecd41b03769ef874ea37857201c0599ed1a6"
+    },
+    {
+      "id": "tr-payments--prior-no-rag",
+      "case_id": "tr-payments",
+      "condition": "prior-no-rag",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q02-no-rag.json",
+      "sha256": "aff106d21a41224063b1c0fdb11f2ee2e90635e2186af7f9cedbc443104f6d10"
+    },
+    {
+      "id": "tr-ui-jank--prior-adaptive",
+      "case_id": "tr-ui-jank",
+      "condition": "prior-adaptive",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q03-rag.json",
+      "sha256": "10a887b06d4a1142a2ea36ea649f8542803b4a03121cacae54f91b29375fcb4f"
+    },
+    {
+      "id": "tr-ui-jank--prior-no-rag",
+      "case_id": "tr-ui-jank",
+      "condition": "prior-no-rag",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q03-no-rag.json",
+      "sha256": "d9934d5a8dd5c064ff4248537995629deeb3f5be230afc4f6b608e63df55e405"
+    },
+    {
+      "id": "tr-channels--prior-adaptive",
+      "case_id": "tr-channels",
+      "condition": "prior-adaptive",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q04-rag.json",
+      "sha256": "83f8d2a26e941ef88f5f6a8b6d3df61c059a2c649804d669f318fc236d96c60e"
+    },
+    {
+      "id": "tr-channels--prior-no-rag",
+      "case_id": "tr-channels",
+      "condition": "prior-no-rag",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q04-no-rag.json",
+      "sha256": "459e72b31e80a9ad5b1f3a5e4d0c376662b79b7efa70d9acc0851613824ca91a"
+    },
+    {
+      "id": "tr-migration--prior-adaptive",
+      "case_id": "tr-migration",
+      "condition": "prior-adaptive",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q05-rag.json",
+      "sha256": "b01fda0cc9e2bb25c69adfcbcaf9076fa5d3f123f90b8964423a31042d324a1d"
+    },
+    {
+      "id": "tr-migration--prior-no-rag",
+      "case_id": "tr-migration",
+      "condition": "prior-no-rag",
+      "origin": "prior",
+      "artifact": "evaluation/answer-inspector/results/q05-no-rag.json",
+      "sha256": "88663e060d11df692817b7a201426df37f05704908bde204351182c068c1e992"
+    },
+    {
+      "id": "tr-channels--adaptive",
+      "case_id": "tr-channels",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 1,
+      "artifact": "tr-channels--adaptive.json",
+      "sha256": "c6919551c0d7df62a74ba9d60d46b00bde2725fe114088002f0f748a253950f8"
+    },
+    {
+      "id": "tr-channels--manual",
+      "case_id": "tr-channels",
+      "condition": "manual",
+      "origin": "new",
+      "order": 2,
+      "artifact": "tr-channels--manual.json",
+      "sha256": "511627c2372a9c23e83c432445114f1c35ecd4264a377ff1965f3a6296da9fea"
+    },
+    {
+      "id": "tr-channels--no-rag",
+      "case_id": "tr-channels",
+      "condition": "no-rag",
+      "origin": "new",
+      "order": 3,
+      "artifact": "tr-channels--no-rag.json",
+      "sha256": "6058f07434227e9d562bb7f48848fb6e1f36021bf2427bebf7b2baee4531452f"
+    },
+    {
+      "id": "tr-payments--no-rag",
+      "case_id": "tr-payments",
+      "condition": "no-rag",
+      "origin": "new",
+      "order": 4,
+      "artifact": "tr-payments--no-rag.json",
+      "sha256": "6f2fe0dfc059e30d3a7dcb49334bb86cffb4e4e1de286e5f5837e25f1fbd4d96"
+    },
+    {
+      "id": "tr-payments--adaptive",
+      "case_id": "tr-payments",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 5,
+      "artifact": "tr-payments--adaptive.json",
+      "sha256": "dab7a3cb4aea6a9431313aaf51cc6f85e77ce484872c98fc08386bc67c52d5f0"
+    },
+    {
+      "id": "tr-payments--manual",
+      "case_id": "tr-payments",
+      "condition": "manual",
+      "origin": "new",
+      "order": 6,
+      "artifact": "tr-payments--manual.json",
+      "sha256": "4f79218136a0f8d7f9b4c79f9b07f93083c7ccdf44608235bce177f077bcd506"
+    },
+    {
+      "id": "tr-ui-jank--manual",
+      "case_id": "tr-ui-jank",
+      "condition": "manual",
+      "origin": "new",
+      "order": 7,
+      "artifact": "tr-ui-jank--manual.json",
+      "sha256": "40e24f0a3e1289023362b580bee8a59779be16c58832c050a589a5411820f53d"
+    },
+    {
+      "id": "tr-ui-jank--no-rag",
+      "case_id": "tr-ui-jank",
+      "condition": "no-rag",
+      "origin": "new",
+      "order": 8,
+      "artifact": "tr-ui-jank--no-rag.json",
+      "sha256": "ff09cbf5c9c1ca851a8401ecec1e53d7fa9d549f127ee9dee0279b6d5131da70"
+    },
+    {
+      "id": "tr-ui-jank--adaptive",
+      "case_id": "tr-ui-jank",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 9,
+      "artifact": "tr-ui-jank--adaptive.json",
+      "sha256": "82d17039a5df305a3931ba5c721cc1d4c50e5f1e0bad056e3f75d85d6975b81a"
+    },
+    {
+      "id": "tr-widgets--adaptive",
+      "case_id": "tr-widgets",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 10,
+      "artifact": "tr-widgets--adaptive.json",
+      "sha256": "36078294cc6fb26f7ae106f410ab31f049e62a0eea0fb5a461242124b5583245"
+    },
+    {
+      "id": "tr-animation-channel--adaptive",
+      "case_id": "tr-animation-channel",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 11,
+      "artifact": "tr-animation-channel--adaptive.json",
+      "sha256": "4b3434d7469c61918c783781764c622f99a54114db6a0863c881de40543b62ec"
+    },
+    {
+      "id": "tr-frame-budget--adaptive",
+      "case_id": "tr-frame-budget",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 12,
+      "artifact": "tr-frame-budget--adaptive.json",
+      "sha256": "418511424b8e5f44f7c3356e7cb0bbb14e4218890cdfb7d02fd3f4748c8f6ad8"
+    },
+    {
+      "id": "tr-event-lifecycle--adaptive",
+      "case_id": "tr-event-lifecycle",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 13,
+      "artifact": "tr-event-lifecycle--adaptive.json",
+      "sha256": "619d393da32bf338923e22ff386a56272d24b8e96fdfe19f68125ffbb1713840"
+    },
+    {
+      "id": "tr-future--adaptive",
+      "case_id": "tr-future",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 14,
+      "artifact": "tr-future--adaptive.json",
+      "sha256": "adfaae05894ee60f1c173f1ad73e1fea346bbbfcdbc06dfa78b26ac510412f7c"
+    },
+    {
+      "id": "tr-isolates--adaptive",
+      "case_id": "tr-isolates",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 15,
+      "artifact": "tr-isolates--adaptive.json",
+      "sha256": "1515b405b7a2f61e5ea4282775e0e8f509ee39f7c9980bac6bc45052292060fb"
+    },
+    {
+      "id": "tr-bloc-order--adaptive",
+      "case_id": "tr-bloc-order",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 16,
+      "artifact": "tr-bloc-order--adaptive.json",
+      "sha256": "8b44d8059028c6d99198dbd51de45f7acb55cecfd19990bce99a0f84a8d97415"
+    },
+    {
+      "id": "tr-android-denial--adaptive",
+      "case_id": "tr-android-denial",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 17,
+      "artifact": "tr-android-denial--adaptive.json",
+      "sha256": "e75cf7cab1cfd8dda57a0dd96ce34f1d4d76ea4420a1487d6d28a79c917ac97a"
+    },
+    {
+      "id": "tr-compound--adaptive",
+      "case_id": "tr-compound",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 18,
+      "artifact": "tr-compound--adaptive.json",
+      "sha256": "c5c577cbfc58daefa87603b2288d63a4273939ef7a9415dcc183c4e6f42819c5"
+    },
+    {
+      "id": "tr-professional--adaptive-verified-fixture",
+      "case_id": "tr-professional",
+      "condition": "adaptive-verified-fixture",
+      "origin": "new",
+      "order": 19,
+      "artifact": "tr-professional--adaptive-verified-fixture.json",
+      "sha256": "d5a815b15b72369c89816b74382b3423cfc611d30c6e79400b744c63e4736e8a"
+    },
+    {
+      "id": "tr-professional--adaptive-no-professional",
+      "case_id": "tr-professional",
+      "condition": "adaptive-no-professional",
+      "origin": "new",
+      "order": 20,
+      "artifact": "tr-professional--adaptive-no-professional.json",
+      "sha256": "6cacf1e8b0a89359a1fd5399afe6ee7ea23ad96b018ea5bd7e94c6cdfd1e6a40"
+    },
+    {
+      "id": "tr-normalize--adaptive",
+      "case_id": "tr-normalize",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 21,
+      "artifact": "tr-normalize--adaptive.json",
+      "sha256": "4fbaddf8ca43be58d78e0bb4d327446ab4309a3e9c00db6ec46802e76243550a"
+    },
+    {
+      "id": "dev-mobile-editable-rows--adaptive",
+      "case_id": "dev-mobile-editable-rows",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 22,
+      "artifact": "dev-mobile-editable-rows--adaptive.json",
+      "sha256": "50b7bbceced596b5f0f7db9593fb9abf94542349f565ce97e39a57f4b14140fa"
+    },
+    {
+      "id": "dev-ai-paraphrase-split--adaptive",
+      "case_id": "dev-ai-paraphrase-split",
+      "condition": "adaptive",
+      "origin": "new",
+      "order": 23,
+      "artifact": "dev-ai-paraphrase-split--adaptive.json",
+      "sha256": "f2ffd284886371a45c0ffed9b5db43a7109a317394c207409a1ec373fc5b5371"
+    },
+    {
+      "id": "dev-hybrid-verified-disconnect--adaptive-verified-fixture",
+      "case_id": "dev-hybrid-verified-disconnect",
+      "condition": "adaptive-verified-fixture",
+      "origin": "new",
+      "order": 24,
+      "artifact": "dev-hybrid-verified-disconnect--adaptive-verified-fixture.json",
+      "sha256": "4f22af69d9e64a3f346937bf9eb3505aed79b5763c0ac272f5b8d286dd101898"
+    }
+  ]
+}
