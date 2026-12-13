@@ -2,15 +2,10 @@ import Foundation
 
 @MainActor
 final class SessionHistoryRecorder {
-    private struct QuestionKey: Hashable {
-        let segmentIds: [String]
-        let original: String
-    }
-
     private let store: SessionHistoryStore
     private let sessionId: String
     private let report: (String) -> Void
-    private var recordedQuestions: [QuestionKey: HistoryQuestion] = [:]
+    private weak var activeLiveGeneration: LiveGeneration?
     private var active: HistoryGeneration?
     private var activeQuestion: HistoryQuestion?
     private var dirty = false
@@ -33,18 +28,20 @@ final class SessionHistoryRecorder {
         }
     }
 
-    func detected(_ question: BackendEvent.Question) {
-        let record = findQuestion(question.text, segments: question.segmentIds, kind: question.kind)
-        enqueue(.question(record))
+    func detected(_ question: LiveQuestion) {
+        enqueue(.question(historyQuestion(question)))
     }
 
-    func startGeneration(_ id: String, origin: String, original: String, segments: [String]) {
-        let question = findQuestion(original, segments: segments)
-        let generation = HistoryGeneration(id: id, questionId: question.id, startedAt: .now, origin: origin)
+    func startGeneration(_ liveGeneration: LiveGeneration, question: LiveQuestion) {
+        let record = historyQuestion(question)
+        let generation = HistoryGeneration(id: liveGeneration.id, questionId: record.id,
+                                           startedAt: .now, origin: liveGeneration.origin,
+                                           provenance: liveGeneration.provenance, configuration: liveGeneration.configuration)
         active = generation
-        activeQuestion = question
+        activeQuestion = record
+        activeLiveGeneration = liveGeneration
         dirty = false
-        enqueue(.generation(generation, question: question))
+        enqueue(.generation(generation, question: record))
     }
 
     func interpreted(_ text: String, intents: [String]?) {
@@ -58,10 +55,7 @@ final class SessionHistoryRecorder {
         dirty = true
     }
 
-    func append(_ piece: String) {
-        active?.response.append(piece)
-        dirty = true
-    }
+    func responseChanged() { dirty = true }
 
     func timing(_ timing: BackendEvent.Metrics) {
         active?.metrics = timing
@@ -85,27 +79,25 @@ final class SessionHistoryRecorder {
 
     private func terminalGeneration(_ status: HistoryGeneration.Status, at date: Date) -> (HistoryGeneration, HistoryQuestion?)? {
         guard var generation = active else { return nil }
+        generation.response = activeLiveGeneration?.response ?? ""
         generation.status = status
         generation.endedAt = max(date, generation.startedAt)
         let question = activeQuestion
         active = nil
         activeQuestion = nil
+        activeLiveGeneration = nil
         dirty = false
         return (generation, question)
     }
 
-    private func findQuestion(_ original: String, segments: [String], kind: String? = nil) -> HistoryQuestion {
-        let key = QuestionKey(segmentIds: segments, original: original)
-        let previous = recordedQuestions[key]
-        let record = HistoryQuestion(id: previous?.id ?? UUID().uuidString, original: original,
-                                     kind: kind ?? previous?.kind)
-        recordedQuestions[key] = record
-        return record
+    private func historyQuestion(_ question: LiveQuestion) -> HistoryQuestion {
+        HistoryQuestion(id: question.id, original: question.original, kind: question.kind)
     }
 
     private func checkpoint() {
-        if dirty, let active {
+        if dirty, var active {
             dirty = false
+            active.response = activeLiveGeneration?.response ?? ""
             enqueue(.generation(active, question: activeQuestion))
         } else if lastCheckpoint.duration(to: .now) >= .seconds(10) {
             enqueue(.heartbeat)

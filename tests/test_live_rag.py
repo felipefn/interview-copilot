@@ -208,6 +208,18 @@ class LiveRAGPreparationTests(unittest.TestCase):
         self.assertIn("We use Flutter offline synchronization.", user)
         self.assertIn('<interview_question>\n"How would you test it?"', user)
 
+    def test_fixed_live_question_survives_vocabulary_and_question_planning(self):
+        vocabulary = Mock()
+        vocabulary.interpret.side_effect = AssertionError("manual correction must bypass vocabulary normalization")
+        session = LiveAnswerSession(self.settings, self.profiles["ai"], self.runtime, None, vocabulary=vocabulary)
+        original = (TranscriptionEvent("final", "one", "What is a data base indecks?", 300),)
+        correction = "What is a covering index in PostgreSQL?"
+        prepared = session.prepare(original, fixed_question=correction)
+        self.assertEqual(prepared.question, correction)
+        self.assertIn(correction, prepared.prompt.messages[1]["content"])
+        self.assertNotIn(original[0].text, prepared.prompt.messages[1]["content"])
+        vocabulary.interpret.assert_not_called()
+
     def test_technical_question_keeps_professional_records_and_job_out_of_prompt(self):
         candidate = load_candidate(ROOT / "professional/examples/candidate-fictional.toml")
         session = LiveAnswerSession(

@@ -1,0 +1,6 @@
+{"event":"window-ready","monotonic_s":421353.24543670838,"peak_rss_bytes":136937472,"visible":true}
+{"event":"audio-transcribed","monotonic_s":421356.82893158338,"question":1}
+{"event":"audio-transcribed","monotonic_s":421364.53266370838,"question":2}
+{"event":"correction-entered-during-capture","monotonic_s":421364.53292945836,"transcript_segments":2}
+{"answer_characters":739,"end_to_end_ms":5823.1143339653499,"event":"regenerated","exact_correction_used":true,"first_visible_ms":2360.7753330143169,"monotonic_s":421370.44744329172,"sources":8,"versions":2}
+{"event":"passed","monotonic_s":421370.60008570837,"original_preserved":true,"sqlite_created":false}

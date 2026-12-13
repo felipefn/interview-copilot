@@ -42,6 +42,9 @@ from .live_protocol import (
     CommandLines,
     CommandType,
     Error,
+    GenerationConfiguration,
+    GenerationProvenance,
+    Regenerate,
     JsonSessionOutput,
     Payload,
     QuestionDetected,
@@ -89,6 +92,7 @@ class SessionPipeline:
     strategy: str
     stream: PipelineStream
     inspection: InspectionSettings | None = None
+    configuration: GenerationConfiguration | None = None
 
 
 @dataclass(slots=True)
@@ -98,6 +102,17 @@ class Generation:
     segment_id: str
     entered: bool = False
     cancellation: AnswerCancelled | None = None
+
+
+@dataclass(slots=True)
+class GenerationQuestion:
+    original: TranscriptionEvent
+    segments: tuple[str, ...]
+    interpreted: str | None = None
+
+
+def _live_question_id(session_id: str, first_segment_id: str) -> str:
+    return uuid5(NAMESPACE_OID, repr((session_id, first_segment_id))).hex
 
 
 class GenerationTrigger:
@@ -110,7 +125,7 @@ class GenerationTrigger:
         terminal: LiveTerminal,
         *, snapshot_stream: SnapshotStream | None = None, pipeline_stream: PipelineStream | None = None,
         output: SessionOutput | None = None, on_idle: Callable[[], None] | None = None,
-        inspection: InspectionSettings | None = None,
+        inspection: InspectionSettings | None = None, configuration: GenerationConfiguration | None = None,
     ) -> None:
         self._context = context
         self._stream = stream
@@ -119,7 +134,10 @@ class GenerationTrigger:
         self._output = output if output is not None else TerminalSessionOutput(terminal)
         self._on_idle = on_idle
         self._inspection = inspection
-        self._inspection_task: asyncio.Task[None] | None = None
+        self._configuration = configuration
+        self._questions: dict[str, GenerationQuestion] = {}
+        self._regeneration_requests: set[str] = set()
+        self._inspection_tasks: set[asyncio.Task[None]] = set()
         self._task: asyncio.Task[None] | None = None
         self._generation: Generation | None = None
         self._next_generation = 1
@@ -132,14 +150,14 @@ class GenerationTrigger:
     def request(
         self, snapshot: Snapshot | None = None, *, request_id: str | None = None,
         origin: Literal["manual", "automatic"] = "manual", segment_ids: tuple[str, ...] = (),
-        classification: str | None = None,
+        classification: str | None = None, provenance: GenerationProvenance | None = None,
     ) -> bool:
         if self._stopping:
             return False
         if self.active:
             self._reject("answer_in_progress", "A suggestion is already in progress.", request_id)
             return False
-        metrics = StreamMetrics()
+        metrics = StreamMetrics(fixed_question=provenance.input_text if provenance else None)
         if snapshot is None:
             snapshot = self._context.snapshot()
         if not snapshot:
@@ -149,13 +167,12 @@ class GenerationTrigger:
         generation = Generation(f"g{self._next_generation}", request_id, snapshot[-1].segment_id)
         self._next_generation += 1
         self._generation = generation
-        if self._inspection_task is not None:
-            self._inspection_task.cancel()
-            self._inspection_task = None
-        if self._inspection is not None and isinstance(self._output, JsonSessionOutput):
-            session_id = self._output.session_id
-            segments = segment_ids or (generation.segment_id,)
-            question_id = uuid5(NAMESPACE_OID, repr((session_id, segments))).hex
+        segments = segment_ids or (generation.segment_id,)
+        session_id = self._output.session_id if isinstance(self._output, JsonSessionOutput) else None
+        question_id = _live_question_id(session_id, segments[0]) if session_id is not None else None
+        if session_id is not None:
+            self._questions[generation.id] = GenerationQuestion(snapshot[-1], segments)
+        if self._inspection is not None and session_id is not None and question_id is not None:
             metrics.inspector = GenerationInspection(
                 session_id, question_id, generation.id, {
                     "original": snapshot[-1].text, "interpreted": None, "corrections": None, "intents": None,
@@ -163,11 +180,41 @@ class GenerationTrigger:
                 }, self._inspection.profile, self._inspection.style, self._inspection.key,
                 requested_strategy=self._inspection.strategy,
             )
+        if metrics.inspector is not None and provenance is not None:
+            metrics.inspector.question.update(source=provenance.source, source_generation_id=provenance.source_generation_id,
+                                              input_text=provenance.input_text)
         self._task = asyncio.create_task(self._generate(snapshot, metrics, generation))
         if self._on_idle is not None:
             self._task.add_done_callback(lambda _: self._on_idle())
-        self._emit(generation, AnswerStarted(origin, segment_ids or (generation.segment_id,)), with_segment=True)
+        self._emit(
+            generation, AnswerStarted(origin, segments, question_id=question_id, original=snapshot[-1].text,
+                                      timestamp_ms=snapshot[-1].timestamp_ms, provenance=provenance,
+                                      configuration=self._configuration),
+            with_segment=True,
+        )
         return True
+
+    def regenerate(self, request: Regenerate, request_id: str) -> None:
+        if request_id in self._regeneration_requests:
+            return
+        if self.active:
+            self._reject("answer_in_progress", "Wait for the current suggestion or cancel it before regenerating.", request_id)
+            return
+        previous = self._questions.get(request.generation_id)
+        if previous is None:
+            self._reject("unknown_generation", "Choose a version from this live session.", request_id)
+            return
+        text = {"original": previous.original.text, "interpreted": previous.interpreted,
+                "corrected": request.correction}[request.source]
+        if text is None:
+            self._reject("question_unavailable", "This question text is unavailable for regeneration.", request_id)
+            return
+        earlier = tuple(event for event in self._context.snapshot()
+                        if event.timestamp_ms <= previous.original.timestamp_ms and event.segment_id not in previous.segments)
+        provenance = GenerationProvenance(request.generation_id, request.source, text)
+        if self.request((*earlier, previous.original), request_id=request_id, segment_ids=previous.segments,
+                        provenance=provenance):
+            self._regeneration_requests.add(request_id)
 
     def _reject(self, code: str, message: str, request_id: str | None) -> None:
         if isinstance(self._output, JsonSessionOutput):
@@ -195,9 +242,13 @@ class GenerationTrigger:
         if self._task is not None:
             with suppress(asyncio.CancelledError):
                 await self._task
-        if self._inspection_task is not None:
-            with suppress(asyncio.CancelledError):
-                await self._inspection_task
+        if self._inspection_tasks:
+            await asyncio.gather(*self._inspection_tasks, return_exceptions=True)
+
+    def _queue_inspection(self, generation: Generation, inspector: GenerationInspection) -> None:
+        task = asyncio.create_task(self._publish_inspection(generation, inspector))
+        self._inspection_tasks.add(task)
+        task.add_done_callback(self._inspection_tasks.discard)
 
     def _emit(self, generation: Generation, payload: Payload, *, with_segment: bool = False) -> None:
         self._output.emit(
@@ -227,13 +278,15 @@ class GenerationTrigger:
             self._emit(generation, generation.cancellation)
             if inspector is not None:
                 inspector.status = "cancelled"
-                self._inspection_task = asyncio.create_task(self._publish_inspection(generation, inspector))
+                self._queue_inspection(generation, inspector)
             return
 
         legacy = self._snapshot_stream is None and self._pipeline_stream is None
         try:
             if self._pipeline_stream is not None:
                 def publish(payload: Payload) -> None:
+                    if isinstance(payload, QuestionNormalized) and generation.id in self._questions and metrics.fixed_question is None:
+                        self._questions[generation.id].interpreted = payload.text
                     self._emit(generation, payload, with_segment=isinstance(payload, QuestionNormalized))
 
                 stream = self._pipeline_stream(snapshot, metrics, publish)
@@ -276,7 +329,7 @@ class GenerationTrigger:
             self._emit(generation, AnswerCompleted())
         finally:
             if inspector is not None:
-                self._inspection_task = asyncio.create_task(self._publish_inspection(generation, inspector))
+                self._queue_inspection(generation, inspector)
 
 
 async def run_live_session(
@@ -346,8 +399,13 @@ async def run_live_session(
         deferred = trigger.active
         replaced = tuple(event.segment_id for event in waiting_question.segments) if waiting_question else ()
         waiting_question = question
+        session_id = output.session_id if isinstance(output, JsonSessionOutput) else None
         output.emit(
-            QuestionDetected(question.original, question.kind, decision.reason, segment_ids, deferred, replaced),
+            QuestionDetected(
+                question.original, question.kind, decision.reason, segment_ids, deferred, replaced,
+                question_id=_live_question_id(session_id, segment_ids[0]) if session_id is not None else None,
+                timestamp_ms=question.segments[0].timestamp_ms,
+            ),
             segment_id=segment_ids[0],
         )
         submit_waiting_question()
@@ -402,6 +460,9 @@ async def run_live_session(
             output.emit(Error("invalid_state", "Command is unavailable in the current session state."), request_id=request_id)
         elif command.type is CommandType.REQUEST:
             request_manually(request_id)
+        elif command.type is CommandType.REGENERATE:
+            assert command.regeneration is not None
+            trigger.regenerate(command.regeneration, request_id)
         elif not trigger.cancel(request_id):
             output.emit(Error("no_active_answer", "There is no suggestion to cancel."), request_id=request_id)
 
@@ -474,6 +535,7 @@ async def run_live_session(
                         pipeline_stream=pipeline.stream if pipeline is not None else None,
                         on_idle=submit_waiting_question if detector is not None else None,
                         inspection=pipeline.inspection if pipeline is not None else None,
+                        configuration=pipeline.configuration if pipeline is not None else None,
                     )
                     resources.push_async_callback(trigger.close)
                     if pipeline is not None or protocol is not None:
@@ -619,7 +681,8 @@ def run_live(args: list[str]) -> int:
                 client = LLMClient(state.settings)
 
                 async def stream(snapshot: Snapshot, request: StreamMetrics, emit: Callable[[Payload], None]):
-                    prepared = await _run_in_worker(pool, lambda: state.prepare(snapshot, inspector=request.inspector))
+                    prepared = await _run_in_worker(pool, lambda: state.prepare(snapshot, inspector=request.inspector,
+                                                                               fixed_question=request.fixed_question))
                     if protocol is not None:
                         emit(QuestionNormalized(prepared.question, prepared.intent_kinds))
                     technical = prepared.prompt.technical
@@ -657,7 +720,9 @@ def run_live(args: list[str]) -> int:
                     technique = "disabled" if options.no_rag else answer_strategy(options.profile, options.strategy)
                     inspection = InspectionSettings(options.profile, options.answer_style.value, technique,
                                                     state.settings.api_key) if options.inspect_answers else None
-                    yield SessionPipeline(options.profile, state.settings.model, technique, stream, inspection)
+                    configuration = GenerationConfiguration(options.profile, state.settings.model, options.answer_style.value,
+                                                            options.english_level, options.technical_depth.value)
+                    yield SessionPipeline(options.profile, state.settings.model, technique, stream, inspection, configuration)
                 finally:
                     await client.aclose()
             finally:

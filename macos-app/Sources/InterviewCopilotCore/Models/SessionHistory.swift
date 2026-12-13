@@ -36,6 +36,8 @@ public struct HistoryGeneration: Identifiable, Codable, Sendable {
     public let origin: String
     public var status: Status = .streaming
     public var interpreted: String?
+    public var provenance: GenerationProvenance?
+    public var configuration: GenerationConfiguration?
     public var intents: [String] = []
     public var response: String = ""
     public var retrieval: HistoryRetrieval?

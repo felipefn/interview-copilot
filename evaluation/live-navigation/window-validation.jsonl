@@ -1,0 +1,9 @@
+{"event":"window-ready","monotonic_s":407155.86105804169,"peak_rss_bytes":137084928,"visible":true}
+{"event":"audio-transcribed","monotonic_s":407160.40031216672,"question":1}
+{"answer_characters":646,"end_to_end_ms":15494.140208000317,"event":"first-complete","first_visible_ms":462.66100002685562,"monotonic_s":407175.98608741671,"sources":5}
+{"event":"audio-transcribed","monotonic_s":407182.55307937501,"question":2}
+{"event":"older-row-clicked-during-streaming","monotonic_s":407194.15708054171,"newer_questions":1,"second_characters_received":1}
+{"answer_characters":1173,"end_to_end_ms":30895.236374984961,"event":"second-complete-while-pinned","first_visible_ms":11507.491916010622,"monotonic_s":407213.65454583336,"sources":11}
+{"event":"audio-transcribed","monotonic_s":407218.35367237503,"question":3}
+{"answer_characters":685,"end_to_end_ms":15046.012458042242,"event":"latest-button-clicked","first_visible_ms":9737.8416249994189,"monotonic_s":407233.62056695839,"question_count":3,"sources":9}
+{"event":"passed","monotonic_s":407234.13533620833,"peak_rss_bytes":166035456,"sqlite_created":false}

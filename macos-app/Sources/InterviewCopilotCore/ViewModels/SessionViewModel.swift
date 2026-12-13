@@ -46,15 +46,44 @@ public final class SessionViewModel {
     public private(set) var isCheckingBackend = false
     public private(set) var state: State = .idle
     public private(set) var transcript: [Segment] = []
-    public private(set) var latestQuestion: Question?
-    public private(set) var answerQuestion: Question?
-    public private(set) var deferredQuestion: Question?
+    public private(set) var liveQuestions: [LiveQuestion] = []
+    public private(set) var followLatest = true
+    public var questionDraft: String?
+    public private(set) var selectedQuestionID: String?
+    public var selectedGenerationID: String? { pinnedGenerationID ?? selectedQuestion?.generationIds.last }
     public private(set) var pendingQuestionReplaced = false
-    public private(set) var response = ""
-    public private(set) var retrieval: BackendEvent.Retrieval?
-    public private(set) var metrics: BackendEvent.Metrics?
-    public private(set) var answerInspection: AnswerInspection?
-    public private(set) var inspectionUnavailable = false
+    public var latestQuestion: Question? { liveQuestions.last.map { question($0) } }
+    public var answerQuestion: Question? {
+        guard let generation = selectedGeneration else { return nil }
+        return Question(original: generation.original,
+                        normalized: generation.interpreted == generation.original ? nil : generation.interpreted,
+                        segmentIds: generation.segmentIds)
+    }
+    public var deferredQuestion: Question? { questionID(deferredQuestionID).map { question($0) } }
+    public var response: String { selectedGeneration?.response ?? "" }
+    public var retrieval: BackendEvent.Retrieval? { selectedGeneration?.retrieval }
+    public var metrics: BackendEvent.Metrics? { selectedGeneration?.metrics }
+    public var answerInspection: AnswerInspection? { selectedGeneration?.inspection }
+    public var inspectionUnavailable: Bool { selectedGeneration?.inspectionUnavailable ?? false }
+    public var responseCancelled: Bool { selectedGeneration?.status == .cancelled }
+    public var selectedQuestion: LiveQuestion? { questionID(selectedQuestionID) }
+    public var selectedGeneration: LiveGeneration? { selectedGenerationID.flatMap { liveGenerations[$0] } }
+    public var generationsForSelection: [LiveGeneration] {
+        selectedQuestion?.generationIds.compactMap { liveGenerations[$0] } ?? []
+    }
+    public var newerQuestionCount: Int {
+        guard let id = selectedQuestionID, let index = questionIndexes[id] else { return 0 }
+        return liveQuestions.count - index - 1
+    }
+    public var canSelectPreviousQuestion: Bool {
+        guard let id = selectedQuestionID, let index = questionIndexes[id] else { return false }
+        return index > 0
+    }
+    public var canSelectNextQuestion: Bool { newerQuestionCount > 0 }
+    public var isSelectedGenerationActive: Bool {
+        guard let id = activeGeneration else { return false }
+        return selectedGeneration?.id == id
+    }
     public private(set) var error: String?
     public private(set) var diagnostic: String?
     public private(set) var failureDiagnostic: String?
@@ -63,7 +92,6 @@ public final class SessionViewModel {
     public private(set) var audioSources: [AudioSourceOption] = []
     public private(set) var audioDiscoveryError: String?
     public private(set) var isRefreshingAudio = false
-    public private(set) var responseCancelled = false
     public private(set) var cancellationPending = false
 
     @ObservationIgnored private let factory: @MainActor (SessionConfiguration) -> any BackendClient
@@ -77,12 +105,18 @@ public final class SessionViewModel {
     @ObservationIgnored private var segmentIndexes: [String: Int] = [:]
     @ObservationIgnored private var sessionId: String?
     @ObservationIgnored private var lastSequence = 0
-    @ObservationIgnored private var activeGeneration: String?
-    @ObservationIgnored private var inspectionGeneration: String?
-    @ObservationIgnored private var inspectionData = Data()
-    @ObservationIgnored private var nextInspectionPart = 0
-    @ObservationIgnored private var inspectionTask: Task<Void, Never>?
-    @ObservationIgnored private var seenGenerations = Set<String>()
+    private var activeGeneration: String?
+    private var pinnedGenerationID: String?
+    private var liveGenerations: [String: LiveGeneration] = [:]
+    @ObservationIgnored private var questionIndexes: [String: Int] = [:]
+    @ObservationIgnored private var questionsByAnchor: [String: String] = [:]
+    private var deferredQuestionID: String?
+    private struct InspectionTransfer {
+        var data = Data()
+        var nextPart = 0
+    }
+    @ObservationIgnored private var inspectionTransfers: [String: InspectionTransfer] = [:]
+    @ObservationIgnored private var inspectionTasks: [String: Task<Void, Never>] = [:]
     private var answerRequest: String?
     @ObservationIgnored private var cancelRequest: String?
     @ObservationIgnored private var sawStop = false
@@ -202,8 +236,112 @@ public final class SessionViewModel {
         }
     }
 
+    public func selectQuestion(_ id: String) {
+        guard questionDraft == nil, let row = questionID(id) else { return }
+        followLatest = id == liveQuestions.last?.id
+        selectedQuestionID = id
+        pinnedGenerationID = followLatest ? nil : row.generationIds.last
+    }
+
+    public func selectPreviousQuestion() {
+        guard canSelectPreviousQuestion, let id = selectedQuestionID, let index = questionIndexes[id] else { return }
+        selectQuestion(liveQuestions[index - 1].id)
+    }
+
+    public func selectNextQuestion() {
+        guard canSelectNextQuestion, let id = selectedQuestionID, let index = questionIndexes[id] else { return }
+        selectQuestion(liveQuestions[index + 1].id)
+    }
+
+    public func selectGeneration(_ id: String) {
+        guard questionDraft == nil, let row = selectedQuestion, row.generationIds.contains(id) else { return }
+        if row.id == liveQuestions.last?.id && id == row.generationIds.last {
+            returnToLatest()
+        } else {
+            followLatest = false
+            pinnedGenerationID = id
+        }
+    }
+
+    public func setFollowLatest(_ enabled: Bool) {
+        guard questionDraft == nil else { return }
+        if enabled {
+            returnToLatest()
+        } else if let selectedQuestionID {
+            followLatest = false
+            pinnedGenerationID = questionID(selectedQuestionID)?.generationIds.last
+        }
+    }
+
+    public func returnToLatest() {
+        guard questionDraft == nil else { return }
+        followLatest = true
+        selectedQuestionID = liveQuestions.last?.id
+        pinnedGenerationID = nil
+    }
+
+    public var canEditQuestion: Bool {
+        hasSession && !configuration.demo && (state == .listening || state == .generating) && selectedGeneration != nil
+    }
+
+    public var isAnswerRequestPending: Bool { answerRequest != nil }
+
+    public var canRegenerate: Bool {
+        canEditQuestion && state == .listening && answerRequest == nil
+    }
+
+    public var canUseInterpretedQuestion: Bool {
+        selectedGeneration?.provenance == nil && selectedGeneration?.interpreted != nil
+    }
+
+    public var validQuestionDraft: Bool {
+        guard let draft = questionDraft else { return false }
+        return !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+            draft.utf8.count <= 2048 && !draft.utf8.contains(0)
+    }
+
+    public func editQuestion() {
+        guard canEditQuestion, let generation = selectedGeneration, questionDraft == nil else { return }
+        followLatest = false
+        pinnedGenerationID = generation.id
+        questionDraft = generation.questionUsed
+    }
+
+    public func cancelQuestionEdit() {
+        if !isAnswerRequestPending { questionDraft = nil }
+    }
+
+    public func restoreOriginalQuestion() {
+        if questionDraft != nil { questionDraft = selectedQuestion?.original }
+    }
+
+    public func regenerateAnswer(using source: QuestionSource) {
+        guard canRegenerate, let generation = selectedGeneration else { return }
+        let correction: String?
+        switch source {
+        case .original:
+            correction = nil
+        case .interpreted:
+            guard canUseInterpretedQuestion else { return }
+            correction = nil
+        case .corrected:
+            if validQuestionDraft {
+                correction = questionDraft
+            } else if questionDraft == nil, generation.provenance?.source == .corrected {
+                correction = generation.provenance?.inputText
+            } else { return }
+        }
+        let command = BackendCommand(.regenerate, regeneration: .init(generationId: generation.id, source: source,
+                                                                        correction: correction))
+        followLatest = false
+        pinnedGenerationID = generation.id
+        answerRequest = command.requestId
+        dismissError()
+        if !send(command) { answerRequest = nil }
+    }
+
     public func requestAnswer() {
-        guard canRequest else { return }
+        guard canRequest, questionDraft == nil else { return }
         let command = BackendCommand(.request)
         answerRequest = command.requestId
         error = nil
@@ -267,6 +405,7 @@ public final class SessionViewModel {
             historyRecorder = nil
             historyRevision += 1
         }
+        closeLiveQuestions()
         if state != .error { state = .idle }
         self.client = nil
         shutdownTask = nil
@@ -279,6 +418,7 @@ public final class SessionViewModel {
 
     private func apply(_ event: BackendEvent) throws {
         guard event.version == 1 else { throw BackendProtocolError.unsupportedVersion(event.version) }
+        if event.sessionId == sessionId, event.seq <= lastSequence { return }
         if case .ready = event.payload {
             guard sessionId == nil, event.seq == 1 else { throw BackendProtocolError.invalidSequence }
             sessionId = event.sessionId
@@ -319,110 +459,201 @@ public final class SessionViewModel {
             guard let id = event.segmentId else { throw BackendProtocolError.invalidEvent }
             storeSegment(id, value)
         case .detected(let detected):
-            historyRecorder?.detected(detected)
-            let question = Question(original: detected.text, normalized: nil, segmentIds: detected.segmentIds)
-            latestQuestion = question
-            deferredQuestion = detected.deferred ? question : nil
-            pendingQuestionReplaced = detected.replacesSegmentIds?.isEmpty == false
+            let index = upsertQuestion(
+                id: detected.questionId, segments: detected.segmentIds, original: detected.text,
+                timestamp: detected.timestampMs, kind: detected.kind
+            )
+            let row = liveQuestions[index]
+            historyRecorder?.detected(row)
+            if let anchor = detected.replacesSegmentIds?.first,
+               let replaced = questionsByAnchor[anchor], replaced != row.id,
+               let oldIndex = questionIndexes[replaced], liveQuestions[oldIndex].status == .pending {
+                liveQuestions[oldIndex].status = .cancelled
+                liveQuestions[oldIndex].terminalMessage = "Replaced before generation"
+                pendingQuestionReplaced = true
+            } else {
+                pendingQuestionReplaced = false
+            }
+            if row.status == .pending {
+                deferredQuestionID = detected.deferred ? row.id : nil
+            }
         case .answerStarted(let answer):
             guard let id = event.generationId else { throw BackendProtocolError.invalidEvent }
-            guard state == .listening, seenGenerations.insert(id).inserted else { return }
+            guard state == .listening, liveGenerations[id] == nil else { return }
+            let existing = questionIndex(id: answer.questionId, segments: answer.segmentIds)
+            let original = answer.original ?? existing.map { liveQuestions[$0].original }
+                ?? answer.segmentIds.compactMap { id in segmentIndexes[id].map { transcript[$0].text } }.joined(separator: "\n")
+            let index = upsertQuestion(
+                id: answer.questionId, segments: answer.segmentIds, original: original, timestamp: answer.timestampMs
+            )
+            let rowID = liveQuestions[index].id
+            let generation = LiveGeneration(id: id, questionId: rowID, segmentIds: answer.segmentIds,
+                                            original: original, origin: answer.origin, inspect: configuration.inspectAnswers,
+                                            provenance: answer.provenance, configuration: answer.configuration)
+            liveGenerations[id] = generation
+            liveQuestions[index].generationIds.append(id)
+            liveQuestions[index].status = .generating
+            liveQuestions[index].terminalMessage = nil
             activeGeneration = id
-            clearInspection()
-            if configuration.inspectAnswers { inspectionGeneration = id }
             dismissError()
-            answerRequest = nil
-            response = ""
-            responseCancelled = false
-            retrieval = nil
-            metrics = nil
-            let raw = answer.segmentIds.compactMap { id in segmentIndexes[id].map { transcript[$0].text } }
-            let original = latestQuestion?.segmentIds == answer.segmentIds ? latestQuestion?.original : nil
-            answerQuestion = Question(original: original ?? raw.joined(separator: "\n"), normalized: nil,
-                                      segmentIds: answer.segmentIds)
-            if let answerQuestion {
-                historyRecorder?.startGeneration(id, origin: answer.origin, original: answerQuestion.original,
-                                                 segments: answer.segmentIds)
+            if let requestID = event.requestId, requestID == answerRequest {
+                if answer.provenance != nil && selectedQuestionID == rowID {
+                    questionDraft = nil
+                    if !followLatest { pinnedGenerationID = id }
+                }
+                answerRequest = nil
+            } else if event.requestId == nil && answer.origin == "manual" {
+                answerRequest = nil
             }
-            if deferredQuestion?.segmentIds == answer.segmentIds { deferredQuestion = nil }
+            historyRecorder?.startGeneration(generation, question: liveQuestions[index])
+            if deferredQuestionID == rowID { deferredQuestionID = nil }
             state = .generating
         case .normalized(let text):
-            guard belongsToAnswer(event) else { return }
-            if text != answerQuestion?.original { answerQuestion?.normalized = text }
+            guard let generation = receivingGeneration(event) else { return }
+            generation.interpreted = text
+            generation.intents = event.questionIntents ?? []
             historyRecorder?.interpreted(text, intents: event.questionIntents)
         case .delta(let piece):
-            guard belongsToAnswer(event), !cancellationPending else { return }
-            response.append(piece)
-            historyRecorder?.append(piece)
+            guard let generation = receivingGeneration(event), !cancellationPending else { return }
+            generation.response.append(piece)
+            historyRecorder?.responseChanged()
         case .retrieval(let result):
-            guard belongsToAnswer(event), !cancellationPending else { return }
-            retrieval = result
+            guard let generation = receivingGeneration(event), !cancellationPending else { return }
+            generation.retrieval = result
             historyRecorder?.retrieved(result)
         case .metrics(let timing):
-            guard belongsToAnswer(event), !cancellationPending else { return }
-            metrics = timing
+            guard let generation = receivingGeneration(event), !cancellationPending else { return }
+            generation.metrics = timing
             historyRecorder?.timing(timing)
         case .inspection(let part):
             receiveInspection(part, event: event)
         case .completed:
-            finishGeneration(event, status: .completed)
+            finishGeneration(event, status: .completed, historyStatus: .completed)
         case .cancelled:
-            guard event.generationId == activeGeneration, activeGeneration != nil else { return }
-            responseCancelled = true
-            finishGeneration(event, status: .cancelled)
+            finishGeneration(event, status: .cancelled, historyStatus: .cancelled)
         case .failure(let failure):
             handleFailure(event, failure)
         }
     }
 
+    private func questionIndex(id: String?, segments: [String]) -> Int? {
+        if let id, let index = questionIndexes[id] { return index }
+        guard let anchor = segments.first, let id = questionsByAnchor[anchor] else { return nil }
+        return questionIndexes[id]
+    }
+
+    private func questionID(_ id: String?) -> LiveQuestion? {
+        guard let id, let index = questionIndexes[id] else { return nil }
+        return liveQuestions[index]
+    }
+
+    private func question(_ row: LiveQuestion) -> Question {
+        let text = row.generationIds.last.flatMap { liveGenerations[$0]?.interpreted }
+        return Question(original: row.original, normalized: text == row.original ? nil : text, segmentIds: row.segmentIds)
+    }
+
+    private func upsertQuestion(id: String?, segments: [String], original: String,
+                                timestamp: Int?, kind: String? = nil) -> Int {
+        if let index = questionIndex(id: id, segments: segments) {
+            if liveQuestions[index].generationIds.isEmpty {
+                liveQuestions[index].original = original
+                liveQuestions[index].segmentIds = segments
+                if let kind { liveQuestions[index].kind = kind }
+                if liveQuestions[index].timestampMs == nil { liveQuestions[index].timestampMs = timestamp }
+            }
+            return index
+        }
+        let first = segments.first
+        let questionID = id ?? UUID().uuidString
+        let time = timestamp ?? first.flatMap { segmentIndexes[$0].map { transcript[$0].timestampMs } }
+        let index = liveQuestions.count
+        questionIndexes[questionID] = index
+        if let first { questionsByAnchor[first] = questionID }
+        liveQuestions.append(LiveQuestion(
+            id: questionID, segmentIds: segments, original: original, timestampMs: time, kind: kind
+        ))
+        if followLatest { returnToLatest() }
+        return index
+    }
+
     private func clearInspection() {
-        inspectionTask?.cancel()
-        inspectionTask = nil
-        inspectionGeneration = nil
-        inspectionData = Data()
-        nextInspectionPart = 0
-        answerInspection = nil
-        inspectionUnavailable = false
+        for task in inspectionTasks.values { task.cancel() }
+        inspectionTasks.removeAll()
+        inspectionTransfers.removeAll()
+        for generation in liveGenerations.values {
+            generation.inspection = nil
+            generation.inspectionUnavailable = false
+            generation.inspectionExpected = false
+        }
     }
 
     private func receiveInspection(_ part: BackendEvent.InspectionPart, event: BackendEvent) {
-        guard configuration.inspectAnswers, let id = inspectionGeneration, id == event.generationId,
-              activeGeneration != id, !inspectionUnavailable, answerInspection == nil, inspectionTask == nil else { return }
-        guard !part.unavailable, part.index == nextInspectionPart,
-              inspectionData.count + part.text.utf8.count <= 1_048_576 else {
-            inspectionData = Data()
-            inspectionUnavailable = true
+        guard configuration.inspectAnswers, let id = event.generationId, activeGeneration != id,
+              let generation = liveGenerations[id], generation.inspectionExpected,
+              !generation.inspectionUnavailable, generation.inspection == nil, inspectionTasks[id] == nil else { return }
+        var transfer = inspectionTransfers.removeValue(forKey: id) ?? InspectionTransfer()
+        guard !part.unavailable, part.index == transfer.nextPart,
+              transfer.data.count + part.text.utf8.count <= 1_048_576 else {
+            generation.inspectionUnavailable = true
             return
         }
-        nextInspectionPart += 1
-        inspectionData.append(contentsOf: part.text.utf8)
-        guard part.final else { return }
-        let data = inspectionData
-        let displayed = response
+        transfer.data.append(contentsOf: part.text.utf8)
+        if !part.final {
+            transfer.nextPart += 1
+            inspectionTransfers[id] = transfer
+            return
+        }
+        let data = transfer.data
+        let displayed = generation.response
         let session = event.sessionId
-        inspectionData = Data()
-        inspectionTask = Task { [weak self] in
+        inspectionTasks[id] = Task { [weak self, weak generation] in
             let report = await Task.detached {
                 try? AnswerInspection(data: data, sessionID: session, generationID: id, displayedResponse: displayed)
             }.value
-            guard let self, !Task.isCancelled, self.sessionId == session, self.inspectionGeneration == id else { return }
-            self.answerInspection = report
-            self.inspectionUnavailable = report == nil
-            self.inspectionTask = nil
+            guard let self, let generation, !Task.isCancelled, self.sessionId == session,
+                  generation.inspectionExpected else { return }
+            generation.inspection = report
+            generation.inspectionUnavailable = report == nil
+            self.inspectionTasks[id] = nil
         }
     }
 
-    private func belongsToAnswer(_ event: BackendEvent) -> Bool {
-        state == .generating && activeGeneration != nil && event.generationId == activeGeneration
+    private func receivingGeneration(_ event: BackendEvent) -> LiveGeneration? {
+        guard state == .generating, let id = event.generationId, id == activeGeneration else { return nil }
+        return liveGenerations[id]
     }
 
-    private func finishGeneration(_ event: BackendEvent, status: HistoryGeneration.Status) {
-        guard activeGeneration != nil, event.generationId == activeGeneration else { return }
-        historyRecorder?.finishGeneration(status)
+    private func finishGeneration(_ event: BackendEvent, status: LiveQuestionStatus,
+                                  historyStatus: HistoryGeneration.Status, failure: String? = nil) {
+        guard let id = activeGeneration, event.generationId == id, let generation = liveGenerations[id] else { return }
+        generation.status = status
+        generation.failure = failure
+        if let index = questionIndexes[generation.questionId] {
+            liveQuestions[index].status = status
+        }
+        historyRecorder?.finishGeneration(historyStatus)
         activeGeneration = nil
         cancellationPending = false
         cancelRequest = nil
         if state == .generating { state = .listening }
+    }
+
+    private func closeLiveQuestions() {
+        if let id = activeGeneration, let generation = liveGenerations[id] {
+            generation.status = state == .error ? .failed : .cancelled
+            generation.failure = state == .error ? error : nil
+            if let index = questionIndexes[generation.questionId] { liveQuestions[index].status = generation.status }
+        }
+        for index in liveQuestions.indices where liveQuestions[index].status == .pending {
+            liveQuestions[index].status = .cancelled
+            liveQuestions[index].terminalMessage = "Session ended before generation"
+        }
+        for id in inspectionTransfers.keys {
+            liveGenerations[id]?.inspectionUnavailable = true
+        }
+        inspectionTransfers.removeAll()
+        deferredQuestionID = nil
+        questionDraft = nil
     }
 
     private func handleFailure(_ event: BackendEvent, _ failure: BackendEvent.Failure) {
@@ -433,7 +664,7 @@ public final class SessionViewModel {
         if failure.fatal {
             historyRecorder?.pauseCheckpoints()
             historyEnd = (.failed, .now)
-            finishGeneration(event, status: .failed)
+            finishGeneration(event, status: .failed, historyStatus: .failed, failure: failure.message)
             failureDiagnostic = diagnosticCode
             fail(failure.message)
             beginShutdown()
@@ -447,7 +678,7 @@ public final class SessionViewModel {
             }
             failureDiagnostic = diagnosticCode
             error = failure.message
-            finishGeneration(event, status: .failed)
+            finishGeneration(event, status: .failed, historyStatus: .failed, failure: failure.message)
         }
     }
 
@@ -488,26 +719,25 @@ public final class SessionViewModel {
     private func reset() {
         transcript = []
         segmentIndexes = [:]
-        latestQuestion = nil
-        answerQuestion = nil
-        deferredQuestion = nil
+        clearInspection()
+        liveQuestions.removeAll()
+        liveGenerations.removeAll()
+        questionIndexes.removeAll()
+        questionsByAnchor.removeAll()
+        deferredQuestionID = nil
         pendingQuestionReplaced = false
-        response = ""
-        retrieval = nil
-        metrics = nil
+        questionDraft = nil
+        returnToLatest()
         error = nil
         diagnostic = nil
         failureDiagnostic = nil
         activeModel = nil
         activeAudioSource = nil
-        responseCancelled = false
         cancellationPending = false
         sessionId = nil
         lastSequence = 0
         sawStop = false
         historyEnd = nil
         historyIssue = nil
-        clearInspection()
-        seenGenerations.removeAll()
     }
 }

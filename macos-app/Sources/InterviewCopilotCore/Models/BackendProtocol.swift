@@ -4,6 +4,7 @@ public struct BackendCommand: Codable, Sendable {
     public enum Kind: String, Codable, Sendable {
         case start = "session.start"
         case request = "answer.request"
+        case regenerate = "answer.regenerate"
         case cancel = "answer.cancel"
         case stop = "session.stop"
     }
@@ -11,11 +12,19 @@ public struct BackendCommand: Codable, Sendable {
     public let version: Int
     public let type: Kind
     public let requestId: String
+    public let regeneration: Regeneration?
 
-    public init(_ type: Kind, requestId: String = UUID().uuidString) {
+    public struct Regeneration: Codable, Sendable {
+        public let generationId: String
+        public let source: QuestionSource
+        public let correction: String?
+    }
+
+    public init(_ type: Kind, requestId: String = UUID().uuidString, regeneration: Regeneration? = nil) {
         self.version = 1
         self.type = type
         self.requestId = requestId
+        self.regeneration = regeneration
     }
 
     public func line() throws -> Data {
@@ -49,11 +58,18 @@ public struct BackendEvent: Codable, Sendable {
         public let segmentIds: [String]
         public let deferred: Bool
         public var replacesSegmentIds: [String]? = nil
+        public var questionId: String? = nil
+        public var timestampMs: Int? = nil
     }
 
     public struct Generation: Codable, Sendable {
         public let origin: String
         public let segmentIds: [String]
+        public var questionId: String? = nil
+        public var original: String? = nil
+        public var timestampMs: Int? = nil
+        public var provenance: GenerationProvenance? = nil
+        public var configuration: GenerationConfiguration? = nil
     }
 
     public struct Source: Codable, Identifiable, Sendable {

@@ -57,7 +57,7 @@ struct AnswerInspectorView: View {
                     Text("This generation's diagnostic could not be displayed.")
                         .foregroundStyle(.secondary)
                 } else if model.configuration.inspectAnswers {
-                    Text("Details appear when a generation ends. Starting another generation replaces them.")
+                    Text("Details appear for the selected answer when its generation ends.")
                         .foregroundStyle(.secondary)
                 } else {
                     Text("Enable before starting a session. Detailed data stays in memory unless you export it.")

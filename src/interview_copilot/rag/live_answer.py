@@ -89,25 +89,27 @@ class LiveAnswerSession:
 
     def prepare(
         self, snapshot: Sequence[TranscriptionEvent], *, inspector: GenerationInspection | None = None,
-        policy_version: Literal[1, 2] = 2,
+        policy_version: Literal[1, 2] = 2, fixed_question: str | None = None,
     ) -> PreparedLiveAnswer:
         with observe(inspector):
-            return self._prepare(snapshot, inspector, policy_version)
+            return self._prepare(snapshot, inspector, policy_version, fixed_question)
 
     def _prepare(
         self, snapshot: Sequence[TranscriptionEvent], inspector: GenerationInspection | None,
-        policy_version: Literal[1, 2],
+        policy_version: Literal[1, 2], fixed_question: str | None,
     ) -> PreparedLiveAnswer:
         question, history = select_live_question(snapshot)
         original = question
         started = perf_counter()
         interpretation = history_interpretation = None
         earlier = tuple(message["content"] for message in history)
-        if self._vocabulary is not None:
+        if fixed_question is not None:
+            question = fixed_question
+        elif self._vocabulary is not None:
             interpretation = self._vocabulary.interpret(question, earlier)
             question = interpretation.interpreted
         plan = understand_question(question)
-        question = plan.question
+        question = plan.question if fixed_question is None else fixed_question
         follow_up = None
         if earlier and is_follow_up(question):
             context_turn = earlier[-1]

@@ -432,3 +432,202 @@ func waitUntil(_ name: String, timeout: Duration = .seconds(3), _ condition: () 
     #expect(model.error?.contains("System Audio Recording") == true)
     #expect(model.configuration.audioSourceId == player.id)
 }
+
+@Test @MainActor func pinnedLiveQuestionSurvivesStreamingPendingCancellationAndFailureWithoutSQLite() async throws {
+    let path = FileManager.default.temporaryDirectory.appending(path: "ic-navigation-off-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: path) }
+    let backend = FakeBackend()
+    let model = SessionViewModel(historyStore: SessionHistoryStore(directory: path)) { _ in backend }
+    func detect(_ id: String, _ text: String, _ timestamp: Int, pending: Bool = false) {
+        backend.emit(.detected(.init(text: text, kind: "direct", reason: "fixture", segmentIds: [id],
+                                    deferred: pending, questionId: "question-" + id, timestampMs: timestamp)))
+    }
+    func start(_ id: String) {
+        backend.emit(.answerStarted(.init(origin: "automatic", segmentIds: [id], questionId: "question-" + id)),
+                     generation: "g" + id)
+    }
+    model.start()
+    backend.ready()
+    detect("1", "What is a re base?", 1100)
+    start("1")
+    backend.emit(.normalized("What is a rebase?"), generation: "g1", intents: ["definition"])
+    backend.emit(.delta("Answer one"), generation: "g1")
+    backend.emit(.completed, generation: "g1")
+    detect("2", "How do you test it?", 3300)
+    start("2")
+    backend.emit(.delta("Answer two "), generation: "g2")
+    try await waitUntil("latest follows the second stream") { model.response == "Answer two " }
+    #expect(model.followLatest)
+    model.selectPreviousQuestion()
+    #expect(!model.followLatest)
+    #expect(model.answerQuestion?.normalized == "What is a rebase?")
+    #expect(model.selectedGeneration?.intents == ["definition"])
+    #expect(model.selectedQuestion?.timestampMs == 1100)
+    #expect(model.response == "Answer one")
+    #expect(backend.commands.map(\.type) == [.start])
+
+    detect("3", "What would you measure?", 7000, pending: true)
+    backend.emit(.delta("complete prefix"), generation: "g2")
+    // Repeat the sequence number and send a different late delta with a valid new sequence.
+    backend.sequence -= 1
+    backend.emit(.delta("duplicate"), generation: "g2")
+    backend.emit(.delta("stale"), generation: "g1")
+    try await waitUntil("third detected while pinned") { model.newerQuestionCount == 2 }
+    #expect(model.response == "Answer one")
+    #expect(model.liveQuestions.last?.status == .pending)
+    model.cancelAnswer()
+    backend.emit(.cancelled(reason: "requested", requestId: backend.commands.last?.requestId), generation: "g2")
+    try await waitUntil("second canceled") { model.liveQuestions[1].status == .cancelled }
+    model.selectNextQuestion()
+    #expect(model.response == "Answer two complete prefix")
+    #expect(model.responseCancelled)
+
+    model.returnToLatest()
+    #expect(model.followLatest && model.selectedQuestionID == "question-3")
+    #expect(model.response.isEmpty)
+    start("3")
+    backend.emit(.failure(.init(code: "answer_failed", message: "Synthetic failure", fatal: false)), generation: "g3")
+    try await waitUntil("failure linked to the third row") { model.selectedGeneration?.status == .failed }
+    #expect(model.selectedGeneration?.failure == "Synthetic failure")
+    await model.shutdown()
+    #expect(model.liveQuestions.count == 3)
+    #expect(!FileManager.default.fileExists(atPath: path.path))
+    model.start()
+    #expect(model.liveQuestions.isEmpty && model.response.isEmpty && model.followLatest)
+    backend.ready()
+    try await waitUntil("restarted") { model.state == .listening }
+    await model.shutdown()
+}
+
+@Test @MainActor func revisionsAndMultipleGenerationsShareQuestionWithGenerationSpecificInspectorAndHistory() async throws {
+    let path = FileManager.default.temporaryDirectory.appending(path: "ic-navigation-on-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: path) }
+    let store = SessionHistoryStore(directory: path)
+    let backend = FakeBackend()
+    let model = SessionViewModel(historyStore: store) { _ in backend }
+    model.configuration.inspectAnswers = true
+    model.setHistoryEnabled(true)
+    model.start()
+    backend.ready()
+    // Legacy v1 omits question_id and original. Segment anchors preserve identity.
+    for title in ["How should we", "How should we test this?"] {
+        backend.emit(.detected(.init(text: title, kind: "direct", reason: "fixture", segmentIds: ["a"],
+                                    deferred: false)))
+    }
+    backend.emit(.answerStarted(.init(origin: "manual", segmentIds: ["a"])), generation: "g1")
+    backend.emit(.delta("First answer"), generation: "g1")
+    backend.emit(.completed, generation: "g1")
+    backend.emit(.answerStarted(.init(origin: "manual", segmentIds: ["a"], original: "Revised request?")), generation: "g2")
+    backend.emit(.delta("Second"), generation: "g2")
+    try await waitUntil("two generations") { model.response == "Second" }
+    #expect(model.liveQuestions.count == 1)
+    #expect(model.generationsForSelection.map(\.id) == ["g1", "g2"])
+    #expect(model.answerQuestion?.original == "Revised request?")
+
+    model.selectGeneration("g1")
+    let report = """
+        {"schema_version":1,"session_id":"practice","generation_id":"g1","status":"completed",
+        "output":{"raw_visible_model_text":"PRIVATE_NAV_DIAGNOSTIC","processed_text":"First answer"}}
+        """
+    let cut = report.index(report.startIndex, offsetBy: 35)
+    backend.emit(.inspection(.init(index: 0, final: false, text: String(report[..<cut]), unavailable: false)), generation: "g1")
+    backend.emit(.delta(" answer"), generation: "g2")
+    backend.emit(.inspection(.init(index: 1, final: true, text: String(report[cut...]), unavailable: false)), generation: "g1")
+    try await waitUntil("late inspector belongs to first generation") { model.answerInspection?.generationID == "g1" }
+    #expect(model.response == "First answer")
+    #expect(!model.followLatest)
+    model.returnToLatest()
+    #expect(model.response == "Second answer")
+    #expect(model.answerInspection == nil)
+    backend.emit(.completed, generation: "g2")
+    backend.emit(.stopped(reason: "requested"))
+    backend.output?.finish()
+    try await waitUntil("history finalized") { !model.hasSession }
+    let history = try #require(try await store.detail(backend.session))
+    #expect(history.questions.map(\.original) == ["How should we test this?"])
+    #expect(history.generations.map(\.questionId) == [model.liveQuestions[0].id, model.liveQuestions[0].id])
+    #expect(history.generations.map(\.response) == ["First answer", "Second answer"])
+    #expect(try Data(contentsOf: path.appending(path: "sessions.sqlite3"))
+        .range(of: Data("PRIVATE_NAV_DIAGNOSTIC".utf8)) == nil)
+    model.selectGeneration("g1")
+    #expect(model.answerInspection?.generationID == "g1")
+    model.configuration.inspectAnswers = false
+    #expect(model.answerInspection == nil)
+}
+
+@Test(arguments: [false, true])
+@MainActor func correctedGenerationPreservesQuestionAndArchivesOnlyWithConsent(persist: Bool) async throws {
+    let path = FileManager.default.temporaryDirectory.appending(path: "ic-regeneration-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: path) }
+    let store = SessionHistoryStore(directory: path)
+    let backend = FakeBackend()
+    let model = SessionViewModel(historyStore: store) { _ in backend }
+    model.setHistoryEnabled(persist)
+    model.start()
+    backend.ready()
+    let original = "What is a data base indecks?"
+    let correction = "What is a covering index?"
+    backend.emit(.final(.init(text: original, timestampMs: 100, final: true)), segment: "one")
+    backend.emit(.answerStarted(.init(origin: "automatic", segmentIds: ["one"], questionId: "q1")), generation: "g1")
+    backend.emit(.normalized("What is a database index?"), generation: "g1")
+    backend.emit(.delta("Previous suggestion"), generation: "g1")
+    try await waitUntil("active answer") { model.state == .generating && model.canUseInterpretedQuestion }
+    model.editQuestion()
+    model.questionDraft = "unsent draft"
+    model.restoreOriginalQuestion()
+    #expect(model.questionDraft == original)
+    model.cancelQuestionEdit()
+    #expect(model.questionDraft == nil)
+    model.editQuestion()
+    model.questionDraft = correction
+    model.regenerateAnswer(using: .corrected)
+    #expect(backend.commands.count == 1)
+    backend.emit(.detected(.init(text: "New question", kind: "direct", reason: "fixture",
+                                segmentIds: ["two"], deferred: false, questionId: "q2")))
+    backend.emit(.completed, generation: "g1")
+    try await waitUntil("ready to regenerate") { model.canRegenerate && model.liveQuestions.count == 2 }
+    #expect(model.questionDraft == correction && model.selectedQuestionID == "q1")
+    model.regenerateAnswer(using: .corrected)
+    model.regenerateAnswer(using: .corrected)
+    #expect(backend.commands.count == 2)
+    let request = try #require(backend.commands.last)
+    #expect(request.regeneration?.correction == correction)
+    #expect(request.regeneration?.generationId == "g1")
+    let provenance = GenerationProvenance(sourceGenerationId: "g1", source: .corrected, inputText: correction)
+    let config = GenerationConfiguration(profile: "mobile", model: "fixture", style: "natural", englishLevel: "C1",
+                                         technicalDepth: "adaptive")
+    backend.emit(.answerStarted(.init(origin: "manual", segmentIds: ["one"], questionId: "q1", original: original,
+                                      provenance: provenance, configuration: config)), generation: "g2", request: request.requestId)
+    backend.emit(.normalized(correction), generation: "g2")
+    backend.emit(.delta("Ignored late delta"), generation: "g1")
+    backend.emit(.delta("Corrected suggestion"), generation: "g2")
+    backend.emit(.completed, generation: "g2")
+    try await waitUntil("regenerated version") { model.selectedGeneration?.status == .completed && model.selectedGenerationID == "g2" }
+    #expect(model.questionDraft == nil && model.response == "Corrected suggestion")
+    #expect(model.transcript.first?.text == original && model.selectedQuestion?.original == original)
+    #expect(model.selectedGeneration?.questionUsed == correction)
+    #expect(model.generationsForSelection.count == 2)
+    model.selectGeneration("g1")
+    #expect(model.response == "Previous suggestion")
+    model.regenerateAnswer(using: .interpreted)
+    let interpreted = try #require(backend.commands.last)
+    #expect(interpreted.regeneration?.source == .interpreted && interpreted.regeneration?.correction == nil)
+    backend.emit(.failure(.init(code: "answer_in_progress", message: "Busy", fatal: false)), request: interpreted.requestId)
+    try await waitUntil("rejection clears request") { model.canRegenerate }
+    backend.emit(.stopped(reason: "requested"))
+    backend.output?.finish()
+    try await waitUntil("history finalized") { !model.hasSession }
+    #expect(!model.canRegenerate && model.response == "Previous suggestion")
+    if persist {
+        let detail = try #require(try await store.detail(backend.session))
+        #expect(detail.questions.first?.original == original)
+        #expect(detail.generations.map(\.response) == ["Previous suggestion", "Corrected suggestion"])
+        #expect(detail.generations.last?.configuration?.englishLevel == "C1")
+        #expect(detail.generations.last?.provenance?.inputText == correction)
+        #expect(detail.generations.first?.provenance == nil)
+        let exported = try HistoryExport.make(detail, format: .jsonl, anonymized: true)
+        #expect(!String(decoding: exported, as: UTF8.self).contains("sourceGenerationId"))
+    } else {
+        #expect(!FileManager.default.fileExists(atPath: path.path))
+    }
+}

@@ -36,8 +36,14 @@ struct PracticeView: View {
                 ProgressView().controlSize(.small).accessibilityLabel(model.state.rawValue)
             }
             HSplitView {
-                TranscriptView(segments: model.transcript, textSize: model.textSize)
-                    .frame(minWidth: 200, idealWidth: 265)
+                VStack(spacing: 0) {
+                    if !model.liveQuestions.isEmpty {
+                        LiveQuestionNavigation(model: model)
+                        Divider()
+                    }
+                    TranscriptView(segments: model.transcript, textSize: model.textSize)
+                }
+                .frame(minWidth: 200, idealWidth: 265)
                 AnswerView(model: model)
                     .frame(minWidth: 270)
             }
@@ -144,6 +150,81 @@ struct PracticeView: View {
     }
 }
 
+private struct LiveQuestionNavigation: View {
+    let model: SessionViewModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Live questions").font(.headline).accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button("Previous question", systemImage: "chevron.up", action: model.selectPreviousQuestion)
+                    .labelStyle(.iconOnly)
+                    .help("Previous question")
+                    .disabled(!model.canSelectPreviousQuestion)
+                Button("Next question", systemImage: "chevron.down", action: model.selectNextQuestion)
+                    .labelStyle(.iconOnly)
+                    .help("Next question")
+                    .disabled(!model.canSelectNextQuestion)
+            }
+            ScrollViewReader { reader in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 4) {
+                        ForEach(model.liveQuestions) { row in
+                            let selected = model.selectedQuestionID == row.id
+                            Button { model.selectQuestion(row.id) } label: {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(row.original).lineLimit(2)
+                                    HStack {
+                                        if let time = row.timestampMs {
+                                            Text(elapsedTime(time)).monospacedDigit()
+                                        }
+                                        Text(row.status.rawValue.capitalized)
+                                    }
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                }
+                                .padding(6)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(selected ? Color.accentColor.opacity(0.14) : Color.clear,
+                                            in: .rect(cornerRadius: 5))
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(selected ? .isSelected : [])
+                            .accessibilityIdentifier("live-question-\(row.id)")
+                            .id(row.id)
+                        }
+                    }
+                }
+                .frame(maxHeight: 140)
+                .defaultScrollAnchor(.top, for: .alignment)
+                .onChange(of: model.selectedQuestionID, initial: true) { _, id in
+                    if let id { reader.scrollTo(id) }
+                }
+            }
+            Toggle("Follow Latest", isOn: Binding(get: { model.followLatest }, set: model.setFollowLatest))
+                .font(.caption)
+            if !model.followLatest {
+                if model.newerQuestionCount > 0 {
+                    Text("\(model.newerQuestionCount) newer questions")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Button("Return to Latest", systemImage: "arrow.down.to.line", action: model.returnToLatest)
+                    .controlSize(.small)
+                    .accessibilityIdentifier("return-to-latest")
+            }
+        }
+        .disabled(model.questionDraft != nil)
+        .padding(10)
+    }
+}
+
+private func elapsedTime(_ milliseconds: Int) -> String {
+    let seconds = max(milliseconds, 0) / 1000
+    return String(format: "%02d:%02d", seconds / 60, seconds % 60)
+}
+
 private struct TranscriptView: View {
     let segments: [SessionViewModel.Segment]
     let textSize: Double
@@ -163,7 +244,7 @@ private struct TranscriptView: View {
                             if !segment.text.isEmpty {
                                 VStack(alignment: .leading, spacing: 4) {
                                     HStack {
-                                        Text(displayTime(segment.timestampMs))
+                                        Text(elapsedTime(segment.timestampMs))
                                             .monospacedDigit()
                                         if !segment.final { Text("Partial") }
                                     }
@@ -188,10 +269,6 @@ private struct TranscriptView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private func displayTime(_ milliseconds: Int) -> String {
-        let seconds = max(milliseconds, 0) / 1000
-        return String(format: "%02d:%02d", seconds / 60, seconds % 60)
-    }
 }
 
 private struct AnswerView: View {
@@ -205,7 +282,7 @@ private struct AnswerView: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button("Request", systemImage: "sparkle", action: model.requestAnswer)
-                    .disabled(!model.canRequest)
+                    .disabled(!model.canRequest || model.questionDraft != nil)
                     .keyboardShortcut(.return, modifiers: [.command])
                 Button("Cancel", systemImage: "stop.circle", action: model.cancelAnswer)
                     .labelStyle(.iconOnly)
@@ -216,42 +293,107 @@ private struct AnswerView: View {
                     .disabled(model.response.isEmpty)
                     .help("Copy suggestion")
             }
-            if model.cancellationPending {
+            if model.canEditQuestion && model.questionDraft == nil {
+                HStack {
+                    Button("Edit Question", action: model.editQuestion)
+                        .accessibilityIdentifier("edit-live-question")
+                    Menu("Regenerate Answer") {
+                        Button("Use Original") { model.regenerateAnswer(using: .original) }
+                        Button("Use Interpreted") { model.regenerateAnswer(using: .interpreted) }
+                            .disabled(!model.canUseInterpretedQuestion)
+                        if model.selectedGeneration?.provenance?.source == .corrected {
+                            Button("Use Correction") { model.regenerateAnswer(using: .corrected) }
+                        }
+                    }
+                    .disabled(!model.canRegenerate)
+                }
+                if model.isAnswerRequestPending {
+                    Text("Waiting for the backend to start the answer.")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else if !model.canRegenerate {
+                    Text("Wait for the current answer or cancel it before regenerating.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if model.questionDraft != nil {
+                VStack(alignment: .leading) {
+                    TextEditor(text: Binding(get: { model.questionDraft ?? "" }, set: { model.questionDraft = $0 }))
+                        .frame(height: 75)
+                        .border(.secondary.opacity(0.35))
+                        .accessibilityLabel("Question correction")
+                        .accessibilityIdentifier("live-question-correction")
+                        .disabled(model.isAnswerRequestPending)
+                    HStack {
+                        Button("Restore Original", action: model.restoreOriginalQuestion)
+                        Button("Cancel", action: model.cancelQuestionEdit)
+                        Spacer()
+                        Button("Regenerate Answer") { model.regenerateAnswer(using: .corrected) }
+                            .accessibilityIdentifier("submit-live-question-correction")
+                            .disabled(!model.canRegenerate || !model.validQuestionDraft)
+                    }
+                    .disabled(model.isAnswerRequestPending)
+                    if model.isAnswerRequestPending {
+                        Text("Waiting for the backend to start the answer.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    } else if !model.canRegenerate {
+                        Text("Keep editing while the current answer runs, or cancel the generation above.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    } else if !model.validQuestionDraft {
+                        Text("Enter a question of up to 2,048 UTF-8 bytes.")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if model.generationsForSelection.count > 1 {
+                Picker("Generation", selection: Binding(
+                    get: { model.selectedGeneration?.id ?? "" }, set: model.selectGeneration
+                )) {
+                    ForEach(Array(model.generationsForSelection.enumerated()), id: \.element.id) { index, item in
+                        Text("Version \(index + 1) · \(item.status.rawValue.capitalized)").tag(item.id)
+                    }
+                }
+                .disabled(model.questionDraft != nil)
+            }
+            if model.isSelectedGenerationActive && model.cancellationPending {
                 ProgressView("Cancelling…").controlSize(.small)
             } else if model.responseCancelled {
                 Text("Generation cancelled").font(.caption).foregroundStyle(.secondary)
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if let question = model.answerQuestion ?? model.latestQuestion {
+                    if let row = model.selectedQuestion {
                         GroupBox {
                             VStack(alignment: .leading, spacing: 10) {
-                                questionLine("Original", question.original)
-                                if let normalized = question.normalized {
-                                    questionLine("Interpreted", normalized)
+                                questionLine("Original", model.answerQuestion?.original ?? row.original)
+                                if let generation = model.selectedGeneration {
+                                    if generation.provenance == nil, let normalized = model.answerQuestion?.normalized {
+                                        questionLine("Automatically Interpreted", normalized)
+                                    }
+                                    if let provenance = generation.provenance, provenance.source == .corrected {
+                                        questionLine("Manual Correction", provenance.inputText)
+                                    }
+                                    if generation.interpreted != nil || generation.provenance != nil {
+                                        questionLine(generation.interpreted == nil ? "Generation Input" : "Question Used",
+                                                     generation.questionUsed)
+                                    }
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
                         } label: {
-                            Label(model.state == .generating ? "Processing question" :
-                                    (model.answerQuestion == nil ? "Detected question" : "Question"),
-                                  systemImage: "questionmark.bubble")
+                            Label("Question", systemImage: "questionmark.bubble")
+                        }
+                        .accessibilityIdentifier("selected-live-question")
+                        if let failure = model.selectedGeneration?.failure ?? row.terminalMessage {
+                            Text(failure).font(.caption).foregroundStyle(.secondary)
                         }
                     }
-                    if let deferred = model.deferredQuestion {
-                        questionLine("Pending question", deferred.original)
-                    }
-                    if model.pendingQuestionReplaced {
-                        Text("A new question replaced the previous pending question.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .accessibilityAddTraits(.updatesFrequently)
-                    }
                     if model.response.isEmpty {
-                        Text(model.state == .generating ? "Waiting for the first token…" : "Request a suggestion when a question is available.")
+                        Text(model.isSelectedGenerationActive ? "Waiting for the first token…" :
+                             (model.selectedQuestion?.status == .pending ? "Waiting for generation…" : "No suggestion yet."))
                             .foregroundStyle(.secondary)
                     } else {
                         Text(model.response)
+                            .accessibilityIdentifier("selected-live-answer")
                             .font(.system(size: model.textSize))
                             .lineSpacing(6)
                             .frame(maxWidth: .infinity, alignment: .leading)

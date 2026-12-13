@@ -216,16 +216,20 @@ private func recordMarkedSession(
     _ store: SessionHistoryStore, id: String, marker: String, finish: Bool = true
 ) async throws {
     let question = HistoryQuestion(id: first.id, original: marker + "-question", kind: nil)
+    // SQLite can split a marker between a record and its overflow page.
+    // Keep two adjacent copies so the raw-file precondition finds a full marker.
+    let responseMarker = marker + "-response "
     var answer = generation("gen", status: finish ? .completed : .streaming,
-                            text: marker + "-response-" + String(repeating: "f", count: 40_000))
+                            text: responseMarker + responseMarker + String(repeating: "f", count: 40_000))
     answer.interpreted = marker + "-interpreted"
     try await store.write(.start(session(id)), sessionId: id, at: started)
     try await store.write(.generation(answer, question: question), sessionId: id, at: started.addingTimeInterval(4))
     if finish {
         try await store.write(.finish(.completed, generation: nil, question: nil), sessionId: id,
                               at: started.addingTimeInterval(5))
+        let feedbackMarker = marker + "-feedback "
         let feedback = HumanFeedback(technicalAccuracy: 5, spokenNaturalness: 3, relevance: 4, completeness: 2,
-                                     notes: marker + "-feedback")
+                                     notes: feedbackMarker + feedbackMarker)
         try await store.saveFeedback(feedback, sessionId: id, generationId: answer.id)
     }
 }

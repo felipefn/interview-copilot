@@ -182,7 +182,8 @@ public actor SessionHistoryStore {
     private func saveQuestion(_ question: HistoryQuestion, _ id: String, _ db: HistoryDatabase) throws {
         try db.run("""
             INSERT INTO questions (session_id, id, original, kind) VALUES (?, ?, ?, ?)
-            ON CONFLICT (session_id, id) DO UPDATE SET kind = coalesce(excluded.kind, questions.kind)
+            ON CONFLICT (session_id, id) DO UPDATE SET
+                original = excluded.original, kind = coalesce(excluded.kind, questions.kind)
             """, [.text(id), .text(question.id), .text(question.original), .optionalText(question.kind)])
     }
 

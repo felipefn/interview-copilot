@@ -7,13 +7,14 @@ import sys
 import unittest
 from contextlib import asynccontextmanager
 from dataclasses import replace
+from threading import Event as ThreadEvent
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import httpx2
 
 from interview_copilot.config import Settings
-from interview_copilot.live import SessionPipeline, run_live_session
+from interview_copilot.live import InspectionSettings, SessionPipeline, run_live_session
 from interview_copilot.live_protocol import (
     MAX_COMMAND_BYTES,
     AnswerMetrics,
@@ -30,12 +31,20 @@ from interview_copilot.live_protocol import (
 )
 from interview_copilot.llm.client import LLMClient, LLMError
 from interview_copilot.question_detection import QuestionDetector
+from interview_copilot.rag.inspection import GenerationInspection
 from interview_copilot.rag.live_answer import stream_live_answer
 from interview_copilot.transcription.source import AudioCaptureError, AudioSourceInfo, TranscriptionError, TranscriptionEvent
 
 
 def command(kind, request_id):
     return json.dumps({"version": 1, "type": kind, "request_id": request_id}).encode("utf-8") + b"\n"
+
+
+def regenerate(request_id, generation_id="g1", source="original", **fields):
+    return json.dumps({
+        "version": 1, "type": "answer.regenerate", "request_id": request_id,
+        "regeneration": {"generation_id": generation_id, "source": source, **fields},
+    }).encode() + b"\n"
 
 
 class ProtocolModelTests(unittest.TestCase):
@@ -46,7 +55,25 @@ class ProtocolModelTests(unittest.TestCase):
 
     def test_typed_command_round_trip(self):
         for kind in CommandType:
+            if kind is CommandType.REGENERATE:
+                continue
             self.assertEqual(parse_command(command(kind, "req.1")), Command(kind, "req.1"))
+
+    def test_regeneration_parameters_are_strict_and_do_not_echo_the_correction(self):
+        correction = "What is a covering index?\nExplain index-only scans."
+        request = parse_command(regenerate("retry", source="corrected", correction=correction))
+        self.assertEqual(request.regeneration.correction, correction)
+        for line in (
+            regenerate("retry", source="original", correction=correction),
+            regenerate("retry", source="corrected", correction="   "),
+            regenerate("retry", source="corrected", correction="é" * 1025),
+            regenerate("retry", source="corrected", correction="secret\ud800"),
+            regenerate("retry", source="unknown"),
+        ):
+            with self.assertRaises(CommandError) as error:
+                parse_command(line)
+            self.assertEqual(error.exception.code, "invalid_command")
+            self.assertNotIn("secret", str(error.exception))
 
     def test_strict_commands_do_not_reflect_untrusted_arguments(self):
         for line, code in (
@@ -175,6 +202,108 @@ async def live(source, *, pipeline=None, stream=None, detector=None, validate_au
 
 
 class LiveProtocolTests(unittest.IsolatedAsyncioTestCase):
+    async def test_regeneration_uses_the_requested_version_and_serializes_requests(self):
+        source = QueuedSource()
+        first_active = asyncio.Event()
+        seen = []
+
+        async def stream(snapshot, timing, emit):
+            seen.append((tuple(event.text for event in snapshot), timing.fixed_question))
+            emit(QuestionNormalized(timing.fixed_question or "What is a database index?"))
+            yield "Fixture"
+            if len(seen) == 1:
+                await first_active.wait()
+            if timing.fixed_question == "Fictional failure?":
+                raise ValueError("fixture failure")
+
+        async with asyncio.timeout(3), live(source, stream=stream) as (writer, events, _, task):
+            os.write(writer, command("session.start", "start"))
+            await events.wait_for("session.started")
+            original = "What is a data base indecks?"
+            source.transcript("final", "one", original, 100)
+            await events.wait_for("transcription.final")
+            os.write(writer, command("answer.request", "first"))
+            first = await events.wait_for("answer.started")
+            await events.wait_for("answer.delta")
+            os.write(writer, regenerate("busy"))
+            self.assertEqual((await events.wait_for("error"))["payload"]["code"], "answer_in_progress")
+            os.write(writer, command("answer.cancel", "cancel"))
+            self.assertEqual((await events.wait_for("answer.cancelled"))["generation_id"], "g1")
+            source.transcript("final", "two", "What is new?", 200)
+            await events.wait_for("transcription.final")
+            for mode, expected, fields in (
+                ("original", original, {}),
+                ("interpreted", "What is a database index?", {}),
+                ("corrected", "What is a covering index?", {"correction": "What is a covering index?"}),
+                ("corrected", "Fictional failure?", {"correction": "Fictional failure?"}),
+            ):
+                retry = regenerate(f"retry-{len(seen)}", source=mode, **fields)
+                os.write(writer, retry + retry)
+                started = await events.wait_for("answer.started")
+                self.assertEqual(started["payload"]["question_id"], first["payload"]["question_id"])
+                self.assertEqual(started["payload"]["original"], original)
+                self.assertEqual(started["payload"]["provenance"]["input_text"], expected)
+                if expected == "Fictional failure?":
+                    self.assertEqual((await events.wait_for("error"))["generation_id"], started["generation_id"])
+                else:
+                    await events.wait_for("answer.completed")
+                self.assertEqual(seen[-1], ((original,), expected))
+            os.write(writer, command("session.stop", "stop"))
+            self.assertEqual(await task, 0)
+            self.assertEqual(len(seen), 5)
+
+    async def test_inspection_delivery_survives_the_next_generation(self):
+        source = QueuedSource()
+        first_serializing = asyncio.Event()
+        release_first = ThreadEvent()
+        loop = asyncio.get_running_loop()
+        serialize = GenerationInspection.to_json
+
+        def delay_first(report):
+            if report.generation_id == "g1":
+                loop.call_soon_threadsafe(first_serializing.set)
+                if not release_first.wait(3):
+                    raise ValueError("fixture did not release first report")
+            return serialize(report)
+
+        async def stream(snapshot, timing, emit):
+            yield "Fixture answer"
+
+        @asynccontextmanager
+        async def pipeline(report):
+            yield SessionPipeline("mobile", "model", "bm25", stream,
+                                  InspectionSettings("mobile", "natural", "bm25", "fixture"))
+
+        with patch.object(GenerationInspection, "to_json", delay_first):
+            async with asyncio.timeout(3), live(source, pipeline=pipeline) as (writer, events, _, task):
+                try:
+                    os.write(writer, command("session.start", "start"))
+                    await events.wait_for("session.started")
+                    for segment, question in (("one", "What is a widget?"), ("two", "What is a future?")):
+                        source.transcript("final", segment, question)
+                        await events.wait_for("transcription.final")
+                        os.write(writer, command("answer.request", segment))
+                        await events.wait_for("answer.completed")
+                        if segment == "one":
+                            await first_serializing.wait()
+                    latest = await events.wait_for("answer.inspection")
+                    self.assertEqual(latest["generation_id"], "g2")
+                finally:
+                    release_first.set()
+                os.write(writer, command("session.stop", "stop"))
+                self.assertEqual(await task, 0)
+                for id in ("g1", "g2"):
+                    with self.subTest(generation=id):
+                        payloads = [e["payload"] for e in events.events
+                                    if e["type"] == "answer.inspection" and e["generation_id"] == id]
+                        self.assertTrue(payloads[-1]["final"])
+                        self.assertFalse(payloads[-1]["unavailable"])
+                        report = json.loads("".join(item["text"] for item in payloads))
+                        started = next(e for e in events.events
+                                       if e["type"] == "answer.started" and e["generation_id"] == id)
+                        self.assertEqual(report["question_id"], started["payload"]["question_id"])
+                self.assertEqual(events.events[-1]["type"], "session.stopped")
+
     async def test_generation_failure_codes_and_manual_recovery(self):
         private_detail = "fixture-secret"
 
@@ -478,7 +607,11 @@ class LiveProtocolTests(unittest.IsolatedAsyncioTestCase):
             detected = await events.wait_for("question.detected")
             self.assertEqual(detected["payload"]["segment_ids"], ["s1", "s2"])
             answer = await events.wait_for("answer.started")
-            self.assertEqual(answer["payload"], {"origin": "automatic", "segment_ids": ["s1", "s2"]})
+            self.assertEqual(answer["payload"]["origin"], "automatic")
+            self.assertEqual(answer["payload"]["segment_ids"], ["s1", "s2"])
+            self.assertEqual(answer["payload"]["question_id"], detected["payload"]["question_id"])
+            self.assertEqual(answer["payload"]["timestamp_ms"], detected["payload"]["timestamp_ms"])
+            self.assertEqual(answer["payload"]["original"], detected["payload"]["text"])
             self.assertNotIn("request_id", answer)
             source.transcript("final", "s3", "And how would you test it?", 300)
             self.assertTrue((await events.wait_for("question.detected"))["payload"]["deferred"])
@@ -511,6 +644,7 @@ class LiveProtocolTests(unittest.IsolatedAsyncioTestCase):
             two = await events.wait_for("answer.started")
             self.assertLess(one["seq"], two["seq"])
             self.assertEqual(two["payload"]["segment_ids"], ["3"])
+            self.assertEqual(two["payload"]["question_id"], replacement["payload"]["question_id"])
             self.assertEqual(two["generation_id"], "g2")
             await events.wait_for("answer.completed")
             os.write(writer, command("session.stop", "stop"))

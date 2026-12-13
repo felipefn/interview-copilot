@@ -26,6 +26,7 @@ class StreamMetrics:
     input_tokens: int | None = None
     output_tokens: int | None = None
     inspector: GenerationInspection | None = field(default=None, repr=False)
+    fixed_question: str | None = field(default=None, repr=False)
     request_preparation_ms: float | None = None
     backend_ttft_ms: float | None = None
     inline_thinking_filtered: bool = False

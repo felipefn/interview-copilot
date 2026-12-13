@@ -310,8 +310,12 @@ private struct HistoryAnswerView: View {
     var body: some View {
         GroupBox {
             VStack(alignment: .leading, spacing: 8) {
+                if let provenance = generation.provenance {
+                    LabeledContent(provenance.source == .corrected ? "Manual correction" : "Generation input",
+                                   value: provenance.inputText).textSelection(.enabled)
+                }
                 if let interpreted = generation.interpreted {
-                    LabeledContent("Interpreted", value: interpreted).textSelection(.enabled)
+                    LabeledContent("Question used", value: interpreted).textSelection(.enabled)
                 }
                 if !generation.intents.isEmpty {
                     LabeledContent("Intents", value: generation.intents.joined(separator: ", ")).font(.caption)

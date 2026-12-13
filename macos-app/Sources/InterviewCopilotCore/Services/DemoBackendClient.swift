@@ -47,6 +47,9 @@ public final class DemoBackendClient: BackendClient {
             }
         case .request:
             suggest(request: command.requestId)
+        case .regenerate:
+            emit(.failure(.init(code: "regeneration_unavailable", message: "Regeneration requires a local backend session.", fatal: false)),
+                 request: command.requestId)
         case .cancel:
             cancel(reason: "requested", commandId: command.requestId)
         case .stop:

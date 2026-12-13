@@ -22,14 +22,27 @@ _REQUEST_ID = re.compile(r"[A-Za-z0-9._-]{1,64}")
 class CommandType(StrEnum):
     START = "session.start"
     REQUEST = "answer.request"
+    REGENERATE = "answer.regenerate"
     CANCEL = "answer.cancel"
     STOP = "session.stop"
+
+
+type QuestionSource = Literal["original", "interpreted", "corrected"]
+MAX_CORRECTION_BYTES = 2048
+
+
+@dataclass(frozen=True, slots=True)
+class Regenerate:
+    generation_id: str
+    source: QuestionSource
+    correction: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class Command:
     type: CommandType
     request_id: str
+    regeneration: Regenerate | None = None
 
 
 class CommandError(ValueError):
@@ -64,15 +77,34 @@ def parse_command(line: bytes) -> Command:
     request_id = value.get("request_id")
     if not isinstance(request_id, str) or not _REQUEST_ID.fullmatch(request_id):
         raise CommandError("invalid_command", "Expected a valid request_id.")
-    if set(value) != {"version", "type", "request_id"}:
-        raise CommandError("invalid_command", "Expected exactly version, type and request_id.", request_id)
+    fields = {"version", "type", "request_id"}
+    if value.get("type") == CommandType.REGENERATE:
+        fields.add("regeneration")
+    if set(value) != fields:
+        raise CommandError("invalid_command", "Unexpected command fields.", request_id)
     if type(value["version"]) is not int or value["version"] != VERSION:
         raise CommandError("unsupported_version", "This backend accepts command version 1.", request_id)
     try:
         kind = CommandType(value["type"])
     except ValueError:
         raise CommandError("unknown_command", "Unknown command type.", request_id) from None
-    return Command(kind, request_id)
+    if kind != CommandType.REGENERATE:
+        return Command(kind, request_id)
+    data = value["regeneration"]
+    if isinstance(data, dict):
+        source = data.get("source")
+        generation_id = data.get("generation_id")
+        correction = data.get("correction")
+        expected = {"generation_id", "source", "correction"} if source == "corrected" else {"generation_id", "source"}
+        if (set(data) == expected and isinstance(generation_id, str) and _REQUEST_ID.fullmatch(generation_id)
+                and source in ("original", "interpreted", "corrected")):
+            if source != "corrected" or (
+                isinstance(correction, str) and correction.strip() and
+                len(correction.encode("utf-8", errors="surrogatepass")) <= MAX_CORRECTION_BYTES and
+                not any(0xD800 <= ord(char) <= 0xDFFF or char == "\0" for char in correction)
+            ):
+                return Command(kind, request_id, Regenerate(generation_id, source, correction))
+    raise CommandError("invalid_command", "Invalid regeneration parameters.", request_id)
 
 
 class CommandLines:
@@ -154,6 +186,8 @@ class QuestionDetected:
     segment_ids: tuple[str, ...]
     deferred: bool
     replaces_segment_ids: tuple[str, ...] = ()
+    question_id: str | None = None
+    timestamp_ms: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -185,10 +219,31 @@ class Retrieval:
 
 
 @dataclass(frozen=True, slots=True)
+class GenerationConfiguration:
+    profile: str
+    model: str
+    style: str
+    english_level: str
+    technical_depth: str
+
+
+@dataclass(frozen=True, slots=True)
+class GenerationProvenance:
+    source_generation_id: str
+    source: QuestionSource
+    input_text: str
+
+
+@dataclass(frozen=True, slots=True)
 class AnswerStarted:
     type: ClassVar[str] = "answer.started"
     origin: Literal["manual", "automatic"]
     segment_ids: tuple[str, ...]
+    question_id: str | None = None
+    original: str | None = None
+    timestamp_ms: int | None = None
+    provenance: GenerationProvenance | None = None
+    configuration: GenerationConfiguration | None = None
 
 
 @dataclass(frozen=True, slots=True)

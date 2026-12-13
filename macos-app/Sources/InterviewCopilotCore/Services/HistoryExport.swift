@@ -66,6 +66,10 @@ public enum HistoryExport {
                 var answer = try object(generation)
                 guard anonymized else { return answer }
                 for key in ["id", "questionId", "startedAt", "endedAt"] { answer.removeValue(forKey: key) }
+                if var provenance = answer["provenance"] as? [String: Any] {
+                    provenance.removeValue(forKey: "sourceGenerationId")
+                    answer["provenance"] = provenance
+                }
                 if var metrics = answer["metrics"] as? [String: Any] {
                     metrics.removeValue(forKey: "citedSourceIds")
                     answer["metrics"] = metrics
@@ -125,7 +129,15 @@ public enum HistoryExport {
             if let endedAt = generation.endedAt { lines.append("- Ended: \(endedAt.ISO8601Format())") }
         }
         if !generation.intents.isEmpty { lines.append("- Intents: \(generation.intents.joined(separator: ", "))") }
-        if let interpreted = generation.interpreted { lines += ["", "#### Interpreted", "", fenced(interpreted)] }
+        if let config = generation.configuration {
+            lines.append("- Configuration: \(config.profile) · \(config.model) · \(config.style) · \(config.englishLevel) · \(config.technicalDepth)")
+        }
+        if let provenance = generation.provenance {
+            lines.append("- Question source: \(provenance.source.rawValue)")
+            if !anonymized { lines.append("- Source generation ID: \(provenance.sourceGenerationId)") }
+            lines += ["", "#### Generation input", "", fenced(provenance.inputText)]
+        }
+        if let interpreted = generation.interpreted { lines += ["", "#### Question used", "", fenced(interpreted)] }
         lines += ["", "#### Response", "", generation.response.isEmpty ? "No response text." : fenced(generation.response), ""]
 
         if let retrieval = generation.retrieval {
