@@ -265,8 +265,8 @@ private let localProbe: BackendDiagnostics.Command = { executable, arguments, _,
         if executable.lastPathComponent == "swift-capture" { return (77, Data()) }
         return (0, try pythonResult(job: "valid"))
     })
-    #expect(needsCandidate[.job]?.status == .failed)
-    #expect(needsCandidate[.job]?.message.contains("Select a candidate") == true)
+    #expect(needsCandidate[.job]?.status == .passed)
+    #expect(needsCandidate[.job]?.message.contains("Ranking is inactive") == true)
     #expect(needsCandidate[.audio]?.message.contains("denied source discovery") == true)
 }
 

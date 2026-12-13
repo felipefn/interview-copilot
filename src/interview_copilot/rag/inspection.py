@@ -84,6 +84,7 @@ class GenerationInspection:
     format_change: str | None = None
     english_level: str | None = None
     technical_depth: str | None = None
+    interview_type: str | None = None
     professional_grounding: dict | None = None
 
     @_cost
@@ -257,6 +258,7 @@ class GenerationInspection:
             "generation_id": self.generation_id, "status": self.status,
             "question": self.question, "profile": self.profile, "answer_style": self.style,
             "english_level": self.english_level, "technical_depth": self.technical_depth,
+            "interview_type": self.interview_type,
             "retrieval": self.retrieval | {"cited_chunk_ids": self.cited},
             "professional_grounding": self.professional_grounding,
             "model": self.model, "prompt": self.prompt, "tokens": self.usage,

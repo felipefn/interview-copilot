@@ -1,4 +1,3 @@
-import Darwin
 import Foundation
 
 public actor ProfessionalProfileStore {
@@ -17,12 +16,12 @@ public actor ProfessionalProfileStore {
 
     private static let name = "candidate.interview-profile.json"
     private static let maximumBytes = 1_048_576
-    private let directory: URL
+    private let document: PrivateDocumentFile
     public nonisolated let file: URL
 
     public init(directory: URL = URL.applicationSupportDirectory.appending(path: "local.interviewcopilot.practice/ProfessionalProfile")) {
-        self.directory = directory
-        file = directory.appending(path: Self.name)
+        document = PrivateDocumentFile(directory: directory, name: Self.name, maximumBytes: Self.maximumBytes)
+        file = document.url
     }
 
     static func usesManagedFormat(_ url: URL?) -> Bool {
@@ -30,10 +29,9 @@ public actor ProfessionalProfileStore {
     }
 
     public func load() throws -> ProfessionalProfile? {
-        let fd = try openDirectory(create: false)
-        guard fd >= 0 else { return nil }
-        defer { close(fd) }
-        return try read(in: fd)
+        do { return try document.load().map(Self.decode) }
+        catch PrivateDocumentFile.Failure.invalidSize { throw Failure.invalidProfile }
+        catch is PrivateDocumentFile.Failure { throw Failure.unavailable }
     }
 
     public func save(_ profile: ProfessionalProfile, replacing previous: ProfessionalProfile?) throws {
@@ -42,23 +40,11 @@ public actor ProfessionalProfileStore {
         encoder.keyEncodingStrategy = .convertToSnakeCase
         encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
         let bytes = try encoder.encode(profile)
-        guard bytes.count <= Self.maximumBytes else { throw Failure.invalidProfile }
-
-        let directoryFD = try openDirectory(create: true)
-        defer { close(directoryFD) }
-        guard flock(directoryFD, LOCK_EX | LOCK_NB) == 0 else { throw Failure.changed }
-        guard try read(in: directoryFD) == previous else { throw Failure.changed }
-
-        let name = ".profile-\(UUID().uuidString)"
-        let fd = openat(directoryFD, name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0o600)
-        guard fd >= 0 else { throw Failure.unavailable }
-        defer { unlinkat(directoryFD, name, 0) }
-        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-        guard fchmod(fd, 0o600) == 0 else { throw Failure.unavailable }
-        try handle.write(contentsOf: bytes)
-        try handle.synchronize()
-        try handle.close()
-        guard renameat(directoryFD, name, directoryFD, Self.name) == 0 else { throw Failure.unavailable }
+        do {
+            try document.replace(with: bytes) { try $0.map(Self.decode) == previous }
+        } catch PrivateDocumentFile.Failure.changed { throw Failure.changed }
+        catch PrivateDocumentFile.Failure.invalidSize { throw Failure.invalidProfile }
+        catch is PrivateDocumentFile.Failure { throw Failure.unavailable }
     }
 
     @concurrent public static func copyLegacy(_ candidate: URL, configuration: SessionConfiguration) async throws -> ProfessionalProfile {
@@ -78,43 +64,6 @@ public actor ProfessionalProfileStore {
         } catch {
             throw Failure.legacyUnreadable
         }
-    }
-
-    private func openDirectory(create: Bool) throws -> Int32 {
-        if create {
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
-                                                    attributes: [.posixPermissions: 0o700])
-        }
-        let fd = open(directory.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
-        if fd < 0, !create, errno == ENOENT { return -1 }
-        guard fd >= 0 else { throw Failure.unavailable }
-        var attributes = stat()
-        guard fstat(fd, &attributes) == 0, attributes.st_uid == geteuid(), fchmod(fd, 0o700) == 0 else {
-            close(fd)
-            throw Failure.unavailable
-        }
-        if create {
-            var folder = directory
-            var values = URLResourceValues()
-            values.isExcludedFromBackup = true
-            try? folder.setResourceValues(values)
-        }
-        return fd
-    }
-
-    private func read(in directoryFD: Int32) throws -> ProfessionalProfile? {
-        let fd = openat(directoryFD, Self.name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
-        if fd < 0, errno == ENOENT { return nil }
-        guard fd >= 0 else { throw Failure.unavailable }
-        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-        defer { try? handle.close() }
-        var attributes = stat()
-        guard fstat(fd, &attributes) == 0, attributes.st_uid == geteuid(), attributes.st_nlink == 1,
-              attributes.st_mode & S_IFMT == S_IFREG, fchmod(fd, 0o600) == 0 else {
-            throw Failure.unavailable
-        }
-        guard let data = try handle.read(upToCount: Self.maximumBytes + 1) else { throw Failure.invalidProfile }
-        return try Self.decode(data)
     }
 
     private static func decode(_ data: Data) throws -> ProfessionalProfile {

@@ -27,3 +27,6 @@ wheels/
 
 # Local profiles created by the native editor, including exported copies
 *.interview-profile.json
+
+# Local job descriptions created by the native editor
+*.interview-job.json

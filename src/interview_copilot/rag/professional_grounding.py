@@ -6,8 +6,10 @@ import re
 from dataclasses import dataclass
 from enum import StrEnum
 from collections.abc import Sequence
+from typing import Literal
 
 from ..adaptive_question import AnswerStyle, QuestionPlan
+from ..answer_presentation import InterviewType
 from .professional import CandidateProfile, ProfessionalRecord, retrieve_professional
 
 _PAST = re.compile(
@@ -53,8 +55,31 @@ class ProfessionalIntent(StrEnum):
     BACKGROUND = "professional_background"
 
 
-def professional_intent(plan: QuestionPlan) -> ProfessionalIntent:
+_HR_OVERVIEW = re.compile(
+    r"(?:please )?(?:tell (?:me|us) about yourself|introduce yourself|walk (?:me|us) through your (?:career|r[eé]sum[eé])"
+    r"|tell (?:me|us) about your (?:professional )?background)[.?!]?", re.I,
+)
+_HR_PREFERENCES = re.compile(
+    r"(?:what motivates you|why are you interested in (?:this|the) (?:role|job)"
+    r"|what are your (?:salary expectations|career goals|professional goals|development areas)"
+    r"|what would you like to improve professionally)[.?!]?", re.I,
+)
+
+
+def hr_background_topic(plan: QuestionPlan, interview_type: InterviewType) -> Literal["overview", "preference"] | None:
+    if interview_type is not InterviewType.HR:
+        return None
+    if _HR_OVERVIEW.fullmatch(plan.question.strip()):
+        return "overview"
+    if _HR_PREFERENCES.fullmatch(plan.question.strip()):
+        return "preference"
+    return None
+
+
+def professional_intent(plan: QuestionPlan, interview_type: InterviewType = InterviewType.MIXED) -> ProfessionalIntent:
     question = plan.question
+    if hr_background_topic(plan, interview_type):
+        return ProfessionalIntent.BACKGROUND
     if _PAST.search(question):
         return ProfessionalIntent.PAST
     if _HYPOTHETICAL.search(question):
@@ -84,6 +109,7 @@ class ProfessionalGrounding:
     outcome_gap: bool
     style: AnswerStyle
     excerpt_eligible: bool
+    hr_topic: Literal["overview", "preference"] | None = None
 
     @property
     def mode(self) -> str:
@@ -108,7 +134,25 @@ class ProfessionalGrounding:
             return ""
         return f"- **Evidence gap** — {body}\n" if style is AnswerStyle.TALKING_POINTS else body + "\n\n"
 
+    def _hr_answer(self) -> str:
+        if self.hr_topic == "preference":
+            text = "I'd answer with a preference I can state personally and explain what matters to me."
+            return f"- {text}" if self.style is AnswerStyle.TALKING_POINTS else text
+        if not self.included:
+            text = "I'd introduce myself with my current focus, one relevant verified example, and what I'd like to develop next."
+            return f"- {text}" if self.style is AnswerStyle.TALKING_POINTS else text
+        labels = {
+            "experience": "Professional experience", "personal_project": "Personal project",
+            "professional_skill": "Competency", "education": "Education", "learning": "In progress",
+        }
+        lines = [(labels[record.kind], " ".join((record.details, *record.results))) for record in self.included]
+        if self.style is AnswerStyle.TALKING_POINTS:
+            return "\n".join(f"- **{label}** — {details}" for label, details in lines)
+        return "\n\n".join(f"{label}. {details}" for label, details in lines)
+
     def structured_answer(self) -> str | None:
+        if self.hr_topic is not None:
+            return self._hr_answer()
         if not self.excerpt_eligible:
             return None
         record = self.included[0]
@@ -125,7 +169,9 @@ class ProfessionalGrounding:
             "intent": self.intent.value, "decision": self.mode,
             "context_available": bool(self.included), "quantitative_result_missing": self.quantitative_gap,
             "outcome_missing": self.outcome_gap,
-            "delivery": "confirmed_excerpt" if self.excerpt_eligible else "model",
+            "delivery": ("confirmed_overview" if self.hr_topic == "overview" and self.included else
+                         "hr_template" if self.hr_topic is not None else
+                         "confirmed_excerpt" if self.excerpt_eligible else "model"),
             "vacancy_usage": "ranking_only" if self.vacancy_used_for_ranking else "absent",
             "retrieved": [record.reference() for record in self.retrieved],
             "included": [record.reference() for record in self.included],
@@ -155,9 +201,9 @@ class ProfessionalGrounding:
 
 def prepare_grounding(
     plan: QuestionPlan, retrieved: Sequence[ProfessionalRecord], included: Sequence[ProfessionalRecord],
-    vacancy_used_for_ranking: bool, style: AnswerStyle,
+    vacancy_used_for_ranking: bool, style: AnswerStyle, interview_type: InterviewType = InterviewType.MIXED,
 ) -> ProfessionalGrounding:
-    intent = professional_intent(plan)
+    intent = professional_intent(plan, interview_type)
     results = tuple(result for record in included for result in record.results)
     past_example = intent is ProfessionalIntent.PAST and bool(included)
     quantitative_gap = (past_example and bool(_QUANTITATIVE.search(plan.question))
@@ -174,17 +220,23 @@ def prepare_grounding(
     excerpt_eligible = gap_only or verified_example
     return ProfessionalGrounding(
         intent, tuple(retrieved), tuple(included), vacancy_used_for_ranking, quantitative_gap, outcome_gap,
-        style, excerpt_eligible,
+        style, excerpt_eligible, hr_background_topic(plan, interview_type),
     )
 
 
 def profile_query(
     candidate: CandidateProfile | None, plan: QuestionPlan, profile: str, vacancy: str, follow_up: str | None = None,
+    *, interview_type: InterviewType = InterviewType.MIXED,
 ) -> tuple[tuple[ProfessionalRecord, ...] | None, str | None]:
     """Retrieve within the professional lane; the job text never becomes a record."""
     if candidate is None:
         return None, None
-    if professional_intent(plan) in {ProfessionalIntent.TECHNICAL, ProfessionalIntent.HYPOTHETICAL}:
+    topic = hr_background_topic(plan, interview_type)
+    if topic == "overview":
+        return tuple(record for record in candidate.records if not record.fictional and profile in record.profiles), None
+    if topic == "preference":
+        return (), None
+    if professional_intent(plan, interview_type) in {ProfessionalIntent.TECHNICAL, ProfessionalIntent.HYPOTHETICAL}:
         return (), None
     hits = retrieve_professional(candidate, plan.question, profile, vacancy)
     if not hits and follow_up is not None:

@@ -158,6 +158,7 @@ class SessionStarted:
     strategy: str
     auto_question: bool
     audio_source: AudioSourceInfo | None = None
+    interview_type: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -225,6 +226,7 @@ class GenerationConfiguration:
     style: str
     english_level: str
     technical_depth: str
+    interview_type: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -318,6 +320,8 @@ class Event:
             "seq": self.seq,
             "payload": asdict(self.payload),
         }
+        if isinstance(self.payload, SessionStarted) and self.payload.interview_type is None:
+            data["payload"].pop("interview_type")
         for field in ("request_id", "generation_id", "segment_id"):
             if (value := getattr(self, field)) is not None:
                 data[field] = value

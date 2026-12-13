@@ -151,7 +151,8 @@ def run_rag(args: list[str]) -> int:
                 context_window=options.context_window, estimate_bytes_per_token=options.estimate_bytes_per_token,
                 output_json=options.output_json, candidate_path=options.candidate, job_path=options.job_description,
                 professional_budget=options.professional_budget, inspect=options.inspect, inspect_json=options.inspect_json,
-                presentation=AnswerPresentation(options.answer_style, EnglishLevel(options.english_level), options.technical_depth),
+                presentation=AnswerPresentation(options.answer_style, EnglishLevel(options.english_level),
+                                                options.technical_depth, options.interview_type),
             )
         except LLMError as error:
             hint = f"\n{error.hint}" if error.hint else ""

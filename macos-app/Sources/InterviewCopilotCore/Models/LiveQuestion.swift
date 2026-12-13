@@ -12,6 +12,7 @@ public struct GenerationConfiguration: Codable, Sendable {
     public let style: String
     public let englishLevel: String
     public let technicalDepth: String
+    public var interviewType: SessionConfiguration.InterviewType? = nil
 }
 
 public struct GenerationProvenance: Codable, Sendable {

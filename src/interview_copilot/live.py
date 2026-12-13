@@ -179,6 +179,7 @@ class GenerationTrigger:
                     "classification": classification, "estimated_complexity": None, "origin": origin, "segment_ids": segments,
                 }, self._inspection.profile, self._inspection.style, self._inspection.key,
                 requested_strategy=self._inspection.strategy,
+                interview_type=self._configuration.interview_type if self._configuration else None,
             )
         if metrics.inspector is not None and provenance is not None:
             metrics.inspector.question.update(source=provenance.source, source_generation_id=provenance.source_generation_id,
@@ -542,6 +543,7 @@ async def run_live_session(
                         output.emit(SessionStarted(
                             pipeline.profile if pipeline else "", pipeline.model if pipeline else "",
                             pipeline.strategy if pipeline else "", detector is not None, audio_source,
+                            interview_type=pipeline.configuration.interview_type if pipeline and pipeline.configuration else None,
                         ), request_id=start_id)
                     if protocol is None:
                         loop.add_reader(stdin_fd, on_input)
@@ -675,6 +677,7 @@ def run_live(args: list[str]) -> int:
                         job_path=options.job_description, vocabulary_dir=options.vocabulary_dir,
                         normalize=not options.no_normalization, style=options.answer_style,
                         english_level=EnglishLevel(options.english_level), technical_depth=options.technical_depth,
+                        interview_type=options.interview_type,
                     ))
 
                 state = await _run_in_worker(pool, prepare_session)
@@ -721,7 +724,8 @@ def run_live(args: list[str]) -> int:
                     inspection = InspectionSettings(options.profile, options.answer_style.value, technique,
                                                     state.settings.api_key) if options.inspect_answers else None
                     configuration = GenerationConfiguration(options.profile, state.settings.model, options.answer_style.value,
-                                                            options.english_level, options.technical_depth.value)
+                                                            options.english_level, options.technical_depth.value,
+                                                            options.interview_type.value)
                     yield SessionPipeline(options.profile, state.settings.model, technique, stream, inspection, configuration)
                 finally:
                     await client.aclose()

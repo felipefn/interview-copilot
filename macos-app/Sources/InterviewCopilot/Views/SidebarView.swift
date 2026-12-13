@@ -13,9 +13,13 @@ struct SidebarView: View {
             ScrollView {
                 Form {
                     Section("Practice setup") {
-                        Picker("Profile", selection: $model.configuration.profile) {
+                        Picker("Knowledge profile", selection: $model.configuration.profile) {
                             ForEach(SessionConfiguration.Profile.allCases) { Text($0.title).tag($0) }
                         }
+                        Picker("Interview type", selection: $model.configuration.interviewType) {
+                            ForEach(SessionConfiguration.InterviewType.allCases) { Text($0.title).tag($0) }
+                        }
+                        .accessibilityIdentifier("interview-type-picker")
                         Picker("Model", selection: $model.configuration.model) {
                             ForEach(SessionConfiguration.Model.allCases) { Text($0.title).tag($0) }
                         }
@@ -111,9 +115,6 @@ struct SidebarView: View {
                     Section("Professional context") {
                         FileChoice("Candidate profile", value: $model.configuration.candidate,
                                    types: [UTType(filenameExtension: "toml") ?? .plainText])
-                        FileChoice("Job description", value: $model.configuration.jobDescription,
-                                   types: [.plainText, UTType(filenameExtension: "md") ?? .text])
-                            .disabled(model.configuration.candidate == nil)
                     }
                     .disabled(model.configuration.demo)
 
@@ -137,9 +138,6 @@ struct SidebarView: View {
                     }
                 }
                 .formStyle(.grouped)
-                .onChange(of: model.configuration.candidate) { _, candidate in
-                    if candidate == nil { model.configuration.jobDescription = nil }
-                }
                 .disabled(model.hasSession)
             }
             Divider()

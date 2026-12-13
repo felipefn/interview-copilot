@@ -11,7 +11,7 @@ from time import perf_counter
 from typing import Literal
 
 from ..adaptive_question import AnswerStyle, QuestionPlan, understand_question
-from ..answer_presentation import AnswerPresentation, EnglishLevel, PresentedQuestion, TechnicalDepth
+from ..answer_presentation import AnswerPresentation, EnglishLevel, InterviewType, PresentedQuestion, TechnicalDepth
 from ..config import Settings
 from ..llm.client import LLMClient, LLMError
 from ..llm.prompts import Message
@@ -38,7 +38,7 @@ from .answer_output import AnswerOutput
 from .embeddings import EmbeddingError
 from .inspection import GenerationInspection, observe
 from .professional import CandidateProfile
-from .professional_grounding import profile_query
+from .professional_grounding import hr_background_topic, profile_query
 from .profiles import InterviewProfile, load_profiles
 from .retrieval import DEFAULT_TOP_K
 from .search import ingest_technical_knowledge, open_retrieval_session
@@ -76,6 +76,7 @@ class LiveAnswerSession:
         job_description: str = "", top_k: int = DEFAULT_TOP_K, vocabulary: TechnicalVocabulary | None = None,
         style: AnswerStyle = AnswerStyle.NATURAL,
         english_level: EnglishLevel = EnglishLevel.C1, technical_depth: TechnicalDepth = TechnicalDepth.ADAPTIVE,
+        interview_type: InterviewType = InterviewType.MIXED,
     ) -> None:
         self.settings = settings
         self.profile = profile
@@ -85,7 +86,7 @@ class LiveAnswerSession:
         self._job_description = job_description
         self._top_k = top_k
         self._vocabulary = vocabulary
-        self._presentation = AnswerPresentation(style, english_level, technical_depth)
+        self._presentation = AnswerPresentation(style, english_level, technical_depth, interview_type)
 
     def prepare(
         self, snapshot: Sequence[TranscriptionEvent], *, inspector: GenerationInspection | None = None,
@@ -125,9 +126,11 @@ class LiveAnswerSession:
         technical_plan = (understand_question(question, for_technical_retrieval=True)
                           if policy_version == 2 and plan.personal else plan)
         search_reason = technical_search_reason(technical_plan, follow_up, enabled=self._technical is not None)
+        if self._technical is not None and follow_up is None and hr_background_topic(plan, self._presentation.interview_type):
+            search_reason = "hr_background"
         if self._technical is None:
             retrieval = evidence = AnswerRetrieval("disabled")
-        elif policy_version == 2 and search_reason != "technical_target":
+        elif search_reason == "hr_background" or (policy_version == 2 and search_reason != "technical_target"):
             retrieval = evidence = AnswerRetrieval("skipped")
         else:
             started = perf_counter()
@@ -148,8 +151,9 @@ class LiveAnswerSession:
         started = perf_counter()
         professional_records, professional_query = profile_query(
             self._candidate, technical_plan, self.profile.id, self._job_description, follow_up,
+            interview_type=self._presentation.interview_type,
         )
-        if professional_query is not None:
+        if professional_query is not None or professional_records:
             professional_ms = (perf_counter() - started) * 1000
 
         started = perf_counter()
@@ -165,6 +169,7 @@ class LiveAnswerSession:
             inspector.style = self._presentation.style.value
             inspector.english_level = self._presentation.english_level.value
             inspector.technical_depth = self._presentation.technical_depth.value
+            inspector.interview_type = self._presentation.interview_type.value
             inspector.question.update(
                 original=original, interpreted=question, normalized_before_planning=interpretation.interpreted if interpretation else None,
                 corrections=[asdict(item) for item in interpretation.corrections] if interpretation else None,
@@ -230,6 +235,7 @@ def open_live_answer_session(
     vocabulary_dir: Path = DEFAULT_VOCABULARY, normalize: bool = True,
     style: AnswerStyle = AnswerStyle.NATURAL,
     english_level: EnglishLevel = EnglishLevel.C1, technical_depth: TechnicalDepth = TechnicalDepth.ADAPTIVE,
+    interview_type: InterviewType = InterviewType.MIXED,
 ) -> Iterator[LiveAnswerSession]:
     profiles = load_profiles(root)
     if profile not in profiles:
@@ -263,7 +269,7 @@ def open_live_answer_session(
         ))
         yield LiveAnswerSession(replace(settings, model=runtime.model_id), selected_profile, runtime, technical,
                                 candidate=candidate, job_description=job_description, top_k=top_k, vocabulary=vocabulary,
-                                style=style, english_level=english_level, technical_depth=technical_depth)
+                                style=style, english_level=english_level, technical_depth=technical_depth, interview_type=interview_type)
 
 
 @dataclass(frozen=True, slots=True)

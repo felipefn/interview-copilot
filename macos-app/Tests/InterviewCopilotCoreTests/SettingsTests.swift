@@ -15,6 +15,7 @@ private func withPreferences(_ test: (UserDefaults, SettingsStore) throws -> Voi
         #expect(try store.load() == PracticeSettings())
         var configuration = SessionConfiguration()
         configuration.profile = .hybrid
+        configuration.interviewType = .hiringManager
         configuration.model = .qwen27B
         configuration.api = .openai
         configuration.endpoint = "http://localhost:4321/v1"
@@ -85,6 +86,7 @@ func rejectsInvalidEndpoint(_ endpoint: String) {
         expected.session.rag = false
         #expect(try store.load() == expected)
         #expect(try store.load().session.englishLevel == .c1)
+        #expect(try store.load().session.interviewType == .mixed)
         #expect(try store.load().session.technicalDepth == .adaptive)
 
         defaults.set("unreadable", forKey: SettingsStore.key)

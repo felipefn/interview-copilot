@@ -9,6 +9,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 from .config import DEFAULT_EMBEDDING_MODEL, Settings
+from .job_description import read_job_description
 
 
 def inspect_backend(
@@ -41,11 +42,11 @@ def inspect_backend(
     if job_description is not None:
         try:
             # Read as live startup does, without retaining or returning the contents.
-            job_description.read_text(encoding="utf-8-sig")
+            read_job_description(job_description)
             job_result = "valid"
         except OSError:
             job_result = "unreadable"
-        except UnicodeError:
+        except ValueError:
             job_result = "invalid"
 
     strategy = "disabled" if no_rag else answer_strategy(profile, None)

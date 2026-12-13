@@ -76,3 +76,20 @@ import Testing
         try AudioSourceCatalog.decode(Data("[\(row),\(row)]".utf8))
     }
 }
+
+@Test(arguments: SessionConfiguration.InterviewType.allCases)
+func decodesInterviewTypeIndependentlyOfKnowledgeProfile(_ type: SessionConfiguration.InterviewType) throws {
+    let decoder = JSONDecoder()
+    decoder.keyDecodingStrategy = .convertFromSnakeCase
+    let report = """
+        {"version":1,"type":"session.started","session_id":"fixture","seq":1,"payload":{
+        "profile":"mobile","model":"fixture","strategy":"bm25","auto_question":false,"interview_type":"\(type.rawValue)"}}
+        """
+    let event = try decoder.decode(BackendEvent.self, from: Data(report.utf8))
+    guard case .started(let session) = event.payload else { Issue.record("Expected session.started"); return }
+    #expect(session.interviewType == type && session.profile == "mobile")
+    let generation = """
+        {"profile":"ai","model":"fixture","style":"natural","english_level":"B1","technical_depth":"advanced"}
+        """
+    #expect(try decoder.decode(GenerationConfiguration.self, from: Data(generation.utf8)).interviewType == nil)
+}

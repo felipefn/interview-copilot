@@ -13,6 +13,19 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
         }
     }
 
+    public enum InterviewType: String, CaseIterable, Identifiable, Codable, Sendable {
+        case mixed, hr, technical, hiringManager = "hiring-manager"
+        public var id: String { rawValue }
+        public var title: String {
+            switch self {
+            case .mixed: "Mixed"
+            case .hr: "HR"
+            case .technical: "Technical"
+            case .hiringManager: "Hiring Manager"
+            }
+        }
+    }
+
     public enum Model: String, CaseIterable, Identifiable, Codable, Sendable {
         case qwen9B = "qwen3.5-9b-mlx"
         case qwen27B = "qwen/qwen3.8-27b"
@@ -51,6 +64,7 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
     }
 
     public var profile: Profile = .mobile
+    public var interviewType: InterviewType = .mixed
     public var model: Model = .qwen9B
     public var api: API = .native
     public var endpoint = "http://127.0.0.1:1234/v1"
@@ -72,7 +86,7 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case profile, model, api, endpoint, autoQuestion, normalizeTechnicalTerms, questionSilenceMS
+        case profile, interviewType, model, api, endpoint, autoQuestion, normalizeTechnicalTerms, questionSilenceMS
         case audioSourceId, rag, answerStyle, englishLevel, technicalDepth, project, launcher, candidate, jobDescription
     }
 
@@ -82,6 +96,7 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
             (try? fields.decode(T.self, forKey: key)) ?? fallback
         }
         profile = read(.profile, profile)
+        interviewType = read(.interviewType, interviewType)
         model = read(.model, model)
         api = read(.api, api)
         endpoint = read(.endpoint, endpoint)

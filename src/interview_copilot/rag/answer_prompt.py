@@ -79,12 +79,14 @@ def format_answer_messages(
             for record in professional_records
         )
         if current:
-            intent = professional_intent(plan)
+            intent = professional_intent(plan, current.presentation.interview_type)
             past_requested = intent is ProfessionalIntent.PAST
             if past_requested:
                 question = plan.spoken_question(has_professional_evidence=has_work)
             live_instructions = current.presentation.instructions(
                 plan, has_confirmed_work=has_work, past_requested=past_requested,
+                has_confirmed_result=any(record.get("results") for record in professional_records
+                                         if record["kind"] in {"experience", "personal_project"}),
             )
             if past_requested and not has_work:
                 live_instructions += (
@@ -100,7 +102,8 @@ def format_answer_messages(
             elif intent is ProfessionalIntent.BACKGROUND:
                 live_instructions += (
                     "\nDescribe only the confirmed background the records support. Label learning as learning. "
-                    "Do not turn knowledge, studies or a job requirement into production experience. With no record, "
+                    "Do not turn knowledge, studies or a job requirement into production experience. Keep the scope of "
+                    "each record explicit and do not infer missing experience from it. With no record, "
                     "give useful general guidance without making a claim about the candidate."
                 )
         else:

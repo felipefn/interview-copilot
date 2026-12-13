@@ -616,6 +616,20 @@ pois as respostas podem reproduzir seus fatos. Para aproveitar um Candidate
 TOML existente, selecione-o na barra lateral e use **Copy Selected Candidate TOML**
 no editor. A origem escolhida no aplicativo vale para a próxima sessão.
 
+Abra **Job Description** para colar, importar, editar ou remover a vaga
+escolhida. O título e a empresa são opcionais. A descrição ajuda a ordenar
+registros profissionais pertinentes quando existe um perfil selecionado.
+O texto da vaga fica fora do prompt. O app aplica essas mudanças na
+próxima sessão.
+
+**Interview type** define o foco da entrevista independentemente de
+**Knowledge profile**. O padrão **Mixed** acompanha a intenção da
+pergunta. **HR** dá ênfase à trajetória e à comunicação, **Technical** à
+implementação e à precisão, e **Hiring Manager** às decisões, à colaboração
+e a riscos. Todos os tipos aceitam perguntas de outra natureza. No CLI,
+use `--interview-type hr`, `technical`, `hiring-manager` ou `mixed`
+em `live` e `rag answer`.
+
 O fluxo pelo terminal continua disponível.
 
 ```bash

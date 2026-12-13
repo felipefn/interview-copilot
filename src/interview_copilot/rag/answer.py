@@ -25,6 +25,7 @@ from .embeddings import EmbeddingError
 from .hybrid import HybridOptions
 from .ingestion import Chunk, ingest_knowledge
 from .profiles import InterviewProfile, load_profiles
+from ..job_description import read_job_description
 from .inspection import GenerationInspection, export_inspection, observe
 from .professional import (
     CandidateProfile,
@@ -35,7 +36,7 @@ from .professional import (
     load_candidate,
 )
 from .professional_grounding import (
-    ProfessionalGrounding, ProfessionalIntent, admissible_records, prepare_grounding, professional_intent, profile_query,
+    ProfessionalGrounding, ProfessionalIntent, admissible_records, hr_background_topic, prepare_grounding, professional_intent, profile_query,
 )
 from .retrieval import BM25Retriever
 from .search import RetrievalResult as AnswerRetrieval
@@ -64,7 +65,7 @@ def load_professional_inputs(
     if server.scheme != "http" or server.hostname not in ("127.0.0.1", "::1", "localhost"):
         raise ValueError("Professional context requires an LM Studio endpoint on local HTTP loopback")
     candidate = load_candidate(candidate_path)
-    vacancy = job_path.read_text(encoding="utf-8-sig") if job_path is not None else ""
+    vacancy = read_job_description(job_path) if job_path is not None else ""
     return candidate, vacancy
 
 
@@ -139,17 +140,20 @@ def run_answer(
             "original": question, "interpreted": None, "corrections": None, "intents": None,
             "classification": None, "estimated_complexity": None,
         }, profile, presentation.style.value, settings.api_key,
-        english_level=presentation.english_level.value, technical_depth=presentation.technical_depth.value)
+        english_level=presentation.english_level.value, technical_depth=presentation.technical_depth.value,
+        interview_type=presentation.interview_type.value)
 
     candidate, vacancy = load_professional_inputs(settings, candidate_path, job_path)
     professional_started = perf_counter() if inspector is not None and candidate is not None else None
     plan = understand_question(question, for_technical_retrieval=True)
-    professional_records, professional_query = profile_query(candidate, plan, profile, vacancy)
+    professional_records, professional_query = profile_query(candidate, plan, profile, vacancy, interview_type=presentation.interview_type)
     professional_ms = (perf_counter() - professional_started) * 1000 if professional_started is not None else None
     requested = answer_strategy(profile, strategy)
     with observe(inspector):
         if no_rag:
             retrieval, retrieval_ms = AnswerRetrieval("disabled"), None
+        elif hr_background_topic(plan, presentation.interview_type):
+            retrieval, retrieval_ms = AnswerRetrieval("skipped"), None
         else:
             retrieval_started = perf_counter()
             retrieval = retrieve_for_answer(root, question, profile, requested, top_k, settings)
@@ -264,7 +268,8 @@ def run_answer(
         print(f"Prompt tokens reported by LM Studio: {metrics.input_tokens}")
     if output_json is not None:
         report = {
-            "profile": profile, "question": question, "model": settings.model, "backend": settings.backend,
+            "profile": profile, "interview_type": presentation.interview_type.value,
+            "question": question, "model": settings.model, "backend": settings.backend,
             "temperature": settings.temperature, "strategy": retrieval.strategy, "top_k": top_k,
             "answer": answer_text, "timings_ms": timings, "model_usage": {
                 "input_tokens": metrics.input_tokens, "output_tokens": metrics.output_tokens,
@@ -303,7 +308,10 @@ def pack_answer_prompt(
     vacancy_used_for_ranking: bool = False,
 ) -> PreparedAnswerPrompt:
     plan = live_instructions.plan if isinstance(live_instructions, PresentedQuestion) else None
-    intent = professional_intent(plan) if plan is not None else None
+    interview_type = live_instructions.presentation.interview_type if isinstance(live_instructions, PresentedQuestion) else None
+    intent = professional_intent(plan, interview_type) if plan is not None else None
+    hr_topic = hr_background_topic(plan, interview_type) if plan is not None else None
+    max_records = 1 if intent is ProfessionalIntent.PAST else 2 if hr_topic == "overview" else None
     eligible = (admissible_records(tuple(professional_records or ()), intent)
                 if intent is not None else professional_records)
 
@@ -324,7 +332,7 @@ def pack_answer_prompt(
             private_context = _pack_professional(
                 eligible or (), question, profile, active, budget=professional_budget,
                 reserve=reserve, no_rag=no_rag, history=recent,
-                live_instructions=live_instructions, max_records=1 if intent is ProfessionalIntent.PAST else None,
+                live_instructions=live_instructions, max_records=max_records,
             )
             private_context = replace(private_context, retrieved=len(professional_records))
         messages, context, prompt_tokens = prepare_answer_prompt(
@@ -334,7 +342,7 @@ def pack_answer_prompt(
         )
         grounding = (prepare_grounding(plan, professional_records or (),
                                        private_context.included if private_context else (), vacancy_used_for_ranking,
-                                       live_instructions.presentation.style)
+                                       live_instructions.presentation.style, interview_type)
                      if plan is not None else None)
         return PreparedAnswerPrompt(messages, context, private_context, prompt_tokens, active, grounding)
 

@@ -91,6 +91,7 @@ public final class SessionViewModel {
     public private(set) var diagnostic: String?
     public private(set) var failureDiagnostic: String?
     public private(set) var activeModel: String?
+    public private(set) var activeInterviewType: SessionConfiguration.InterviewType?
     public private(set) var activeAudioSource: AudioSourceOption?
     public private(set) var audioSources: [AudioSourceOption] = []
     public private(set) var audioDiscoveryError: String?
@@ -438,6 +439,7 @@ public final class SessionViewModel {
             break
         case .started(let session):
             activeModel = session.model
+            activeInterviewType = session.interviewType ?? .mixed
             activeAudioSource = session.audioSource
             if state == .preparing {
                 state = .listening
@@ -735,6 +737,7 @@ public final class SessionViewModel {
         diagnostic = nil
         failureDiagnostic = nil
         activeModel = nil
+        activeInterviewType = nil
         activeAudioSource = nil
         cancellationPending = false
         sessionId = nil

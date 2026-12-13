@@ -7,11 +7,15 @@ struct PracticeView: View {
     @State private var showAudioHelp = false
     @State private var showHistory = false
     @State private var showProfessionalProfile = false
+    @State private var showJobDescription = false
     let professionalProfileStore: ProfessionalProfileStore
+    let jobDescriptionStore: JobDescriptionStore
 
-    init(model: SessionViewModel, professionalProfileStore: ProfessionalProfileStore = .init()) {
+    init(model: SessionViewModel, professionalProfileStore: ProfessionalProfileStore = .init(),
+         jobDescriptionStore: JobDescriptionStore = .init()) {
         self.model = model
         self.professionalProfileStore = professionalProfileStore
+        self.jobDescriptionStore = jobDescriptionStore
     }
 
     var body: some View {
@@ -27,7 +31,13 @@ struct PracticeView: View {
         .sheet(isPresented: $showProfessionalProfile) {
             ProfessionalProfileEditor(model: model, store: professionalProfileStore)
         }
+        .sheet(isPresented: $showJobDescription) {
+            JobDescriptionEditor(model: model, store: jobDescriptionStore)
+        }
         .toolbar {
+            Button("Job Description", systemImage: "doc.text") { showJobDescription = true }
+                .disabled(model.hasSession || model.configuration.demo)
+                .accessibilityIdentifier("open-job-description")
             Button("My Professional Profile", systemImage: "person.text.rectangle") {
                 showProfessionalProfile = true
             }
@@ -90,6 +100,10 @@ struct PracticeView: View {
                         .foregroundStyle(.secondary)
                 }
                 if model.hasSession && !model.configuration.demo {
+                    if let type = model.activeInterviewType {
+                        Text(type.title).font(.caption).foregroundStyle(.secondary)
+                            .accessibilityIdentifier("active-interview-type")
+                    }
                     if let source = model.activeAudioSource {
                         Label(source.name, systemImage: "speaker.wave.2")
                             .font(.caption)

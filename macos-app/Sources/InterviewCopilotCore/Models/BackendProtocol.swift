@@ -43,6 +43,7 @@ public struct BackendEvent: Codable, Sendable {
         public let strategy: String
         public let autoQuestion: Bool
         public var audioSource: AudioSourceOption? = nil
+        public var interviewType: SessionConfiguration.InterviewType? = nil
     }
 
     public struct Transcript: Codable, Sendable {

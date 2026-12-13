@@ -25,6 +25,9 @@ struct BackendLaunch {
                       "--swift-binary", swiftCapture.path, configuration.autoQuestion ? "--auto-question" : "--no-auto-question",
                       "--answer-style", configuration.answerStyle.rawValue,
                       "--question-silence-ms", String(configuration.questionSilenceMS)]
+        if configuration.interviewType != .mixed {
+            arguments += ["--interview-type", configuration.interviewType.rawValue]
+        }
         if configuration.englishLevel != .c1 {
             arguments += ["--english-level", configuration.englishLevel.rawValue]
         }
@@ -44,8 +47,6 @@ struct BackendLaunch {
                 guard job.isReadableLocalFile else { throw BackendLaunchError.unreadableJobDescription }
                 arguments += ["--job-description", job.path]
             }
-        } else if configuration.jobDescription != nil {
-            throw BackendLaunchError.missingCandidate
         }
 
         var environment = ProcessInfo.processInfo.environment
@@ -112,7 +113,7 @@ struct BackendLaunch {
 }
 
 public enum BackendLaunchError: LocalizedError, Equatable {
-    case missingProject, missingLauncher, unsupportedLauncher, missingCapture, invalidEndpoint, missingCandidate
+    case missingProject, missingLauncher, unsupportedLauncher, missingCapture, invalidEndpoint
     case invalidSilenceInterval, unreadableCandidate, unreadableJobDescription
     case exited(Int32)
     case commandUnavailable, outputClosed
@@ -124,7 +125,6 @@ public enum BackendLaunchError: LocalizedError, Equatable {
         case .unsupportedLauncher: "Select a Python, uv, or interview-copilot executable."
         case .missingCapture: "Build the capture CLI with swift build --package-path swift-capture."
         case .invalidEndpoint: "Use a local LM Studio HTTP URL, for example http://127.0.0.1:1234/v1."
-        case .missingCandidate: "Select a candidate profile before adding a job description."
         case .invalidSilenceInterval: "Enter a silence interval greater than zero milliseconds."
         case .unreadableCandidate: "Choose an accessible candidate profile or clear the saved selection."
         case .unreadableJobDescription: "Choose an accessible job description file or clear the saved selection."

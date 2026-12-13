@@ -18,6 +18,28 @@ class TechnicalDepth(StrEnum):
     ADVANCED = "advanced"
 
 
+class InterviewType(StrEnum):
+    MIXED = "mixed"
+    HR = "hr"
+    TECHNICAL = "technical"
+    HIRING_MANAGER = "hiring-manager"
+
+
+_INTERVIEW_FOCUS = {
+    InterviewType.HR: ("For recruiting and behavioral questions, prioritize a spoken introduction, career trajectory, "
+                       "communication, teamwork, and development where relevant. Describe motivations, goals or salary "
+                       "expectations only when explicitly supplied by the candidate. Otherwise leave them open or offer "
+                       "conditional phrasing. For technical asks, still answer with the requested technical depth."),
+    InterviewType.TECHNICAL: ("For technical questions, prioritize correctness, mechanisms, implementation, architecture, "
+                              "diagnostics, trade-offs and limits where relevant. Keep professional examples for questions "
+                              "that ask about the candidate. Answer behavioral questions directly when asked."),
+    InterviewType.HIRING_MANAGER: ("For engineering judgment and collaboration questions, focus on decisions, ownership boundaries, "
+                                   "coordination, planning, risks, engineering trade-offs and product outcomes where relevant. "
+                                   "Describe hypothetical actions as hypothetical. Attribute leadership or management "
+                                   "responsibilities only when supported by a confirmed record. Answer direct technical or "
+                                   "career questions on their own terms."),
+}
+
 _LANGUAGE = {
     EnglishLevel.B1: "Use common words, short sentences, and simple connectors. Explain an essential technical term briefly in plain English.",
     EnglishLevel.B2: "Use clear everyday professional English. Vary sentence structure moderately and briefly explain uncommon terms.",
@@ -40,9 +62,10 @@ class AnswerPresentation:
     style: AnswerStyle = AnswerStyle.NATURAL
     english_level: EnglishLevel = EnglishLevel.C1
     technical_depth: TechnicalDepth = TechnicalDepth.ADAPTIVE
+    interview_type: InterviewType = InterviewType.MIXED
 
     def instructions(self, plan: QuestionPlan, *, has_confirmed_work: bool,
-                     past_requested: bool | None = None) -> str:
+                     past_requested: bool | None = None, has_confirmed_result: bool = False) -> str:
         lines = [
             f"English level {self.english_level.value}. {_LANGUAGE[self.english_level]} Keep technical precision and seniority independent of language level.",
             f"Technical depth {self.technical_depth.value}. {_DEPTH[self.technical_depth]}",
@@ -50,9 +73,19 @@ class AnswerPresentation:
             "Cover each explicit ask. Skip preambles, filler, corporate jargon, and generic recaps. Prioritize factual accuracy. Preserve important qualifiers from the evidence, distinguish related concepts and their scope, and do not contradict directly supporting evidence. If a necessary detail is uncertain, say so briefly. Do not invent APIs, references, or guarantees.",
             "Use first-person past tense only for the specific confirmed activity. Never invent professional work, responsibilities, skills, outcomes or metrics.",
         ]
+        if focus := _INTERVIEW_FOCUS.get(self.interview_type):
+            lines.append(f"Interview focus {self.interview_type.value}. {focus} The knowledge profile describes "
+                         "the interview domain, not the candidate's job title, skills or personal history.")
         past_requested = plan.asks_about_experience if past_requested is None else past_requested
         if past_requested:
-            if has_confirmed_work:
+            if has_confirmed_work and self.interview_type is InterviewType.HR:
+                lines.append(
+                    "Use one relevant confirmed work record. Use STAR only if the question calls for a specific story "
+                    "and the record documents all four parts. Otherwise describe only the facts relevant to the question."
+                    if has_confirmed_result else
+                    "Use only the relevant confirmed facts. Answer directly without STAR and leave missing outcomes unstated."
+                )
+            elif has_confirmed_work:
                 lines.append(
                     "For a real past example, use one relevant confirmed work record. Tell only the situation, task, "
                     "action and documented result supported by that record. Preserve the test conditions exactly. "
@@ -83,3 +116,5 @@ def add_presentation_arguments(parser) -> None:
                         help="Language complexity. B1 is recommended for spoken practice.")
     parser.add_argument("--technical-depth", type=TechnicalDepth, choices=list(TechnicalDepth),
                         default=TechnicalDepth.ADAPTIVE)
+    parser.add_argument("--interview-type", type=InterviewType, choices=list(InterviewType), default=InterviewType.MIXED,
+                        help="Interview focus, independent of the knowledge profile.")

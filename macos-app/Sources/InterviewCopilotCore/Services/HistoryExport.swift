@@ -131,6 +131,7 @@ public enum HistoryExport {
         if !generation.intents.isEmpty { lines.append("- Intents: \(generation.intents.joined(separator: ", "))") }
         if let config = generation.configuration {
             lines.append("- Configuration: \(config.profile) · \(config.model) · \(config.style) · \(config.englishLevel) · \(config.technicalDepth)")
+            if let type = config.interviewType { lines.append("- Interview type: \(type.title)") }
         }
         if let provenance = generation.provenance {
             lines.append("- Question source: \(provenance.source.rawValue)")

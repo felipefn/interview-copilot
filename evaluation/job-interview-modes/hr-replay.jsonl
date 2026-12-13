@@ -1,0 +1,4 @@
+{"candidate_required_to_edit":false,"event":"job-saved","monotonic_s":426534.81278220838,"selected":true}
+{"event":"request","mode":"hr","monotonic_s":426538.25447570835}
+{"answer":"Professional experience. I tested a durable outbox in an isolated workshop. I simulated a restart and checked that queued tasks replayed. Replayed 12 mocked tasks after the restart.","delivery":"confirmed_overview","event":"answer","mode":"hr","monotonic_s":426538.37988283334,"professional_used":1,"profile":"ai","technical_used":0,"vacancy_usage":"absent"}
+{"event":"passed","job_removed":true,"monotonic_s":426538.848645875,"sqlite_created":false}

@@ -209,13 +209,15 @@ enum BackendDiagnostics {
         case (false, _, _): (status, message) = (.notChecked, "No job description selected.")
         case (_, false, _), (_, _, .unreadable):
             (status, message) = (.failed, BackendLaunchError.unreadableJobDescription.localizedDescription)
-        case (_, _, .valid): (status, message) = (.passed, "The job description was read as UTF-8.")
-        case (_, _, .invalid): (status, message) = (.failed, "Save the job description as UTF-8 text or choose another file.")
+        case (_, _, .valid): (status, message) = (.passed, "The job description was read successfully.")
+        case (_, _, .invalid):
+            (status, message) = (.failed, JobDescriptionStore.usesManagedFormat(file)
+                ? "The saved job description is invalid. Review it in the job editor or import another file."
+                : "Save the job description as UTF-8 text or choose another file.")
         default: (status, message) = (.notChecked, "File is accessible. Fix the project or launcher to verify reading it.")
         }
-        let needsCandidate = file != nil && !candidateConfigured
-        return Check(.job, needsCandidate ? .failed : status,
-                     needsCandidate ? message + " Select a candidate profile or clear the job description." : message,
+        let inactive = file != nil && !candidateConfigured
+        return Check(.job, status, inactive ? message + " Ranking is inactive without a candidate profile." : message,
                      requirement: .optional)
     }
 

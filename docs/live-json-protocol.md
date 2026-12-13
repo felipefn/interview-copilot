@@ -37,7 +37,8 @@ Uma repetição do mesmo `request_id` já aceito é ignorada na sessão.
 O `answer.started` da nova versão preserva a transcrição em `original` e
 inclui `provenance` com `source_generation_id`, `source` e `input_text`.
 O campo opcional `configuration` registra `profile`, `model`, `style`,
-`english_level` e `technical_depth`. `question.normalized` continua
+`english_level`, `technical_depth` e `interview_type` quando disponível.
+`question.normalized` continua
 indicando o texto efetivamente preparado para a geração. Um ID ausente da
 sessão retorna `unknown_generation`. Uma fonte de texto indisponível
 retorna `question_unavailable`.
@@ -62,6 +63,13 @@ outro `answer.request` pode ser enviado depois da falha. Corpo HTTP, dados SSE
 de erro e mensagens de exceção ficam fora do erro estruturado.
 Falhas fatais da sessão usam `fatal: true` e são seguidas de encerramento.
 
+O CLI aceita `--interview-type mixed|hr|technical|hiring-manager`. O padrão
+é Mixed. O tipo é independente de `--profile` e é fixado ao abrir o
+pipeline da sessão. Produtores v1 anteriores podem omitir o campo. A vaga
+é carregada na inicialização com o perfil profissional e usada somente no
+ranking de registros pertinentes. Seu conteúdo e seus rótulos ficam fora
+dos eventos e dos metadados de geração.
+
 ## Fonte de áudio
 
 `live --audio-source <id>` fixa a fonte até o encerramento. Os IDs são
@@ -85,7 +93,7 @@ no envelope quando aplicáveis. `session.stopped` é o último evento da sessão
 | Evento | Campos de `payload` |
 | --- | --- |
 | `session.ready`, `session.starting` | Objeto vazio |
-| `session.started` | `profile`, `model`, estratégia configurada (`strategy`), `auto_question` e, quando informado, `audio_source` com `id`, `name` e `bundle_id` |
+| `session.started` | `profile`, `model`, estratégia configurada (`strategy`), `auto_question` e os campos opcionais `interview_type` e `audio_source` com `id`, `name` e `bundle_id` |
 | `transcription.partial`, `transcription.final` | `text`, `timestamp_ms` e `final`. O timestamp é o início do segmento no áudio |
 | `question.detected` | Pergunta original (`text`), `kind`, `reason`, `segment_ids`, `deferred` e os campos opcionais `question_id`, `timestamp_ms` e `replaces_segment_ids` |
 | `question.normalized` | `text` com a pergunta efetivamente utilizada e `intents` opcional com os rótulos do plano da pergunta |

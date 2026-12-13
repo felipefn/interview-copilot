@@ -34,6 +34,7 @@ public struct AnswerInspection: Sendable {
             "profile": report["profile"] ?? NSNull(), "answer_style": report["answer_style"] ?? NSNull(),
             "english_level": report["english_level"] ?? NSNull(),
             "technical_depth": report["technical_depth"] ?? NSNull(),
+            "interview_type": report["interview_type"] ?? NSNull(),
             "question": report["question"] ?? NSNull(),
         ]
         let prompt = report["prompt"] as? [String: Any]
