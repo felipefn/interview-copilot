@@ -602,6 +602,22 @@ distinção entre respostas revisadas e pendentes.
 
 ### Usar contexto profissional local
 
+No app macOS, abra **My Professional Profile** e escolha **Import CV** para
+um PDF com texto pesquisável, **Import Text** para um arquivo UTF-8 ou
+**Paste Text**. Revise as sugestões, confirme os registros que deseja usar
+e clique em **Save and Use Profile**. PDFs digitalizados sem texto podem
+ser importados colando uma transcrição. O app usa PDFKit localmente.
+
+O editor guarda os registros e seus trechos de origem em uma pasta privada
+do Application Support. O PDF permanece no local de origem e o texto
+integral fica disponível para pré-visualização enquanto o editor está aberto.
+A gravação de sessões é pausada enquanto o perfil do editor está em uso,
+pois as respostas podem reproduzir seus fatos. Para aproveitar um Candidate
+TOML existente, selecione-o na barra lateral e use **Copy Selected Candidate TOML**
+no editor. A origem escolhida no aplicativo vale para a próxima sessão.
+
+O fluxo pelo terminal continua disponível.
+
 ```bash
 uv run interview-copilot rag professional import-cv "$HOME/Documents/curriculo.md"
 mkdir -p professional/local

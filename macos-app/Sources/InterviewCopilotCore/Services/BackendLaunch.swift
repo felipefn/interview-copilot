@@ -126,7 +126,7 @@ public enum BackendLaunchError: LocalizedError, Equatable {
         case .invalidEndpoint: "Use a local LM Studio HTTP URL, for example http://127.0.0.1:1234/v1."
         case .missingCandidate: "Select a candidate profile before adding a job description."
         case .invalidSilenceInterval: "Enter a silence interval greater than zero milliseconds."
-        case .unreadableCandidate: "Choose an accessible candidate TOML file or clear the saved selection."
+        case .unreadableCandidate: "Choose an accessible candidate profile or clear the saved selection."
         case .unreadableJobDescription: "Choose an accessible job description file or clear the saved selection."
         case .exited: "The Python backend stopped unexpectedly. Start a new practice session."
         case .commandUnavailable: "The backend is no longer accepting commands."

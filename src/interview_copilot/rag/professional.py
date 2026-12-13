@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import tomllib
 from collections.abc import Callable, Iterable
@@ -17,7 +18,7 @@ from .token_count import TokenCounter
 LOCAL_DIRECTORY = Path("professional/local")
 RESUME_DIRECTORY = LOCAL_DIRECTORY / "resumes"
 DEFAULT_PROFESSIONAL_BUDGET = 600
-_KINDS = {"experience", "professional_skill", "personal_project", "learning"}
+_KINDS = {"experience", "professional_skill", "personal_project", "learning", "education"}
 _PROFILES = {"mobile", "ai", "hybrid"}
 _STOP = set("""
 a an and are at be can could did do does for from had has have how i in is it of on or our
@@ -46,10 +47,13 @@ class ProfessionalRecord:
     role: str
     fictional: bool
     resume_source: str = ""
+    period: str = ""
+    source_page: int | None = None
 
     def reference(self) -> dict:
         return {"id": self.id, "kind": self.kind, "fictional": self.fictional,
-                "source": self.resume_source or "candidate_toml"}
+                "source": self.resume_source or "candidate_toml",
+                **({"page": self.source_page} if self.source_page else {})}
 
     def as_evidence(self) -> str:
         return quote_data({
@@ -57,6 +61,7 @@ class ProfessionalRecord:
             "details": self.details, "results": self.results,
             **({"organization": self.organization} if self.organization else {}),
             **({"role": self.role} if self.role else {}),
+            **({"period": self.period} if self.period else {}),
             **({"fictional": True} if self.fictional else {}),
         })
 
@@ -102,8 +107,15 @@ def import_resume(source: Path, directory: Path = RESUME_DIRECTORY) -> Path:
 
 
 def load_candidate(path: Path, resumes: Path = RESUME_DIRECTORY) -> CandidateProfile:
+    managed = path.name.endswith(".interview-profile.json")
     with path.open("rb") as file:
-        data = tomllib.load(file)
+        data = json.load(file) if managed else tomllib.load(file)
+    return _load_candidate(data, resumes, managed=managed)
+
+
+def _load_candidate(data: object, resumes: Path, *, managed: bool = False) -> CandidateProfile:
+    if not isinstance(data, dict):
+        raise ValueError("Invalid candidate document")
     if type(data.get("version")) is not int or data["version"] != 1:
         raise ValueError("Candidate file must declare version = 1")
     fictional = data.get("fictional", False)
@@ -116,7 +128,13 @@ def load_candidate(path: Path, resumes: Path = RESUME_DIRECTORY) -> CandidatePro
     for record in records:
         if not isinstance(record, dict) or type(record.get("confirmed", False)) is not bool:
             raise ValueError("Each record must be a table with an optional boolean confirmed flag")
-        if not record.get("confirmed", False):
+        if managed:
+            status = record.get("status")
+            if status not in ("pending", "confirmed", "rejected"):
+                raise ValueError("Invalid record review status")
+            if status != "confirmed":
+                continue
+        elif not record.get("confirmed", False):
             continue
         record_id = _text(record, "id")
         kind = _text(record, "kind")
@@ -132,9 +150,21 @@ def load_candidate(path: Path, resumes: Path = RESUME_DIRECTORY) -> CandidatePro
             raise ValueError(f"{record_id}: organization and role are reserved for experience records")
         if kind not in ("experience", "personal_project") and results:
             raise ValueError(f"{record_id}: results require an experience or personal project")
-        resume_source = _check_resume(record, resumes)
+        page = None
+        if managed:
+            source = record.get("source")
+            if source not in ("pdf", "text", "manual", "legacy", "legacy_resume") or type(record.get("fictional")) is not bool:
+                raise ValueError("Invalid record provenance")
+            resume_source = {"pdf": "cv_pdf", "text": "cv_text", "manual": "manual_entry",
+                             "legacy": "candidate_toml", "legacy_resume": "imported_legacy_resume"}[source]
+            page = record.get("page")
+            if page is not None and (source != "pdf" or type(page) is not int or page < 1):
+                raise ValueError("Invalid source page")
+        else:
+            resume_source = _check_resume(record, resumes)
         confirmed.append(ProfessionalRecord(
-            record_id, kind, title, profiles, _strings(record, "skills"), details, results, organization, role, fictional, resume_source,
+            record_id, kind, title, profiles, _strings(record, "skills"), details, results, organization, role, fictional or (managed and record["fictional"]), resume_source,
+            _text(record, "period"), page,
         ))
         seen.add(record_id)
     return CandidateProfile(_text(candidate, "display_name"), _text(candidate, "headline"), tuple(confirmed))
@@ -175,7 +205,9 @@ def retrieve_professional(
     for record in candidate.records:
         if profile not in record.profiles:
             continue
-        terms = set(tokenize(" ".join((record.title, record.organization, record.role, record.details, *record.skills, *record.results))))
+        terms = set(tokenize(" ".join((record.title, record.organization, record.role, record.period, record.details, *record.skills, *record.results))))
+        if record.kind == "education":
+            terms.update(("education", "academic", "degree"))
         relevance = len(question_terms & terms)
         if relevance:
             matches.append((-relevance, -len(job_terms & terms), record.kind == "learning", record.id, record))

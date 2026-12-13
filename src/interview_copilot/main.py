@@ -114,6 +114,10 @@ def main() -> None:
         from .diagnostics import run_diagnostics
 
         raise SystemExit(run_diagnostics(sys.argv[2:]))
+    if sys.argv[1:2] == ["profile-editor-read"]:
+        from .profile_editor import run_profile_editor_read
+
+        raise SystemExit(run_profile_editor_read(sys.argv[2:]))
     if sys.argv[1:2] == ["benchmark"]:
         from .llm.benchmark import run_benchmark
 

@@ -109,7 +109,7 @@ struct SidebarView: View {
                     }
 
                     Section("Professional context") {
-                        FileChoice("Candidate TOML", value: $model.configuration.candidate,
+                        FileChoice("Candidate profile", value: $model.configuration.candidate,
                                    types: [UTType(filenameExtension: "toml") ?? .plainText])
                         FileChoice("Job description", value: $model.configuration.jobDescription,
                                    types: [.plainText, UTType(filenameExtension: "md") ?? .text])
@@ -126,6 +126,10 @@ struct SidebarView: View {
                                     else { model.setHistoryEnabled(false) }
                                 }
                             ))
+                            if model.historyPausedForProfessionalContext {
+                                Text("Session history is paused while an editor profile is selected. Answers may quote its records.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
                             if let issue = model.historyIssue {
                                 Label(issue, systemImage: "exclamationmark.circle").font(.caption)
                             }

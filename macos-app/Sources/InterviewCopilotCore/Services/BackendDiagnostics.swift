@@ -4,7 +4,7 @@ public struct BackendDiagnostic: Equatable, Sendable {
     public struct Check: Equatable, Identifiable, Sendable {
         public enum Component: String, Sendable {
             case session = "Session settings", project = "Project", launcher = "Python or uv", capture = "Swift Capture", server = "LM Studio"
-            case generation = "Generation model", embeddings = "Embedding model", candidate = "Candidate TOML"
+            case generation = "Generation model", embeddings = "Embedding model", candidate = "Candidate profile"
             case job = "Job description", audio = "Audio source"
         }
 
@@ -180,17 +180,22 @@ enum BackendDiagnostics {
     }
 
     private static func checkCandidate(_ file: URL?, accessible: Bool, result: PythonProbe.FileStatus?) -> Check {
+        let managed = ProfessionalProfileStore.usesManagedFormat(file)
         let status: Check.Status
         let message: String
         switch (file != nil, accessible, result) {
         case (false, _, _): (status, message) = (.notChecked, "No candidate file selected.")
         case (_, false, _): (status, message) = (.failed, BackendLaunchError.unreadableCandidate.localizedDescription)
-        case (_, _, .valid): (status, message) = (.passed, "Candidate TOML and confirmed records passed validation.")
+        case (_, _, .valid): (status, message) = (.passed, "Candidate profile and confirmed records passed validation.")
         case (_, _, .invalid):
-            (status, message) = (.failed, "Fix the Candidate TOML syntax or confirmed records. Check version = 1 and any résumé references.")
+            (status, message) = (.failed, managed
+                ? "The saved profile is invalid. Review its records in My Professional Profile or select another profile."
+                : "Fix the Candidate TOML syntax or confirmed records. Check version = 1 and any résumé references.")
         case (_, _, .unreadable):
-            (status, message) = (.failed, "The backend could not read the Candidate TOML or a referenced résumé. Check file access and imported résumé references.")
-        default: (status, message) = (.notChecked, "File is accessible. Fix the project or launcher to validate the TOML.")
+            (status, message) = (.failed, managed
+                ? BackendLaunchError.unreadableCandidate.localizedDescription
+                : "The backend could not read the Candidate TOML or a referenced résumé. Check file access and imported résumé references.")
+        default: (status, message) = (.notChecked, "File is accessible. Fix the project or launcher to validate the candidate profile.")
         }
         return Check(.candidate, status, message, requirement: .optional)
     }

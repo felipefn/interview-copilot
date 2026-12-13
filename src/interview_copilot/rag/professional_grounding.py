@@ -17,7 +17,7 @@ _PAST = re.compile(
 )
 _HYPOTHETICAL = re.compile(r"^\s*(?:how|what|when|where|why) (?:would|could|should) you\b|\bhypothetical\b", re.I)
 _BACKGROUND = re.compile(
-    r"\b(?:your (?:experience|skills|background)|currently (?:learning|studying)|(?:what|which) (?:skills|technologies) do you know"
+    r"\b(?:your (?:experience|skills|background|education|academic background|degree)|currently (?:learning|studying)|(?:what|which) (?:skills|technologies) do you know"
     r"|do you have (?:professional |production )?experience|are you (?:learning|familiar with))\b", re.I,
 )
 _QUANTITATIVE = re.compile(

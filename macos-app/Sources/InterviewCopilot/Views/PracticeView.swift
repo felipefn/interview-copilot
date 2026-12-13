@@ -6,6 +6,13 @@ struct PracticeView: View {
     @Bindable var model: SessionViewModel
     @State private var showAudioHelp = false
     @State private var showHistory = false
+    @State private var showProfessionalProfile = false
+    let professionalProfileStore: ProfessionalProfileStore
+
+    init(model: SessionViewModel, professionalProfileStore: ProfessionalProfileStore = .init()) {
+        self.model = model
+        self.professionalProfileStore = professionalProfileStore
+    }
 
     var body: some View {
         NavigationSplitView {
@@ -17,7 +24,15 @@ struct PracticeView: View {
                 practice
             }
         }
+        .sheet(isPresented: $showProfessionalProfile) {
+            ProfessionalProfileEditor(model: model, store: professionalProfileStore)
+        }
         .toolbar {
+            Button("My Professional Profile", systemImage: "person.text.rectangle") {
+                showProfessionalProfile = true
+            }
+            .disabled(model.hasSession || model.configuration.demo)
+            .accessibilityIdentifier("open-professional-profile")
             if model.historyStore != nil {
                 Button(showHistory ? "Practice" : "History", systemImage: showHistory ? "waveform" : "clock.arrow.circlepath") {
                     showHistory.toggle()

@@ -1,0 +1,3 @@
+{"event":"pdf-imported","monotonic_s":424465.38543554168,"pages":3,"pending_records":3}
+{"confirmed":1,"deleted":1,"event":"profile-saved","monotonic_s":424466.25387062505,"pending":1,"source_page":1}
+{"event":"passed","inspector_source":"cv_pdf","monotonic_s":424476.67578995833,"records_included":1,"sqlite_created":false}

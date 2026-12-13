@@ -24,3 +24,6 @@ wheels/
 
 # Default filename for private Answer Inspector exports
 *.interview-inspection.json
+
+# Local profiles created by the native editor, including exported copies
+*.interview-profile.json

@@ -39,6 +39,9 @@ public final class SessionViewModel {
     }
     public private(set) var settingsIssue: String?
     public private(set) var historyEnabled = false
+    public var historyPausedForProfessionalContext: Bool {
+        ProfessionalProfileStore.usesManagedFormat(configuration.candidate) && !configuration.demo
+    }
     public private(set) var historyIssue: String?
     public private(set) var historyRevision = 0
     public let historyStore: SessionHistoryStore?
@@ -438,7 +441,7 @@ public final class SessionViewModel {
             activeAudioSource = session.audioSource
             if state == .preparing {
                 state = .listening
-                if historyEnabled, let historyStore, historyRecorder == nil {
+                if historyEnabled, !historyPausedForProfessionalContext, let historyStore, historyRecorder == nil {
                     let entry = HistorySession(id: event.sessionId, startedAt: .now, endedAt: nil,
                                                profile: session.profile, selectedModel: configuration.model.rawValue,
                                                model: session.model, answerStyle: configuration.answerStyle,

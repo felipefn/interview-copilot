@@ -68,6 +68,7 @@ def format_answer_messages(
     question: str, profile: InterviewProfile, evidence_block: str | None, *, history: Sequence[Message] = (),
     professional_block: str | None = None, live_instructions: str | QuestionPlan | PresentedQuestion | None = None,
 ) -> tuple[Message, Message]:
+    professional_records = tuple(map(json.loads, (professional_block or "").splitlines()[1:-1]))
     current = live_instructions if isinstance(live_instructions, PresentedQuestion) else None
     plan = current.plan if current else live_instructions
     spoken = isinstance(plan, QuestionPlan) and (current is None or current.presentation.style is AnswerStyle.NATURAL)
@@ -75,7 +76,7 @@ def format_answer_messages(
         # A story requires an applicable work record that actually fit in the prompt.
         has_work = any(
             record["kind"] in {"experience", "personal_project"} and not record.get("fictional", False)
-            for record in map(json.loads, (professional_block or "").splitlines()[1:-1])
+            for record in professional_records
         )
         if current:
             intent = professional_intent(plan)
@@ -140,6 +141,8 @@ def format_answer_messages(
             system += "\nNo technical excerpts are available. Address gaps with general guidance and avoid invented details.\n"
     if professional_block or (not spoken and (professional_block is not None or live_instructions is not None)):
         system += _PROFESSIONAL_RULES
+        if any(record["kind"] == "education" for record in professional_records):
+            system += "Describe education as academic background only.\n"
         if professional_block:
             user += f"\n\n{professional_block}"
     if live_instructions is not None:

@@ -631,3 +631,22 @@ func waitUntil(_ name: String, timeout: Duration = .seconds(3), _ condition: () 
         #expect(!FileManager.default.fileExists(atPath: path.path))
     }
 }
+
+@Test @MainActor func managedProfessionalProfileKeepsPotentialCVQuotesOutOfSessionHistory() async throws {
+    let path = FileManager.default.temporaryDirectory.appending(path: "ic-cv-history-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: path) }
+    let backend = FakeBackend()
+    let model = SessionViewModel(historyStore: SessionHistoryStore(directory: path)) { _ in backend }
+    model.setHistoryEnabled(true)
+    model.configuration.candidate = URL(fileURLWithPath: "/tmp/fictional.interview-profile.json")
+    #expect(model.historyPausedForProfessionalContext)
+    model.start()
+    backend.ready()
+    backend.emit(.answerStarted(.init(origin: "manual", segmentIds: ["one"])), generation: "g1")
+    backend.emit(.delta("Fictional CV fact"), generation: "g1")
+    backend.emit(.completed, generation: "g1")
+    try await waitUntil("managed answer in memory") { model.response == "Fictional CV fact" && model.state == .listening }
+    await model.shutdown()
+    #expect(model.historyEnabled)
+    #expect(!FileManager.default.fileExists(atPath: path.path))
+}
