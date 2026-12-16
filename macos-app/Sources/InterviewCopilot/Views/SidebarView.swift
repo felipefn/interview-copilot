@@ -43,6 +43,8 @@ struct SidebarView: View {
                         Toggle("Demo backend", isOn: $model.configuration.demo)
                     }
 
+                    TranslationLanguageSettings(model: model)
+
                     Section("Audio source") {
                         Picker("Capture", selection: $model.configuration.audioSourceId) {
                             Text("System Audio").tag("system")

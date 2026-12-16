@@ -76,6 +76,7 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
     public var answerStyle: AnswerStyle = .natural
     public var englishLevel: EnglishLevel = .c1
     public var technicalDepth: TechnicalDepth = .adaptive
+    public var translation = TranslationPreferences()
     public var demo = false
     public var inspectAnswers = false
     public var project: URL?
@@ -87,7 +88,7 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case profile, interviewType, model, api, endpoint, autoQuestion, normalizeTechnicalTerms, questionSilenceMS
-        case audioSourceId, rag, answerStyle, englishLevel, technicalDepth, project, launcher, candidate, jobDescription
+        case audioSourceId, rag, answerStyle, englishLevel, technicalDepth, translation, project, launcher, candidate, jobDescription
     }
 
     public init(from decoder: any Decoder) throws {
@@ -108,6 +109,7 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
         answerStyle = read(.answerStyle, answerStyle)
         englishLevel = read(.englishLevel, englishLevel)
         technicalDepth = read(.technicalDepth, technicalDepth)
+        translation = read(.translation, translation)
         project = read(.project, project)
         launcher = read(.launcher, launcher)
         candidate = read(.candidate, candidate)

@@ -34,6 +34,7 @@ final class PracticeAppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if terminationPending { return .terminateCancel }
+        model.releaseTranslations()
         guard model.hasSession else { return .terminateNow }
         terminationPending = true
         model.stop()

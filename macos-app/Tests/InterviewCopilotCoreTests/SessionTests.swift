@@ -650,3 +650,102 @@ func waitUntil(_ name: String, timeout: Duration = .seconds(3), _ condition: () 
     #expect(model.historyEnabled)
     #expect(!FileManager.default.fileExists(atPath: path.path))
 }
+
+@Test @MainActor func keepsEnglishAndTranslationsIndependentAcrossRegenerationAndStop() async throws {
+    let backend = FakeBackend()
+    let translator = FixtureTranslator()
+    let path = FileManager.default.temporaryDirectory.appending(path: "ic-translation-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: path) }
+    let history = SessionHistoryStore(directory: path)
+    let model = SessionViewModel(historyStore: history, translationService: translator) { _ in backend }
+    model.setHistoryEnabled(true)
+    model.start()
+    backend.ready()
+    backend.emit(.answerStarted(.init(origin: "manual", segmentIds: ["one"], questionId: "q1", original: "Initial question")), generation: "g1")
+    backend.emit(.normalized("Used English question"), generation: "g1")
+    backend.emit(.delta("Original answer"), generation: "g1")
+    try await waitUntil("English first with translation off") { model.response == "Original answer" }
+    #expect(translator.calls.isEmpty)
+    model.configuration.translation.enabled = true
+    try await waitUntil("stable question translated") { model.translationState(for: .question).text != nil }
+    #expect(model.translationState(for: .answer) == .idle)
+    backend.emit(.completed, generation: "g1")
+    try await waitUntil("completed answer translated") { model.translationState(for: .answer).text != nil }
+    #expect(model.answerQuestion?.original == "Initial question")
+    #expect(model.answerQuestion?.normalized == "Used English question")
+    #expect(model.response == "Original answer")
+
+    model.editQuestion()
+    model.questionDraft = "Edited English question"
+    model.regenerateAnswer(using: .corrected)
+    let request = try #require(backend.commands.last)
+    let provenance = GenerationProvenance(sourceGenerationId: "g1", source: .corrected, inputText: "Edited English question")
+    backend.emit(.answerStarted(.init(origin: "manual", segmentIds: ["one"], questionId: "q1",
+                                      original: "Initial question", provenance: provenance)),
+                 generation: "g2", request: request.requestId)
+    backend.emit(.normalized("Edited English question"), generation: "g2")
+    backend.emit(.delta("Second English answer"), generation: "g2")
+    backend.emit(.completed, generation: "g2")
+    try await waitUntil("regenerated translations") { model.translationState(for: .answer).text?.contains("Second English") == true }
+    #expect(model.translationState(for: .question).text?.contains("Edited English") == true)
+
+    backend.emit(.answerStarted(.init(origin: "manual", segmentIds: ["two"], questionId: "q2", original: "Other question")), generation: "g3")
+    backend.emit(.normalized("Other question"), generation: "g3")
+    backend.emit(.delta("Cancelled response"), generation: "g3")
+    backend.emit(.cancelled(reason: "requested", requestId: nil), generation: "g3")
+    try await waitUntil("third cancelled") { model.liveQuestions.count == 2 && model.state == .listening }
+    model.returnToLatest()
+    #expect(model.selectedGenerationID == "g3")
+    #expect(model.translationState(for: .answer) == .idle)
+
+    await model.shutdown()
+    model.selectQuestion("q1")
+    model.selectGeneration("g1")
+    #expect(model.response == "Original answer")
+    #expect(model.translationState(for: .question).text?.contains("Used English") == true)
+    #expect(model.translationState(for: .answer).text?.contains("Original answer") == true)
+    let calls = translator.calls.count
+    model.requestTranslation(of: .answer)
+    #expect(translator.calls.count == calls)
+    let detail = try #require(try await history.detail(backend.session))
+    #expect(detail.generations.first?.response == "Original answer")
+    let database = try Data(contentsOf: path.appending(path: "sessions.sqlite3"))
+    #expect(database.range(of: Data("Tradução de teste".utf8)) == nil)
+    model.releaseTranslations()
+    #expect(model.translationState(for: .answer) == .idle)
+    #expect(model.response == "Original answer")
+}
+
+@Test @MainActor func continuesStreamingAndCaptureWhileATranslationIsSuspended() async throws {
+    let backend = FakeBackend()
+    let translator = FixtureTranslator()
+    translator.manual = true
+    let model = SessionViewModel(translationService: translator) { _ in backend }
+    model.configuration.translation.enabled = true
+    model.start()
+    backend.ready()
+    backend.emit(.answerStarted(.init(origin: "manual", segmentIds: ["one"], questionId: "q1", original: "First question")),
+                 generation: "g1")
+    backend.emit(.normalized("First question"), generation: "g1")
+    try await waitUntil("question translation suspended") { translator.calls.count == 1 }
+    backend.emit(.delta("English arrives first"), generation: "g1")
+    try await waitUntil("English renders while translation is pending") { model.response == "English arrives first" }
+    #expect(model.translationState(for: .question) == .translating)
+    #expect(model.translationState(for: .answer) == .idle)
+    backend.emit(.completed, generation: "g1")
+    backend.emit(.final(.init(text: "Second question", timestampMs: 200, final: true)), segment: "two")
+    try await waitUntil("capture ready for next answer") { model.canRequest }
+    model.requestAnswer()
+    let request = try #require(backend.commands.last)
+    backend.emit(.answerStarted(.init(origin: "manual", segmentIds: ["two"], questionId: "q2", original: "Second question")),
+                 generation: "g2", request: request.requestId)
+    backend.emit(.normalized("Second question"), generation: "g2")
+    backend.emit(.delta("New English response"), generation: "g2")
+    try await waitUntil("second answer streaming") { model.response == "New English response" }
+    #expect(translator.calls.count == 1)
+    model.releaseTranslations()
+    translator.deliver("Discard this result")
+    await model.shutdown()
+    #expect(model.translationState(for: .question) == .idle)
+    #expect(model.response == "New English response")
+}

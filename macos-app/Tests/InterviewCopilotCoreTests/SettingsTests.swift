@@ -24,6 +24,8 @@ private func withPreferences(_ test: (UserDefaults, SettingsStore) throws -> Voi
         configuration.answerStyle = .talkingPoints
         configuration.englishLevel = .b1
         configuration.technicalDepth = .advanced
+        configuration.translation.enabled = true
+        configuration.translation.translateAnswers = false
         configuration.audioSourceId = "app:org.example.missing-player"
         configuration.autoQuestion = true
         configuration.normalizeTechnicalTerms = false
@@ -88,6 +90,7 @@ func rejectsInvalidEndpoint(_ endpoint: String) {
         #expect(try store.load().session.englishLevel == .c1)
         #expect(try store.load().session.interviewType == .mixed)
         #expect(try store.load().session.technicalDepth == .adaptive)
+        #expect(try store.load().session.translation == TranslationPreferences())
 
         defaults.set("unreadable", forKey: SettingsStore.key)
         #expect(throws: SettingsStore.StoreError.invalidData) { try store.load() }

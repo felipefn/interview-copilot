@@ -31,6 +31,10 @@ public final class SessionViewModel {
             guard configuration != oldValue else { return }
             backendCheck = nil
             if oldValue.inspectAnswers && !configuration.inspectAnswers { clearInspection() }
+            if configuration.translation != oldValue.translation {
+                translations.keep(configuration.translation)
+                enqueueSelectedTranslations()
+            }
             persistSettings()
         }
     }
@@ -98,6 +102,8 @@ public final class SessionViewModel {
     public private(set) var isRefreshingAudio = false
     public private(set) var cancellationPending = false
 
+    @ObservationIgnored private var closingTranslations = false
+    @ObservationIgnored private let translations: LiveTranslationQueue
     @ObservationIgnored private let factory: @MainActor (SessionConfiguration) -> any BackendClient
     @ObservationIgnored private let discoverAudio: @MainActor (URL?) async throws -> [AudioSourceOption]
     @ObservationIgnored private let settingsStore: SettingsStore?
@@ -129,16 +135,19 @@ public final class SessionViewModel {
 
     public convenience init(settingsStore: SettingsStore? = nil,
                             historyStore: SessionHistoryStore? = nil,
+                            translationService: (any LocalTranslationService)? = nil,
                             factory: @escaping @MainActor (SessionConfiguration) -> any BackendClient) {
         self.init(settingsStore: settingsStore, historyStore: historyStore, factory: factory,
-                  discoverAudio: AudioSourceCatalog.discover)
+                  discoverAudio: AudioSourceCatalog.discover, translationService: translationService)
     }
 
     init(settingsStore: SettingsStore? = nil,
          historyStore: SessionHistoryStore? = nil,
          factory: @escaping @MainActor (SessionConfiguration) -> any BackendClient,
          discoverAudio: @escaping @MainActor (URL?) async throws -> [AudioSourceOption],
-         diagnoseBackend: @escaping @MainActor (SessionConfiguration) async -> BackendDiagnostic = BackendDiagnostics.check) {
+         diagnoseBackend: @escaping @MainActor (SessionConfiguration) async -> BackendDiagnostic = BackendDiagnostics.check,
+         translationService: (any LocalTranslationService)? = nil) {
+        translations = LiveTranslationQueue(service: translationService ?? AppleLocalTranslationService())
         self.factory = factory
         self.discoverAudio = discoverAudio
         self.settingsStore = settingsStore
@@ -245,6 +254,7 @@ public final class SessionViewModel {
         followLatest = id == liveQuestions.last?.id
         selectedQuestionID = id
         pinnedGenerationID = followLatest ? nil : row.generationIds.last
+        enqueueSelectedTranslations()
     }
 
     public func selectPreviousQuestion() {
@@ -264,6 +274,7 @@ public final class SessionViewModel {
         } else {
             followLatest = false
             pinnedGenerationID = id
+            enqueueSelectedTranslations()
         }
     }
 
@@ -282,6 +293,7 @@ public final class SessionViewModel {
         followLatest = true
         selectedQuestionID = liveQuestions.last?.id
         pinnedGenerationID = nil
+        enqueueSelectedTranslations()
     }
 
     public var canEditQuestion: Bool {
@@ -342,6 +354,57 @@ public final class SessionViewModel {
         answerRequest = command.requestId
         dismissError()
         if !send(command) { answerRequest = nil }
+    }
+
+    public var translationAvailability: TranslationAvailability { translations.availability }
+
+    public func refreshTranslationResources() async {
+        guard configuration.translation.enabled else { return }
+        await translations.refresh(for: configuration.translation.target)
+        if translationAvailability == .installed {
+            enqueueSelectedTranslations(retry: true)
+        }
+    }
+
+    public func translationState(for part: TranslationPart) -> LiveTranslationState {
+        guard configuration.translation.includes(part), let generation = selectedGeneration,
+              let key = translationKey(generation, part: part) else { return .idle }
+        return translations.state(for: key)
+    }
+
+    public func requestTranslation(of part: TranslationPart) {
+        if let generation = selectedGeneration { enqueueTranslation(generation, part: part, retry: true) }
+    }
+
+    public func releaseTranslations() {
+        closingTranslations = true
+        translations.reset()
+    }
+
+    private func enqueueSelectedTranslations(retry: Bool = false) {
+        guard let generation = selectedGeneration else { return }
+        for part in TranslationPart.allCases { enqueueTranslation(generation, part: part, retry: retry) }
+    }
+
+    private func translationKey(_ generation: LiveGeneration, part: TranslationPart) -> LiveTranslationQueue.Key? {
+        guard let sessionId else { return nil }
+        return .init(session: sessionId, question: generation.questionId, generation: generation.id,
+                     part: part, target: configuration.translation.target)
+    }
+
+    private func enqueueTranslation(_ generation: LiveGeneration, part: TranslationPart, retry: Bool = false) {
+        guard !closingTranslations, configuration.translation.includes(part),
+              let key = translationKey(generation, part: part) else { return }
+        let source: String
+        switch part {
+        case .question:
+            guard generation.interpreted != nil || generation.status != .generating else { return }
+            source = generation.questionUsed
+        case .answer:
+            guard generation.status == .completed else { return }
+            source = generation.response
+        }
+        translations.enqueue(key, source: source, selected: generation.id == selectedGenerationID, retry: retry)
     }
 
     public func requestAnswer() {
@@ -518,6 +581,7 @@ public final class SessionViewModel {
             generation.interpreted = text
             generation.intents = event.questionIntents ?? []
             historyRecorder?.interpreted(text, intents: event.questionIntents)
+            enqueueTranslation(generation, part: .question)
         case .delta(let piece):
             guard let generation = receivingGeneration(event), !cancellationPending else { return }
             generation.response.append(piece)
@@ -632,6 +696,8 @@ public final class SessionViewModel {
                                   historyStatus: HistoryGeneration.Status, failure: String? = nil) {
         guard let id = activeGeneration, event.generationId == id, let generation = liveGenerations[id] else { return }
         generation.status = status
+        enqueueTranslation(generation, part: .question)
+        enqueueTranslation(generation, part: .answer)
         generation.failure = failure
         if let index = questionIndexes[generation.questionId] {
             liveQuestions[index].status = status
@@ -722,6 +788,8 @@ public final class SessionViewModel {
     }
 
     private func reset() {
+        translations.reset()
+        closingTranslations = false
         transcript = []
         segmentIndexes = [:]
         clearInspection()

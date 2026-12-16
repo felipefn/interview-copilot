@@ -302,6 +302,7 @@ private struct TranscriptView: View {
 
 private struct AnswerView: View {
     let model: SessionViewModel
+    @State private var showTranslations = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -317,10 +318,17 @@ private struct AnswerView: View {
                     .labelStyle(.iconOnly)
                     .disabled(!model.canCancel)
                     .help("Cancel generation")
-                Button("Copy", systemImage: "doc.on.doc", action: copy)
+                if model.configuration.translation.enabled {
+                    Button(showTranslations ? "Hide Translations" : "Show Translations",
+                           systemImage: "translate") { showTranslations.toggle() }
+                        .labelStyle(.iconOnly)
+                        .help(showTranslations ? "Hide translations" : "Show translations")
+                        .accessibilityIdentifier("toggle-live-translations")
+                }
+                Button("Copy English", systemImage: "doc.on.doc", action: copy)
                     .labelStyle(.iconOnly)
                     .disabled(model.response.isEmpty)
-                    .help("Copy suggestion")
+                    .help("Copy English")
             }
             if model.canEditQuestion && model.questionDraft == nil {
                 HStack {
@@ -405,6 +413,10 @@ private struct AnswerView: View {
                                         questionLine(generation.interpreted == nil ? "Generation Input" : "Question Used",
                                                      generation.questionUsed)
                                     }
+                                    if showTranslations, model.configuration.translation.includes(.question),
+                                       generation.interpreted != nil || generation.status != .generating {
+                                        LiveTranslationPanel(model: model, part: .question)
+                                    }
                                 }
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -426,6 +438,12 @@ private struct AnswerView: View {
                             .font(.system(size: model.textSize))
                             .lineSpacing(6)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if showTranslations, model.configuration.translation.includes(.answer),
+                       model.selectedGeneration?.status == .completed, !model.response.isEmpty {
+                        GroupBox("Answer translation") {
+                            LiveTranslationPanel(model: model, part: .answer)
+                        }
                     }
                     if let result = model.retrieval {
                         sources(result)

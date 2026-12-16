@@ -1,0 +1,4 @@
+{"event":"window-ready","monotonic_s":611098.07562141668,"peak_rss_bytes":135135232,"resources":"installed","translation":"native"}
+{"answer_translation_ms":244.54349999999999,"end_to_end_ms":3292.606542003341,"event":"answer","first_english_ms":1320.4891660716385,"generation_ms":3275.9567910106853,"monotonic_s":611105.86727545841,"question":"index","question_translation_ms":139.581042}
+{"answer_translation_ms":342.79033299999998,"end_to_end_ms":5019.0549170365557,"event":"answer","first_english_ms":1299.9202919891104,"generation_ms":4992.5903339171782,"monotonic_s":611116.3591670834,"question":"payment","question_translation_ms":37.947541000000001}
+{"event":"passed","monotonic_s":611116.56610662502,"peak_rss_bytes":153927680,"questions":2,"sqlite_created":false}
