@@ -38,7 +38,10 @@ struct ProfessionalProfileEditor: View {
             HStack {
                 Button("Import CV") { showPDFPicker = true }
                     .accessibilityIdentifier("import-professional-cv")
+                    // One fileImporter per view: SwiftUI ignores all but the last one chained on the same view.
+                    .fileImporter(isPresented: $showPDFPicker, allowedContentTypes: [.pdf]) { importFile($0, pdf: true) }
                 Button("Import Text") { showTextPicker = true }
+                    .fileImporter(isPresented: $showTextPicker, allowedContentTypes: [.plainText]) { importFile($0, pdf: false) }
                 Button("Paste Text") { showPaste = true }
                 if externalCandidate != nil {
                     Button("Copy Selected Candidate TOML", action: copyLegacy)
@@ -124,8 +127,6 @@ struct ProfessionalProfileEditor: View {
             }
             busy = false
         }
-        .fileImporter(isPresented: $showPDFPicker, allowedContentTypes: [.pdf]) { importFile($0, pdf: true) }
-        .fileImporter(isPresented: $showTextPicker, allowedContentTypes: [.plainText]) { importFile($0, pdf: false) }
         .sheet(isPresented: $showPaste) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Paste résumé text").font(.headline)
