@@ -437,19 +437,24 @@ private struct AnswerView: View {
                             Text(failure).font(.caption).foregroundStyle(.secondary)
                         }
                     }
+                    let showsAnswerTranslation = showTranslations && model.configuration.translation.includes(.answer)
+                        && model.selectedGeneration?.status == .completed && !model.response.isEmpty
+                    // A ready translation replaces the English block with interleaved English/Portuguese lines.
+                    let interleaved = showsAnswerTranslation && model.translationState(for: .answer).text != nil
                     if model.response.isEmpty {
                         Text(model.isSelectedGenerationActive ? "Waiting for the first token…" :
                              (model.selectedQuestion?.status == .pending ? "Waiting for generation…" : "No suggestion yet."))
                             .foregroundStyle(.secondary)
-                    } else {
+                    } else if !interleaved {
                         Text(model.response)
                             .accessibilityIdentifier("selected-live-answer")
                             .font(.system(size: model.textSize))
                             .lineSpacing(6)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    if showTranslations, model.configuration.translation.includes(.answer),
-                       model.selectedGeneration?.status == .completed, !model.response.isEmpty {
+                    if interleaved {
+                        LiveTranslationPanel(model: model, part: .answer)
+                    } else if showsAnswerTranslation {
                         GroupBox("Answer translation") {
                             LiveTranslationPanel(model: model, part: .answer)
                         }

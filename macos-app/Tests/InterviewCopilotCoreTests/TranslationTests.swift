@@ -130,3 +130,18 @@ final class FixtureTranslator: LocalTranslationService {
     try await waitUntil("translation recovered") { queue.state(for: key).text != nil }
     #expect(service.calls == [["Retry me"], ["Retry me"]])
 }
+
+@Test func alignsAnswerAndTranslationBySentenceWithParagraphFallback() {
+    let english = "I lead mobile teams. I enjoy mentoring.\n\nI moved to Flutter in 2020!"
+    let portuguese = "Eu lidero times mobile. Gosto de mentorar.\n\nMigrei para Flutter em 2020!"
+    let paragraphs = BilingualAlignment.paragraphs(english: english, translation: portuguese)
+    #expect(paragraphs.count == 2)
+    #expect(paragraphs[0] == [BilingualPair(english: "I lead mobile teams.", translation: "Eu lidero times mobile."),
+                              BilingualPair(english: "I enjoy mentoring.", translation: "Gosto de mentorar.")])
+    #expect(paragraphs[1] == [BilingualPair(english: "I moved to Flutter in 2020!", translation: "Migrei para Flutter em 2020!")])
+    // A translation that merges sentences keeps the paragraph whole instead of mispairing.
+    let merged = BilingualAlignment.paragraphs(english: "One. Two.", translation: "Um e dois.")
+    #expect(merged == [[BilingualPair(english: "One. Two.", translation: "Um e dois.")]])
+    // Mismatched line structure falls back to a single block.
+    #expect(BilingualAlignment.paragraphs(english: "A.\nB.", translation: "A.").count == 1)
+}

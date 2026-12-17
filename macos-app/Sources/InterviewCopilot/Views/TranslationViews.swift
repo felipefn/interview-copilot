@@ -100,15 +100,20 @@ struct LiveTranslationPanel: View {
                     Label(model.configuration.translation.target.title, systemImage: "translate")
                         .font(.caption).foregroundStyle(.secondary)
                     Spacer()
-                    if part == .question, let generation = model.selectedGeneration {
-                        copyButton("Copy English", text: generation.questionUsed)
+                    if let generation = model.selectedGeneration {
+                        copyButton("Copy English", text: part == .question ? generation.questionUsed : generation.response)
                     }
                     copyButton("Copy Portuguese", text: text)
                 }
-                Text(verbatim: text)
-                    .font(.system(size: model.textSize))
-                    .textSelection(.enabled)
-                    .accessibilityIdentifier("live-translation-\(part.rawValue)")
+                Group {
+                    if part == .answer {
+                        InterleavedTranslation(english: model.response, translation: text, size: model.textSize)
+                    } else {
+                        Text(verbatim: text).font(.system(size: model.textSize))
+                    }
+                }
+                .textSelection(.enabled)
+                .accessibilityIdentifier("live-translation-\(part.rawValue)")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -120,5 +125,40 @@ struct LiveTranslationPanel: View {
             NSPasteboard.general.setString(text, forType: .string)
         }
         .controlSize(.small)
+    }
+}
+
+/// English sentence first, its Portuguese line right below: quieter, smaller and tied to it by a thin rule,
+/// so the eye can read either language straight through without losing the pairing.
+private struct InterleavedTranslation: View {
+    let english: String
+    let translation: String
+    let size: Double
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            ForEach(Array(BilingualAlignment.paragraphs(english: english, translation: translation).enumerated()),
+                    id: \.offset) { _, pairs in
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(Array(pairs.enumerated()), id: \.offset) { _, pair in
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(verbatim: pair.english)
+                                .font(.system(size: size))
+                                .lineSpacing(3)
+                            HStack(alignment: .top, spacing: 8) {
+                                Capsule().fill(.tint.opacity(0.5)).frame(width: 2)
+                                Text(verbatim: pair.translation)
+                                    .font(.system(size: size * 0.88))
+                                    .foregroundStyle(.secondary)
+                                    .lineSpacing(2)
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }
     }
 }
