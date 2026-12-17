@@ -109,3 +109,34 @@ func extractsLocalPDFPagesAndKeepsSourceReferences(pageCount: Int) async throws 
     #expect(try await store.load() == profile)
     #expect(try FileManager.default.contentsOfDirectory(atPath: root.path) == [store.file.lastPathComponent])
 }
+
+@Test func splitsDashHeadedExperiencesWithoutBlankLines() async throws {
+    let text = """
+    Ana Exemplo — Mobile Engineer
+    Email: ana@example.test
+    Professional Summary
+    Mobile engineer building fictional apps.
+    Software Engineer — Fictional Foods — Remote • Built cross-platform apps.
+    • Applied modular design.
+    Jun 2025 · Present
+    Mobile Developer — Sample Labs — Remote Other Co — Mobile Developer • Shipped releases.
+    May 2022 – May 2025
+    Apr 2024 – Apr 2025
+    Demo Tickets — Mobile Developer • Migrated native apps.
+    May 2023 – May 2024
+    Skills
+    • Flutter / Dart
+    """
+    let records = await CVImport.suggestions(from: try CVDocument(text: text))
+    let experiences = records.filter { $0.kind == .experience }
+    #expect(experiences.map(\.organization) == ["Fictional Foods", "Sample Labs", "Demo Tickets"])
+    #expect(experiences.map(\.role) == ["Software Engineer", "Mobile Developer", "Mobile Developer"])
+    #expect(experiences.map(\.period) == ["Jun 2025 · Present", "May 2022 – May 2025", "May 2023 – May 2024"])
+    #expect(experiences[0].details == "Built cross-platform apps.\n• Applied modular design.")
+    #expect(experiences[1].details.contains("Apr 2024 – Apr 2025"))
+    #expect(experiences.allSatisfy { $0.canConfirm })
+    // The name line has no bullet, so it stays with the contact block instead of becoming an experience.
+    #expect(records.first?.kind == nil && records.first?.title == "Ana Exemplo — Mobile Engineer")
+    #expect(records.contains { $0.kind == nil && $0.details.contains("Mobile engineer building fictional apps.") })
+    #expect(records.last?.kind == .professionalSkill)
+}
