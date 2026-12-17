@@ -4,7 +4,7 @@
 canonical = "BLoC"
 aliases = ["business logic component"]
 errors = ["block", "b lock", "b l o c"]
-cues = ["Cubit", "EventTransformer", "state management", "restartable", "bloc_concurrency"]
+cues = ["Cubit", "EventTransformer", "state management", "restartable", "bloc_concurrency", "Provider", "Riverpod", "river pod"]
 blockers = ["voting bloc", "trading bloc", "code block", "block the", "block of", "block a", "concrete block", "building block", "block rendering", "would block", "can block"]
 
 [[terms]]
@@ -51,8 +51,9 @@ cues = ["Flutter", "BLoC", "Cubit", "EventTransformer", "droppable", "restartabl
 
 [[terms]]
 canonical = "Flutter"
+aliases = ["flotter"]
 errors = ["fluter", "fludder"]
-cues = ["Dart", "widget", "widgets", "platform channel", "BLoC", "Cubit", "hot reload"]
+cues = ["Dart", "widget", "widgets", "platform channel", "BLoC", "Cubit", "hot reload", "application", "app", "manage state", "Riverpod", "Provider"]
 blockers = ["heart flutter", "flutter in my chest", "wings", "butterfly"]
 
 [[terms]]
@@ -79,3 +80,34 @@ cues = ["iOS", "UIKit", "scene", "MainActor", "view lifecycle"]
 canonical = "SavedStateHandle"
 contextual = false
 aliases = ["saved state handle"]
+
+# Misrecognitions observed in live mobile interviews; none of these spellings is ordinary English.
+[[terms]]
+canonical = "Riverpod"
+aliases = ["river pod"]
+cues = ["Flutter", "Provider", "BLoC", "state management"]
+
+[[terms]]
+canonical = "Kotlin"
+aliases = ["codlin", "cotlin"]
+cues = ["Android", "Swift", "Java", "Jetpack", "native code"]
+
+[[terms]]
+canonical = "StatelessWidget"
+aliases = ["stainless widget", "stateless widget"]
+cues = ["Flutter", "StatefulWidget", "widget tree", "build method"]
+
+[[terms]]
+canonical = "StatefulWidget"
+aliases = ["stateful widget"]
+cues = ["Flutter", "StatelessWidget", "setState", "widget tree"]
+
+[[terms]]
+canonical = "jank in"
+aliases = ["janquin"]
+cues = ["Flutter", "scrolling", "frame", "DevTools"]
+
+[[terms]]
+canonical = "offline-first"
+aliases = ["offline first"]
+cues = ["synchronization", "sync", "mobile", "local database"]

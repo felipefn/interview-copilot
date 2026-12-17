@@ -40,6 +40,22 @@ class QuestionUnderstandingTests(unittest.TestCase):
                     self.assertEqual(result.original[correction.start:correction.end], correction.original)
                     self.assertTrue(correction.reason)
 
+    def test_live_mobile_misrecognitions_are_corrected_without_touching_ordinary_block(self):
+        vocabulary = TechnicalVocabulary.load(VOCABULARY, PROFILES["mobile"])
+        cases = {
+            "How would you manage state in a large flotter application?": "How would you manage state in a large Flutter application?",
+            "Why would you choose block over provider or river pod?": "Why would you choose BLoC over provider or Riverpod?",
+            "What is a stainless widget?": "What is a StatelessWidget?",
+            "Our app has Janquin scrolling long lists.": "Our app has jank in scrolling long lists.",
+            "When would you write native code in codlin or Swift?": "When would you write native code in Kotlin or Swift?",
+            "This would block the main thread.": "This would block the main thread.",
+            "How would you manage state in a large flutter application?": "How would you manage state in a large Flutter application?",
+            "How would you design offline first synchronization?": "How would you design offline-first synchronization?",
+        }
+        for original, expected in cases.items():
+            with self.subTest(original=original):
+                self.assertEqual(vocabulary.interpret(original).interpreted, expected)
+
     def test_competing_supported_rules_do_not_overwrite_the_transcript(self):
         with tempfile.TemporaryDirectory() as work:
             directory = Path(work)
