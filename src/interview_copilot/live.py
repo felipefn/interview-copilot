@@ -681,7 +681,7 @@ def run_live(args: list[str]) -> int:
                     ))
 
                 state = await _run_in_worker(pool, prepare_session)
-                client = LLMClient(state.settings)
+                client = LLMClient(state.settings, context_window=state.runtime.context_window)
 
                 async def stream(snapshot: Snapshot, request: StreamMetrics, emit: Callable[[Payload], None]):
                     prepared = await _run_in_worker(pool, lambda: state.prepare(snapshot, inspector=request.inspector,

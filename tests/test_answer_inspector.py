@@ -110,6 +110,7 @@ class InspectorTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNone(report["latency_ms"]["decoding"])
         self.assertIsNone(report["prompt"]["rendered_prompt"])
         self.assertEqual(report["model"]["reported_model"], "actual")
+        self.assertEqual(report["model"]["provider"], "lm-studio")
         self.assertEqual(report["model"]["endpoint"], "http://127.0.0.1:1234/api/v1/chat")
 
     def test_hybrid_observes_pre_cut_rrf_and_original_scores(self):

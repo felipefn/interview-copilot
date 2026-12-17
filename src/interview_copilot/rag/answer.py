@@ -220,7 +220,7 @@ def run_answer(
     try:
         with ExitStack() as stack:
             if excerpt is None:
-                client = stack.enter_context(closing(LLMClient(settings)))
+                client = stack.enter_context(closing(LLMClient(settings, context_window=runtime.context_window)))
                 stream = stack.enter_context(closing(client.stream_messages(messages, metrics)))
             else:
                 stream = iter((excerpt,))

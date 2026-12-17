@@ -15,6 +15,8 @@ from time import perf_counter
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit, urlunsplit
 
+from ..llm.provider import MetricSource
+
 if TYPE_CHECKING:
     from ..llm.prompts import Message
     from ..llm.streaming import StreamMetrics
@@ -195,16 +197,16 @@ class GenerationInspection:
         }
 
     @_cost
-    def record_request(self, request: dict, endpoint: str, backend: str) -> None:
+    def record_request(self, request: dict, endpoint: str, backend: str, *, provider_id: str) -> None:
         url = urlsplit(endpoint)
         host = url.hostname or ""
         if ":" in host:
             host = f"[{host}]"
         netloc = f"{host}:{url.port}" if url.port is not None else host
         self.model = {
-            "requested_model": request["model"], "backend": backend,
+            "requested_model": request["model"], "provider": provider_id, "backend": backend,
             "endpoint": urlunsplit((url.scheme, netloc, url.path, "", "")),
-            "temperature": request["temperature"],
+            "temperature": request.get("temperature"),
             "max_output_tokens": request.get("max_output_tokens", request.get("max_tokens")),
             "reasoning": request.get("reasoning"), "chat_template_kwargs": request.get("chat_template_kwargs"),
             "reasoning_policy": "explicit" if "reasoning" in request or "chat_template_kwargs" in request else "backend_default",
@@ -219,12 +221,17 @@ class GenerationInspection:
         final_ms: float | None, ended: float,
     ) -> None:
         total = metrics.total * 1000 if metrics.total is not None else None
+        completion = metrics.completion
+        if completion is not None:
+            self.model.setdefault("provider", completion.model.provider_id)
+            self.model.setdefault("requested_model", completion.model.model_id)
         self.model["reported_model"] = metrics.model_instance
-        self.usage.update({
-            key: {"tokens": count, "quality": "backend_reported" if count is not None else "unavailable"}
-            for key, count in (("input", metrics.input_tokens), ("output", metrics.output_tokens),
-                               ("reasoning", metrics.reasoning_tokens))
-        })
+        for key, count in (("input", metrics.input_tokens), ("output", metrics.output_tokens),
+                           ("reasoning", metrics.reasoning_tokens)):
+            quality = "backend_reported" if count is not None else "unavailable"
+            if completion is not None and getattr(completion.usage, key).source is MetricSource.ESTIMATED:
+                quality = "estimated"
+            self.usage[key] = {"tokens": count, "quality": quality}
         self.thinking_filtered = metrics.inline_thinking_filtered
         self.latencies.update({
             "request_preparation": metrics.request_preparation_ms,

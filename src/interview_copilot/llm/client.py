@@ -1,19 +1,14 @@
-"""Streaming wrapper around the LM Studio API.
-
-The rest of the app depends on this module (and on the small ``LLMError``
-hierarchy below), never on the ``openai`` package directly, so the concrete
-LLM provider can be swapped later without touching the REPL or the audio
-pipeline.
-"""
+"""LM Studio provider for its native and OpenAI-compatible local APIs."""
 
 from __future__ import annotations
 
 import re
-from collections.abc import AsyncGenerator, Iterator, Sequence
+from collections.abc import AsyncGenerator, Generator, Iterator, Sequence
 from contextlib import aclosing
 from functools import cached_property
 from time import perf_counter
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx2
 import openai
@@ -21,60 +16,34 @@ from openai import OpenAI
 
 from ..config import Settings
 from . import prompts
-from .streaming import ChatStream, StreamMetrics, StreamServerError
-
-
-class LLMError(RuntimeError):
-    """Base class for user-facing LLM failures.
-
-    ``message`` is a one-line, safe-to-print explanation; ``hint`` is an
-    optional actionable suggestion (e.g. "start LM Studio").
-    """
-
-    def __init__(self, message: str, *, hint: str = "") -> None:
-        super().__init__(message)
-        self.message = message
-        self.hint = hint
-
-
-class LLMConnectionError(LLMError):
-    """Could not reach the LM Studio server at all."""
-
-
-class LLMTimeoutError(LLMError):
-    """The connection or response exceeded the configured timeout."""
-
-    def __init__(self, message: str, *, phase: str = "response", hint: str = "") -> None:
-        super().__init__(message, hint=hint)
-        self.phase = phase
-
-
-class LLMStreamInterruptedError(LLMError):
-    """The server disconnected before completing the suggestion."""
-
-
-class LLMResponseError(LLMError):
-    """The server returned a response that does not match the API."""
-
-
-class LLMOutputFormatError(LLMError):
-    """The generated answer could not be published in a usable format."""
-
-
-class LLMModelUnavailableError(LLMError):
-    """LM Studio identified the selected model as unavailable."""
-
-
-class LLMServerError(LLMError):
-    """LM Studio sent an error inside a response stream."""
-
-
-class LLMHttpError(LLMError):
-    """The server answered with an HTTP error status code."""
-
-    def __init__(self, message: str, *, status_code: int, hint: str = "") -> None:
-        super().__init__(message, hint=hint)
-        self.status_code = status_code
+from .errors import (
+    LLMConnectionError,
+    LLMError,
+    LLMHttpError,
+    LLMModelUnavailableError,
+    LLMOutputFormatError,
+    LLMResponseError,
+    LLMServerError,
+    LLMStreamInterruptedError,
+    LLMTimeoutError,
+)
+from .metrics import StreamMetrics
+from .provider import (
+    AvailabilityStatus,
+    ContentDelta,
+    ExecutionLocation,
+    GenerationCompleted,
+    GenerationEvent,
+    GenerationOptions,
+    GenerationRequest,
+    ModelAvailability,
+    ModelIdentity,
+    ProviderCapabilities,
+    ReasoningMode,
+    astream_text,
+    stream_text,
+)
+from .streaming import ChatStream, StreamServerError
 
 
 def describe_failure(error: Exception) -> tuple[str, str, str]:
@@ -160,11 +129,12 @@ def _translate_error(exc: Exception) -> LLMError:
     return LLMResponseError("LM Studio returned an invalid response.")
 
 
-class LLMClient:
-    """Streams answer suggestions from a local LLM server."""
+class LMStudioProvider:
+    """Streams visible answer text from one configured LM Studio model."""
 
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, *, context_window: int | None = None) -> None:
         self._settings = settings
+        self._context_window = context_window
         self._benchmark_instance: str | None = None
 
     @cached_property
@@ -196,32 +166,60 @@ class LLMClient:
     def settings(self) -> Settings:
         return self._settings
 
+    @property
+    def model(self) -> ModelIdentity:
+        return ModelIdentity("lm-studio", self._benchmark_instance or self._settings.model)
+
+    @property
+    def options(self) -> GenerationOptions:
+        s = self._settings
+        reasoning = ReasoningMode.OFF if s.disable_thinking else ReasoningMode.DEFAULT
+        return GenerationOptions(s.temperature, s.max_tokens, reasoning)
+
+    @property
+    def capabilities(self) -> ProviderCapabilities:
+        endpoint = urlsplit(self._settings.base_url)
+        local = endpoint.hostname in ("localhost", "127.0.0.1", "::1")
+        return ProviderCapabilities(
+            execution=ExecutionLocation.LOCAL if local else ExecutionLocation.REMOTE,
+            streaming=True,
+            cancellation=True,
+            context_window=self._context_window,
+            explicit_reasoning_control=True,
+            tokenizer=local and endpoint.scheme == "http",
+            token_usage=True,
+            inference_metrics=self._settings.backend == "native",
+        )
+
     def stream_suggestion(self, question: str, metrics: StreamMetrics | None = None) -> Iterator[str]:
         """Yield the suggested answer for ``question`` as text chunks."""
         yield from self.stream_messages(prompts.build_messages(question), metrics)
 
     def stream_messages(
         self, messages: Sequence[prompts.Message], metrics: StreamMetrics | None = None,
-    ) -> Iterator[str]:
-        """Stream a system/user message pair through the configured backend."""
+    ) -> Generator[str, None, None]:
+        yield from stream_text(self, messages, metrics)
+
+    def generate(
+        self, request: GenerationRequest, metrics: StreamMetrics | None = None,
+    ) -> Generator[GenerationEvent, None, None]:
         metrics = metrics or StreamMetrics()
         openai_compatible = self._settings.backend == "openai"
         stream = ChatStream(metrics, openai_compatible=openai_compatible)
         try:
-            request, endpoint = self._prepared_request(messages, metrics)
-            with self._http.stream("POST", endpoint, json=request) as response:
+            body, endpoint = self._prepared_request(request, metrics)
+            with self._http.stream("POST", endpoint, json=body) as response:
                 metrics.mark("headers")
                 if not response.is_success:
                     response.read()
-                    self._check_response(response)
+                    self._check_response(response, reasoning=request.options.reasoning)
                 self._check_stream_content(response)
                 for line in response.iter_lines():
                     if piece := stream.feed(line):
-                        yield piece
-                    if metrics.total is not None:
-                        return
-            ending = "[DONE]" if openai_compatible else "chat.end"
-            raise LLMStreamInterruptedError(f"LM Studio closed the SSE stream before sending {ending}.")
+                        yield ContentDelta(piece)
+                    if stream.completed:
+                        break
+            yield self._complete(stream)
         except (httpx2.HTTPError, StreamServerError, ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
             raise self._native_error(error, with_headers=metrics.headers is not None) from error
 
@@ -236,27 +234,38 @@ class LLMClient:
     async def astream_messages(
         self, messages: Sequence[prompts.Message], metrics: StreamMetrics | None = None,
     ) -> AsyncGenerator[str, None]:
-        """Stream prepared messages using either LM Studio backend."""
+        async with aclosing(astream_text(self, messages, metrics)) as stream:
+            async for piece in stream:
+                yield piece
+
+    async def agenerate(
+        self, request: GenerationRequest, metrics: StreamMetrics | None = None,
+    ) -> AsyncGenerator[GenerationEvent, None]:
         metrics = metrics or StreamMetrics()
         openai_compatible = self._settings.backend == "openai"
         stream = ChatStream(metrics, openai_compatible=openai_compatible)
         try:
-            request, endpoint = self._prepared_request(messages, metrics)
-            async with self._async_http.stream("POST", endpoint, json=request) as response:
+            body, endpoint = self._prepared_request(request, metrics)
+            async with self._async_http.stream("POST", endpoint, json=body) as response:
                 metrics.mark("headers")
                 if not response.is_success:
                     await response.aread()
-                    self._check_response(response)
+                    self._check_response(response, reasoning=request.options.reasoning)
                 self._check_stream_content(response)
                 async for line in response.aiter_lines():
                     if piece := stream.feed(line):
-                        yield piece
-                    if metrics.total is not None:
-                        return
-            ending = "[DONE]" if openai_compatible else "chat.end"
-            raise LLMStreamInterruptedError(f"LM Studio closed the SSE stream before sending {ending}.")
+                        yield ContentDelta(piece)
+                    if stream.completed:
+                        break
+            yield self._complete(stream)
         except (httpx2.HTTPError, StreamServerError, ValueError, KeyError, TypeError, AttributeError, IndexError) as error:
             raise self._native_error(error, with_headers=metrics.headers is not None) from error
+
+    def _complete(self, stream: ChatStream) -> GenerationCompleted:
+        if not stream.completed:
+            ending = "[DONE]" if self._settings.backend == "openai" else "chat.end"
+            raise LLMStreamInterruptedError(f"LM Studio closed the SSE stream before sending {ending}.")
+        return stream.completion(self.model)
 
     def warm_model(self) -> str:
         """Use an existing loaded instance or load the configured model once before measuring."""
@@ -293,7 +302,7 @@ class LLMClient:
             return f"{self._server_root()}/v1/chat/completions"
         return "chat"
 
-    def _check_response(self, response: httpx2.Response) -> None:
+    def _check_response(self, response: httpx2.Response, *, reasoning: ReasoningMode | None = None) -> None:
         if response.is_success:
             return
         try:
@@ -310,7 +319,7 @@ class LLMClient:
         if (
             response.status_code == 400
             and self._settings.backend == "native"
-            and self._settings.disable_thinking
+            and (reasoning or self.options.reasoning) is ReasoningMode.OFF
             and re.search(r"\breasoning\b", detail_text, re.IGNORECASE)
         ):
             hint = "If this model does not support reasoning=off, set IC_DISABLE_THINKING=0 to use its default."
@@ -350,45 +359,57 @@ class LLMClient:
             ),
         }
 
-    def _prepared_request(self, messages: Sequence[prompts.Message], metrics: StreamMetrics) -> tuple[dict, str]:
+    def _prepared_request(self, generation: GenerationRequest, metrics: StreamMetrics) -> tuple[dict, str]:
         started = perf_counter() if metrics.inspector is not None else None
-        request, endpoint = self._request(messages), self._chat_endpoint()
+        request, endpoint = self._request(generation), self._chat_endpoint()
         if metrics.inspector is not None and started is not None:
             metrics.request_preparation_ms = (perf_counter() - started) * 1000
             effective_endpoint = endpoint if self._settings.backend == "openai" else f"{self._server_root()}/api/v1/{endpoint}"
-            metrics.inspector.record_request(request, effective_endpoint, self._settings.backend)
+            metrics.inspector.record_request(
+                request, effective_endpoint, self._settings.backend, provider_id=self.model.provider_id,
+            )
         return request, endpoint
 
-    def _request(self, messages: Sequence[prompts.Message]) -> dict[str, Any]:
-        s = self._settings
-        request: dict[str, Any] = {
-            "model": self._benchmark_instance or s.model, "temperature": s.temperature, "stream": True,
-        }
-        if s.backend == "openai":
-            request.update(messages=messages, max_tokens=s.max_tokens, stream_options={"include_usage": True})
-            if s.disable_thinking:
+    def _request(self, generation: GenerationRequest) -> dict[str, Any]:
+        messages, options = generation.messages, generation.options
+        request: dict[str, Any] = {"model": self.model.model_id, "stream": True}
+        if options.temperature is not None:
+            request["temperature"] = options.temperature
+        compatible = self._settings.backend == "openai"
+        if options.max_output_tokens is not None:
+            request["max_tokens" if compatible else "max_output_tokens"] = options.max_output_tokens
+        if compatible:
+            request.update(messages=messages, stream_options={"include_usage": True})
+            if options.reasoning is ReasoningMode.OFF:
                 request["chat_template_kwargs"] = {"enable_thinking": False}
             return request
-        request.update(
-            system_prompt=messages[0]["content"], input=messages[1]["content"], max_output_tokens=s.max_tokens, store=False,
-        )
-        if s.disable_thinking:
+        if tuple(message.get("role") for message in messages) != ("system", "user"):
+            raise LLMResponseError("LM Studio native chat requires one system message followed by one user message.")
+        request.update(system_prompt=messages[0]["content"], input=messages[1]["content"], store=False)
+        if options.reasoning is ReasoningMode.OFF:
             request["reasoning"] = "off"
         return request
 
     def check_model(self) -> tuple[bool, str]:
-        """Cheap startup probe: is the configured model actually loaded?
+        """Return the legacy startup status and detail."""
+        result = self.availability()
+        return result.status is AvailabilityStatus.AVAILABLE, result.detail
 
-        Returns ``(ok, detail)`` where ``detail`` is a short status line.
-        """
-        s = self._settings
+    def availability(self) -> ModelAvailability:
+        """Check the existing LM Studio model catalog without loading or generating."""
+        requested = self.model.model_id
         try:
-            models = self._client.models.list()
+            advertised = [model.id for model in self._client.models.list().data]
         except Exception as exc:
             error = _translate_error(exc)
-            return False, f"{error.message} {error.hint}".strip()
-        for model in models.data:
-            if model.id == s.model:
-                return True, f"model '{model.id}' is loaded and ready"
-        available = ", ".join(m.id for m in models.data[:5]) or "none"
-        return False, f"server is up, but '{s.model}' is not loaded (available: {available})"
+            return ModelAvailability(AvailabilityStatus.PROBE_FAILED, f"{error.message} {error.hint}".strip(), error)
+        if requested in advertised:
+            return ModelAvailability(AvailabilityStatus.AVAILABLE, f"model '{requested}' is loaded and ready")
+        available = ", ".join(advertised[:5]) or "none"
+        return ModelAvailability(
+            AvailabilityStatus.MODEL_UNAVAILABLE,
+            f"server is up, but '{requested}' is not loaded (available: {available})",
+        )
+
+
+LLMClient = LMStudioProvider

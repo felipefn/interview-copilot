@@ -3,54 +3,11 @@
 from __future__ import annotations
 
 import json
-import time
-from dataclasses import dataclass, field
 from math import isfinite
-from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from ..rag.inspection import GenerationInspection
+from .provider import GenerationCompleted, InferenceMetrics, Metric, MetricSource, ModelIdentity, TokenUsage
 
-
-@dataclass
-class StreamMetrics:
-    started_at: float = field(default_factory=time.perf_counter)
-    headers: float | None = None
-    sse: float | None = None
-    reasoning: float | None = None
-    visible: float | None = None
-    total: float | None = None
-    model_instance: str | None = None
-    model_load: float | None = None
-    reasoning_tokens: int | None = None
-    input_tokens: int | None = None
-    output_tokens: int | None = None
-    inspector: GenerationInspection | None = field(default=None, repr=False)
-    fixed_question: str | None = field(default=None, repr=False)
-    request_preparation_ms: float | None = None
-    backend_ttft_ms: float | None = None
-    inline_thinking_filtered: bool = False
-
-    def mark(self, name: str) -> None:
-        if getattr(self, name) is None:
-            setattr(self, name, time.perf_counter() - self.started_at)
-
-    def summary(self) -> str:
-        summary = (
-            f"first token={seconds(self.visible)}  total={seconds(self.total)}  "
-            f"headers={seconds(self.headers)}  first SSE={seconds(self.sse)}  "
-            f"first reasoning={seconds(self.reasoning)}"
-        )
-        if self.reasoning_tokens is not None:
-            summary += f"  reasoning tokens={self.reasoning_tokens}"
-        return summary
-
-
-TIMING_FIELDS = ("headers", "sse", "reasoning", "visible", "total")
-
-
-def seconds(value: float | None) -> str:
-    return f"{value:.3f}s" if value is not None else "n/a"
+from .metrics import TIMING_FIELDS as TIMING_FIELDS, StreamMetrics as StreamMetrics, seconds as seconds
 
 
 class StreamServerError(RuntimeError):
@@ -66,6 +23,19 @@ class ChatStream:
         self._data: list[str] = []
         self._pending = ""
         self._thinking = False
+        self.completed = False
+
+    def completion(self, model: ModelIdentity) -> GenerationCompleted:
+        metrics = self.metrics
+        return GenerationCompleted(
+            model, metrics.model_instance,
+            TokenUsage(
+                _reported_count(metrics.input_tokens),
+                _reported_count(metrics.output_tokens),
+                _reported_count(metrics.reasoning_tokens),
+            ),
+            InferenceMetrics(_reported_duration(metrics.backend_ttft_ms), _reported_duration(metrics.model_load)),
+        )
 
     def feed(self, line: str) -> str:
         if line.startswith("data:"):
@@ -77,6 +47,7 @@ class ChatStream:
         data = "\n".join(self._data)
         self._data.clear()
         if self._openai_compatible and data == "[DONE]":
+            self.completed = True
             self.metrics.mark("total")
             return ""
         event = json.loads(data)
@@ -96,15 +67,15 @@ class ChatStream:
             case "error":
                 raise StreamServerError(event["error"])
             case "chat.end":
+                self.completed = True
                 self.metrics.mark("total")
                 stats = event.get("result", {}).get("stats", {})
                 self.metrics.reasoning_tokens = stats.get("reasoning_output_tokens")
                 self.metrics.input_tokens = stats.get("input_tokens")
                 self.metrics.output_tokens = stats.get("total_output_tokens")
-                if self.metrics.inspector is not None:
-                    ttft = stats.get("time_to_first_token_seconds")
-                    if type(ttft) in (float, int) and isfinite(ttft) and ttft >= 0:
-                        self.metrics.backend_ttft_ms = ttft * 1000
+                ttft = stats.get("time_to_first_token_seconds")
+                if type(ttft) in (float, int) and isfinite(ttft) and ttft >= 0:
+                    self.metrics.backend_ttft_ms = ttft * 1000
         return ""
 
     def _openai_event(self, event: dict) -> str:
@@ -157,3 +128,15 @@ class ChatStream:
                 break
             self._thinking = not self._thinking
         return "".join(visible)
+
+
+def _reported_count(value: int | None) -> Metric[int]:
+    if type(value) is int and value >= 0:
+        return Metric(value, MetricSource.MEASURED)
+    return Metric()
+
+
+def _reported_duration(value: float | None) -> Metric[float]:
+    if type(value) in (int, float) and isfinite(value) and value >= 0:
+        return Metric(float(value), MetricSource.MEASURED)
+    return Metric()

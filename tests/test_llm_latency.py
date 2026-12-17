@@ -61,7 +61,7 @@ class StreamTimingTests(unittest.TestCase):
             {"type": "message.delta", "content": "listen first."},
             {"type": "chat.end", "result": {"stats": {"reasoning_output_tokens": 9}}},
         ).splitlines()
-        with patch("interview_copilot.llm.streaming.time.perf_counter", side_effect=[11, 12, 13, 16, 20]):
+        with patch("interview_copilot.llm.metrics.time.perf_counter", side_effect=[11, 12, 13, 16, 20]):
             metrics.mark("headers")
             visible = [text for line in lines if (text := stream.feed(line))]
         self.assertEqual(visible, ["I would ", "listen first."])

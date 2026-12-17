@@ -1,12 +1,8 @@
-"""Streaming client for a local OpenAI-compatible server (LM Studio)."""
+"""Generation provider contract and the local LM Studio adapter."""
 
-from .client import (
-    LLMClient,
-    LLMConnectionError,
-    LLMError,
-    LLMHttpError,
-    LLMTimeoutError,
-)
+from .client import LLMClient, LMStudioProvider
+from .errors import LLMConnectionError, LLMError, LLMHttpError, LLMTimeoutError
+from .provider import GenerationProvider
 
 __all__ = [
     "LLMClient",
@@ -14,4 +10,6 @@ __all__ = [
     "LLMError",
     "LLMHttpError",
     "LLMTimeoutError",
+    "GenerationProvider",
+    "LMStudioProvider",
 ]
