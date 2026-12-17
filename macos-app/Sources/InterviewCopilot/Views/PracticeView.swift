@@ -232,8 +232,12 @@ private struct LiveQuestionNavigation: View {
                     if let id { reader.scrollTo(id) }
                 }
             }
-            Toggle("Follow Latest", isOn: Binding(get: { model.followLatest }, set: model.setFollowLatest))
-                .font(.caption)
+            // Explicit Binding setters avoid an IRGen crash in Swift 6.3.3.
+            Toggle("Follow Latest", isOn: Binding(
+                get: { model.followLatest },
+                set: { enabled in model.setFollowLatest(enabled) }
+            ))
+            .font(.caption)
             if !model.followLatest {
                 if model.newerQuestionCount > 0 {
                     Text("\(model.newerQuestionCount) newer questions")
@@ -383,7 +387,8 @@ private struct AnswerView: View {
             }
             if model.generationsForSelection.count > 1 {
                 Picker("Generation", selection: Binding(
-                    get: { model.selectedGeneration?.id ?? "" }, set: model.selectGeneration
+                    get: { model.selectedGeneration?.id ?? "" },
+                    set: { id in model.selectGeneration(id) }
                 )) {
                     ForEach(Array(model.generationsForSelection.enumerated()), id: \.element.id) { index, item in
                         Text("Version \(index + 1) · \(item.status.rawValue.capitalized)").tag(item.id)
