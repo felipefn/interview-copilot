@@ -145,3 +145,14 @@ final class FixtureTranslator: LocalTranslationService {
     // Mismatched line structure falls back to a single block.
     #expect(BilingualAlignment.paragraphs(english: "A.\nB.", translation: "A.").count == 1)
 }
+
+@Test func translatedFragmentsKeepTheSourceLowercaseStart() throws {
+    #expect(TranslationDocument.matchingCase(of: "and native Kotlin or", "E Kotlin nativo ou") == "e Kotlin nativo ou")
+    #expect(TranslationDocument.matchingCase(of: "and native Kotlin or", "Kotlin nativo ou") == "Kotlin nativo ou")
+    #expect(TranslationDocument.matchingCase(of: "or", "Ou") == "ou")
+    #expect(TranslationDocument.matchingCase(of: ", which makes it easier", ", O que torna mais fácil") == ", o que torna mais fácil")
+    #expect(TranslationDocument.matchingCase(of: "I build apps.", "Eu crio apps.") == "Eu crio apps.")
+    #expect(TranslationDocument.matchingCase(of: "the api layer", "API camada") == "API camada")
+    let document = TranslationDocument("I build offline-first apps with Flutter and Dart.")
+    #expect(!document.segments.joined().contains("offline-first"))
+}
