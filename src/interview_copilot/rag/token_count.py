@@ -100,10 +100,11 @@ def token_runtime(
     estimator = EstimatedTokenCounter(estimate_bytes_per_token)
     if window_cap is not None and window_cap < 1:
         raise ValueError("context window must be positive")
-    if settings.uses_openai:
+    if settings.uses_cloud:
+        from ..llm.anthropic_provider import context_window as claude_window
         from ..llm.openai_provider import context_window
 
-        window = context_window(settings.model) or 8192
+        window = context_window(settings.model) or claude_window(settings.model) or 8192
         if window_cap is not None:
             window = min(window, window_cap)
         yield TokenRuntime(estimator, window, settings.model)

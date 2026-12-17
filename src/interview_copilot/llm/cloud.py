@@ -12,6 +12,20 @@ class CloudPermissionError(LLMError):
     pass
 
 
+def cloud_provider(settings, sharing: CloudSharing | None = None, *, api_key: str | None = None):
+    """The generation provider for the selected cloud service."""
+    from ..config import ANTHROPIC_PROVIDER
+
+    sharing = sharing if sharing is not None else CloudSharing()
+    if settings.generation_provider == ANTHROPIC_PROVIDER:
+        from .anthropic_provider import AnthropicProvider
+
+        return AnthropicProvider(settings, sharing, api_key=api_key)
+    from .openai_provider import OpenAIProvider
+
+    return OpenAIProvider(settings, sharing, api_key=api_key)
+
+
 @dataclass(frozen=True, slots=True)
 class CloudSharing:
     authorized: bool = False
@@ -22,9 +36,9 @@ class CloudSharing:
 
     def require_question(self) -> None:
         if not self.authorized:
-            raise CloudPermissionError("Authorize OpenAI for this practice or permitted session before sending data.")
+            raise CloudPermissionError("Authorize cloud generation for this practice or permitted session before sending data.")
         if not self.question:
-            raise CloudPermissionError("Allow sharing the interpreted question to generate with OpenAI.")
+            raise CloudPermissionError("Allow sharing the interpreted question to generate in the cloud.")
 
     @classmethod
     def from_args(cls, args: argparse.Namespace) -> CloudSharing:

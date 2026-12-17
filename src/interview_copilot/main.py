@@ -43,22 +43,22 @@ def _print_error(error: LLMError) -> None:
 def run(settings: Settings, sharing: CloudSharing = CloudSharing()) -> int:
     """Run the REPL until the user quits; return a process exit code."""
     from .llm.client import LLMClient, LLMError
-    from .llm.openai_provider import OpenAIProvider
+    from .llm.cloud import cloud_provider
     from .llm.prompts import build_messages
     from .llm.streaming import StreamMetrics
     from .rag.answer_output import AnswerOutput
 
-    cloud = settings.uses_openai
+    cloud = settings.uses_cloud
     if cloud:
         try:
             sharing.require_question()
         except LLMError as error:
             _print_error(error)
             return 1
-    client = OpenAIProvider(settings, sharing) if cloud else LLMClient(settings)
+    client = cloud_provider(settings, sharing) if cloud else LLMClient(settings)
     source = TerminalQuestionSource()
 
-    print("Interview Copilot — OpenAI practice session" if cloud else BANNER)
+    print(f"Interview Copilot — {settings.generation_provider} practice session" if cloud else BANNER)
     print(f"Model: {settings.model}  | Provider: {settings.generation_provider}")
     if cloud:
         availability = client.availability()
@@ -160,7 +160,7 @@ def main() -> None:
 
         raise SystemExit(run_benchmark(sys.argv[2:]))
     settings = Settings.from_env()
-    if settings.uses_openai:
+    if settings.uses_cloud:
         parser = argparse.ArgumentParser(prog="interview-copilot")
         add_cloud_arguments(parser)
         raise SystemExit(run(settings, CloudSharing.from_args(parser.parse_args())))

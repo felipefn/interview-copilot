@@ -239,7 +239,7 @@ public final class SessionViewModel {
     public func start(cloudSharing: SessionConfiguration.CloudSharing? = nil) {
         guard canStart else { return }
         var launchConfiguration = configuration
-        if configuration.provider == .openAI && !configuration.demo {
+        if configuration.provider.isCloud && !configuration.demo {
             guard let cloudSharing, cloudSharing.question else {
                 fail(BackendLaunchError.cloudConsentRequired.localizedDescription)
                 return

@@ -21,7 +21,7 @@ struct BackendLaunch {
         let launcher = try launcher(configuration.launcher, in: repo)
         let swiftCapture = try captureBinary(in: repo)
         var arguments = launcher.arguments
-        if configuration.provider == .openAI {
+        if configuration.provider.isCloud {
             guard let sharing = configuration.cloudSharing, sharing.question else {
                 throw BackendLaunchError.cloudConsentRequired
             }
@@ -35,7 +35,7 @@ struct BackendLaunch {
                       "--swift-binary", swiftCapture.path, configuration.autoQuestion ? "--auto-question" : "--no-auto-question",
                       "--answer-style", configuration.answerStyle.rawValue,
                       "--question-silence-ms", String(configuration.questionSilenceMS)]
-        if configuration.provider == .openAI, let sharing = configuration.cloudSharing {
+        if configuration.provider.isCloud, let sharing = configuration.cloudSharing {
             arguments += sharing.arguments + ["--openai-key-stdin"]
         }
         if configuration.interviewType != .mixed {
@@ -73,8 +73,9 @@ struct BackendLaunch {
     ) {
         environment["IC_GENERATION_PROVIDER"] = configuration.provider.rawValue
         environment.removeValue(forKey: "OPENAI_API_KEY")
+        if configuration.provider != .anthropic { environment.removeValue(forKey: "ANTHROPIC_API_KEY") }
         environment["IC_GENERATION_MODEL"] = configuration.generationModel
-        if configuration.provider == .openAI {
+        if configuration.provider.isCloud {
             environment.removeValue(forKey: "OPENAI_ORG_ID")
             environment.removeValue(forKey: "OPENAI_PROJECT_ID")
             environment["IC_OPENAI_DISABLE_REASONING"] = "1"
@@ -159,8 +160,8 @@ public enum BackendLaunchError: LocalizedError, Equatable {
         case .missingCapture: "Build the capture CLI with swift build --package-path swift-capture."
         case .invalidEndpoint: "Use a local LM Studio HTTP URL, for example http://127.0.0.1:1234/v1."
         case .invalidSilenceInterval: "Enter a silence interval greater than zero milliseconds."
-        case .cloudConsentRequired: "Authorize sharing the interpreted question for this OpenAI session."
-        case .invalidOpenAIModel: "Enter a valid OpenAI model ID."
+        case .cloudConsentRequired: "Authorize sharing the interpreted question for this cloud session."
+        case .invalidOpenAIModel: "Enter a valid cloud model ID."
         case .missingOpenAIKey: "Save an OpenAI API key in macOS Keychain before starting the session."
         case .invalidCloudLimits: "Enter 16–128,000 output tokens and a positive call limit."
         case .unreadableCandidate: "Choose an accessible candidate profile or clear the saved selection."

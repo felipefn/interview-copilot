@@ -140,7 +140,7 @@ class LMStudioProvider:
     """Streams visible answer text from one configured LM Studio model."""
 
     def __init__(self, settings: Settings, *, context_window: int | None = None) -> None:
-        if settings.uses_openai:
+        if settings.uses_cloud:
             raise LLMError("This operation requires LM Studio.")
         self._settings = settings
         self._context_window = context_window

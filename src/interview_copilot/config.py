@@ -5,12 +5,13 @@ works with any LM Studio installation or model without editing source files.
 
 Environment variables
 ---------------------
-IC_GENERATION_PROVIDER Generation provider (lm-studio by default, or openai)
-IC_GENERATION_MODEL    Generation model (LM Studio legacy model or GPT-5.4 mini by default)
+IC_GENERATION_PROVIDER Generation provider (lm-studio by default, openai, or anthropic)
+IC_GENERATION_MODEL    Generation model (LM Studio legacy model, GPT-5.4 mini or Claude Sonnet 5.5 by default)
 OPENAI_API_KEY         OpenAI key for CLI use
-IC_OPENAI_MAX_OUTPUT_TOKENS  OpenAI response cap (default 1024)
-IC_OPENAI_MAX_CALLS    OpenAI generation attempts per session (default 10)
-IC_OPENAI_DISABLE_REASONING  Request none when supported (default 1)
+ANTHROPIC_API_KEY      Claude API key for CLI use (or an `ant auth login` profile)
+IC_OPENAI_MAX_OUTPUT_TOKENS  Cloud response cap for OpenAI and Claude (default 1024)
+IC_OPENAI_MAX_CALLS    Cloud generation attempts per session (default 10)
+IC_OPENAI_DISABLE_REASONING  Skip cloud reasoning when supported (default 1)
 IC_GENERATION_BASE_URL Generation endpoint, overriding IC_LMSTUDIO_BASE_URL for generation
 IC_LMSTUDIO_BASE_URL    LM Studio embeddings and legacy generation URL (default http://127.0.0.1:1234/v1)
 IC_LMSTUDIO_MODEL       Legacy generation model (default qwen/qwen3.8-27b)
@@ -40,6 +41,10 @@ LM_STUDIO_PROVIDER = "lm-studio"
 OPENAI_PROVIDER = "openai"
 DEFAULT_OPENAI_MODEL = "gpt-5.4-mini"
 OPENAI_BASE_URL = "https://api.openai.com/v1"
+ANTHROPIC_PROVIDER = "anthropic"
+DEFAULT_ANTHROPIC_MODEL = "claude-sonnet-5-5"
+ANTHROPIC_BASE_URL = "https://api.anthropic.com"
+CLOUD_PROVIDERS = (OPENAI_PROVIDER, ANTHROPIC_PROVIDER)
 LOOPBACK_HOSTS = ("127.0.0.1", "::1", "localhost")
 DEFAULT_EMBEDDING_MODEL = "text-embedding-nomic-embed-text-v1.5"
 DEFAULT_EMBEDDING_BATCH_SIZE = 16
@@ -114,20 +119,22 @@ class Settings:
     openai_max_calls: int = 10
 
     def __post_init__(self) -> None:
-        if self.generation_provider not in (LM_STUDIO_PROVIDER, OPENAI_PROVIDER):
-            raise ValueError("IC_GENERATION_PROVIDER must be 'lm-studio' or 'openai'.")
-        if self.uses_openai and (not 16 <= self.max_tokens <= 128_000 or self.openai_max_calls < 1):
-            raise ValueError("OpenAI requires 16–128000 output tokens and a positive session call limit.")
+        if self.generation_provider not in (LM_STUDIO_PROVIDER, *CLOUD_PROVIDERS):
+            raise ValueError("IC_GENERATION_PROVIDER must be 'lm-studio', 'openai' or 'anthropic'.")
+        if self.uses_cloud and (not 16 <= self.max_tokens <= 128_000 or self.openai_max_calls < 1):
+            raise ValueError("Cloud generation requires 16–128000 output tokens and a positive session call limit.")
         if self.backend not in ("native", "openai"):
             raise ValueError("IC_LMSTUDIO_BACKEND must be 'native' or 'openai'.")
 
     @property
-    def uses_openai(self) -> bool:
-        return self.generation_provider == OPENAI_PROVIDER
+    def uses_cloud(self) -> bool:
+        return self.generation_provider in CLOUD_PROVIDERS
 
     @property
     def generation_base_url(self) -> str:
-        return OPENAI_BASE_URL if self.uses_openai else self.generation_endpoint or self.base_url
+        if self.generation_provider == ANTHROPIC_PROVIDER:
+            return ANTHROPIC_BASE_URL
+        return OPENAI_BASE_URL if self.uses_cloud else self.generation_endpoint or self.base_url
 
     @classmethod
     def from_env(cls, config_path: Path = Path("pyproject.toml")) -> Settings:
@@ -138,11 +145,12 @@ class Settings:
         except FileNotFoundError:
             config = {}
         provider = _env_str("IC_GENERATION_PROVIDER", LM_STUDIO_PROVIDER)
-        cloud = provider == OPENAI_PROVIDER
+        cloud = provider in CLOUD_PROVIDERS
+        default_cloud_model = DEFAULT_ANTHROPIC_MODEL if provider == ANTHROPIC_PROVIDER else DEFAULT_OPENAI_MODEL
         local_model = _env_str("IC_LMSTUDIO_MODEL", config.get("model", "qwen/qwen3.8-27b"))
         return cls(
             base_url=_env_str("IC_LMSTUDIO_BASE_URL", "http://127.0.0.1:1234/v1"),
-            model=_env_str("IC_GENERATION_MODEL", DEFAULT_OPENAI_MODEL if cloud else local_model),
+            model=_env_str("IC_GENERATION_MODEL", default_cloud_model if cloud else local_model),
             api_key=_env_str("IC_LMSTUDIO_API_KEY", "lm-studio"),
             temperature=_env_float("IC_TEMPERATURE", float(config.get("temperature", 0.4))),
             max_tokens=(_env_int("IC_OPENAI_MAX_OUTPUT_TOKENS", 1024) if cloud

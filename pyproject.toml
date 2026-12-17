@@ -9,6 +9,7 @@ dependencies = [
     "httpx2>=2.16.0",
     "lmstudio>=1.5,<2",
     "numpy>=2.2",
+    "anthropic>=1",
 ]
 
 [project.scripts]

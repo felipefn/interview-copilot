@@ -77,13 +77,13 @@ def run_diagnostics(args: list[str]) -> int:
             if options.verify_openai:
                 from contextlib import closing
 
-                from .llm.openai_provider import OpenAIProvider
+                from .llm.cloud import cloud_provider
 
                 settings = Settings.from_env()
-                if not settings.uses_openai:
+                if not settings.uses_cloud:
                     result["openai_status"] = "not_selected"
                 else:
-                    with closing(OpenAIProvider(settings)) as provider:
+                    with closing(cloud_provider(settings)) as provider:
                         availability = provider.availability()
                     result["openai_status"] = getattr(availability.error, "code", availability.status.value)
                     result["openai_detail"] = availability.detail

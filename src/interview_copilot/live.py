@@ -27,7 +27,7 @@ from uuid import NAMESPACE_OID, uuid5
 
 from .answer_presentation import EnglishLevel, add_presentation_arguments
 
-from .config import OPENAI_PROVIDER, Settings
+from .config import CLOUD_PROVIDERS, Settings
 from .conversation import ConversationContextManager
 from .live_protocol import (
     AnswerCancelled,
@@ -59,7 +59,8 @@ from .live_protocol import (
 from .live_terminal import LiveTerminal, TerminalSessionOutput
 from .llm.client import LLMClient, LLMError, describe_failure
 from .llm.cloud import CloudSharing, add_cloud_arguments
-from .llm.openai_provider import OpenAIError, OpenAIProvider
+from .llm.cloud import cloud_provider
+from .llm.openai_provider import OpenAIError
 from .llm.streaming import StreamMetrics
 from .rag.inspection import GenerationInspection
 from .question_detection import (
@@ -173,7 +174,7 @@ class GenerationTrigger:
         segments = segment_ids or (generation.segment_id,)
         session_id = self._output.session_id if isinstance(self._output, JsonSessionOutput) else None
         question_id = _live_question_id(session_id, segments[0]) if session_id is not None else None
-        if self._configuration is not None and self._configuration.provider == OPENAI_PROVIDER:
+        if self._configuration is not None and self._configuration.provider in CLOUD_PROVIDERS:
             if request_id is not None:
                 self._cloud_requests.add(request_id)
             if self._recent_cloud_question is not None:
@@ -302,7 +303,7 @@ class GenerationTrigger:
                         question = self._questions.get(generation.id)
                         if question is not None and metrics.fixed_question is None:
                             question.interpreted = payload.text
-                        if self._configuration is not None and self._configuration.provider == OPENAI_PROVIDER:
+                        if self._configuration is not None and self._configuration.provider in CLOUD_PROVIDERS:
                             current = self._recent_cloud_question
                             stamp = snapshot[-1].timestamp_ms
                             if current is None or stamp >= current[0]:
@@ -668,7 +669,9 @@ def run_live(args: list[str]) -> int:
                         help=f"maximum evidence chunks and retrieval candidates per query (default: {DEFAULT_TOP_K})")
     add_presentation_arguments(parser)
     add_cloud_arguments(parser)
-    parser.add_argument("--openai-key-stdin", action="store_true", help=argparse.SUPPRESS)
+    # One private credential line for the cloud provider; an empty line lets Claude use `ant auth login`.
+    parser.add_argument("--openai-key-stdin", "--cloud-key-stdin", dest="openai_key_stdin", action="store_true",
+                        help=argparse.SUPPRESS)
     parser.add_argument("--no-rag", action="store_true", help="skip technical retrieval while keeping the profile")
     parser.add_argument("--vocabulary-dir", type=Path, default=DEFAULT_VOCABULARY,
                         help="directory with the mobile, ai and shared vocabulary files")
@@ -713,14 +716,14 @@ def run_live(args: list[str]) -> int:
                     ))
 
                 state = await _run_in_worker(pool, prepare_session)
-                client = (OpenAIProvider(state.settings, sharing, api_key=credential) if state.settings.uses_openai
+                client = (cloud_provider(state.settings, sharing, api_key=credential) if state.settings.uses_cloud
                           else LLMClient(state.settings, context_window=state.runtime.context_window))
 
                 async def stream(snapshot: Snapshot, request: StreamMetrics, emit: Callable[[Payload], None]):
                     prepared = await _run_in_worker(pool, lambda: state.prepare(snapshot, inspector=request.inspector,
                                                                                fixed_question=request.fixed_question,
                                                                                recent_question=request.recent_question))
-                    if protocol is not None or state.settings.uses_openai:
+                    if protocol is not None or state.settings.uses_cloud:
                         emit(QuestionNormalized(prepared.question, prepared.intent_kinds))
                     technical = prepared.prompt.technical
                     professional = prepared.prompt.professional
@@ -760,7 +763,7 @@ def run_live(args: list[str]) -> int:
                     configuration = GenerationConfiguration(options.profile, state.settings.model, options.answer_style.value,
                                                             options.english_level, options.technical_depth.value,
                                                             options.interview_type.value,
-                                                            OPENAI_PROVIDER if state.settings.uses_openai else None)
+                                                            state.settings.generation_provider if state.settings.uses_cloud else None)
                     yield SessionPipeline(options.profile, state.settings.model, technique, stream, inspection, configuration)
                 finally:
                     await client.aclose()

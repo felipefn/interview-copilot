@@ -18,6 +18,7 @@ public protocol BackendClient: AnyObject {
 public final class BackendProcessClient: BackendClient {
     private let resolve: (SessionConfiguration) throws -> BackendLaunch
     private let readOpenAIKey: () throws -> String?
+    private let readClaudeKey: () throws -> String?
     private var process: Process?
     private var input: Pipe?
     private var shutdownTask: Task<Void, Never>?
@@ -29,21 +30,29 @@ public final class BackendProcessClient: BackendClient {
 
     init(
         readOpenAIKey: @escaping () throws -> String? = { try OpenAICredentials().read() },
+        readClaudeKey: @escaping () throws -> String? = { try OpenAICredentials.anthropic.read() },
         resolve: @escaping (SessionConfiguration) throws -> BackendLaunch
     ) {
         self.resolve = resolve
         self.readOpenAIKey = readOpenAIKey
+        self.readClaudeKey = readClaudeKey
     }
 
     public func launch(_ configuration: SessionConfiguration) throws -> AsyncThrowingStream<BackendMessage, any Error> {
         precondition(process == nil, "Create a new backend client for each session")
         let launch = try resolve(configuration)
         let openAIKey: String?
-        if configuration.provider == .openAI {
+        switch configuration.provider {
+        case .openAI:
             guard let key = try readOpenAIKey() else { throw BackendLaunchError.missingOpenAIKey }
             guard OpenAICredentials.valid(key) else { throw OpenAICredentials.CredentialError.invalid }
             openAIKey = key
-        } else {
+        case .anthropic:
+            // Without a saved key, an empty line lets the backend use `ant auth login` credentials.
+            let key = try readClaudeKey() ?? ""
+            guard key.isEmpty || OpenAICredentials.valid(key) else { throw OpenAICredentials.CredentialError.invalid }
+            openAIKey = key
+        case .lmStudio:
             openAIKey = nil
         }
         let process = Process()

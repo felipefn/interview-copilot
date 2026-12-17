@@ -380,7 +380,7 @@ class PrivacyTests(unittest.TestCase):
         provider = OpenAIProvider(settings(), ALLOW, api_key=KEY)
         attach_sync(provider, lambda request: requests.append(request) or event_response(DELTA + terminal()))
         output = StringIO()
-        with (patch("interview_copilot.rag.answer.OpenAIProvider", return_value=provider) as factory,
+        with (patch("interview_copilot.rag.answer.cloud_provider", return_value=provider) as factory,
               patch("interview_copilot.rag.answer.retrieve_for_answer", return_value=AnswerRetrieval("bm25")) as retrieval,
               redirect_stdout(output)):
             with self.assertRaises(CloudPermissionError):

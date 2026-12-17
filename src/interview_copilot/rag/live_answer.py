@@ -16,6 +16,7 @@ from ..config import Settings, is_http_loopback
 from ..llm.client import LLMClient, LLMError
 from ..llm.cloud import CloudSharing
 from ..llm.metrics import CloudMetrics
+from ..llm.anthropic_provider import AnthropicProvider
 from ..llm.openai_provider import OpenAIProvider
 from ..llm.prompts import Message
 from ..llm.streaming import StreamMetrics
@@ -103,7 +104,7 @@ class LiveAnswerSession:
         self, snapshot: Sequence[TranscriptionEvent], inspector: GenerationInspection | None,
         policy_version: Literal[1, 2], fixed_question: str | None, recent_question: str | None,
     ) -> PreparedLiveAnswer:
-        cloud = self.settings.uses_openai
+        cloud = self.settings.uses_cloud
         if cloud:
             self._sharing.require_question()
         question, history = select_live_question(snapshot)
@@ -251,7 +252,7 @@ def open_live_answer_session(
     english_level: EnglishLevel = EnglishLevel.C1, technical_depth: TechnicalDepth = TechnicalDepth.ADAPTIVE,
     interview_type: InterviewType = InterviewType.MIXED, sharing: CloudSharing = CloudSharing(),
 ) -> Iterator[LiveAnswerSession]:
-    if settings.uses_openai:
+    if settings.uses_cloud:
         sharing.require_question()
         if not sharing.professional_records:
             candidate_path = job_path = None
@@ -285,7 +286,7 @@ def open_live_answer_session(
                 def technical(query: str) -> AnswerRetrieval:
                     return session.search(query, top_k=top_k)
 
-        if not settings.uses_openai:
+        if not settings.uses_cloud:
             with closing(LLMClient(settings)) as client:
                 settings = replace(settings, model=client.warm_model())
         runtime = stack.enter_context(token_runtime(
@@ -307,7 +308,7 @@ class LiveAnswerTiming:
 
 
 async def stream_live_answer(
-    prepared: PreparedLiveAnswer, client: LLMClient | OpenAIProvider, triggered_at: float, report: Callable[[str], None] | None,
+    prepared: PreparedLiveAnswer, client: LLMClient | OpenAIProvider | AnthropicProvider, triggered_at: float, report: Callable[[str], None] | None,
     *, on_timing: Callable[[LiveAnswerTiming], None] | None = None, inspector: GenerationInspection | None = None,
 ) -> AsyncGenerator[str, None]:
     if report is not None:
@@ -330,7 +331,7 @@ async def stream_live_answer(
     disclosure = grounding.disclosure(grounding.style) if grounding else ""
     output = AnswerOutput(prepared.question, (entry.label for entry in entries), disclosure=disclosure)
     metrics = StreamMetrics(inspector=inspector)
-    if inspector is not None and isinstance(client, OpenAIProvider):
+    if inspector is not None and isinstance(client, (OpenAIProvider, AnthropicProvider)):
         inspector.model.update(provider=client.model.provider_id, requested_model=client.model.model_id)
     first_visible = final_ms = None
     cited = cited_sources = ()

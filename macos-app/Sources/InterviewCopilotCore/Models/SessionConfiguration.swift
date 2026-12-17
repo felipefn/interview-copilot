@@ -27,9 +27,17 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
     }
 
     public enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
-        case lmStudio = "lm-studio", openAI = "openai"
+        case lmStudio = "lm-studio", openAI = "openai", anthropic
         public var id: String { rawValue }
-        public var title: String { self == .lmStudio ? "LM Studio — Local" : "OpenAI — Cloud" }
+        public var title: String {
+            switch self {
+            case .lmStudio: "LM Studio — Local"
+            case .openAI: "OpenAI — Cloud"
+            case .anthropic: "Claude — Cloud"
+            }
+        }
+        public var isCloud: Bool { self != .lmStudio }
+        public var serviceName: String { self == .anthropic ? "Claude API" : "OpenAI" }
     }
 
     /// The app attaches these selections only to a launch the user authorizes.
@@ -93,11 +101,16 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
     public var provider: Provider = .lmStudio
     public var model: Model = .qwen9B
     public var openAIModel = "gpt-5.4-mini"
+    public var anthropicModel = "claude-sonnet-5-5"
     public var openAIMaxOutputTokens = 1024
     public var openAIMaxCalls = 10
     public var cloudSharing: CloudSharing?
     public var generationModel: String {
-        provider == .openAI && !demo ? openAIModel.trimmingCharacters(in: .whitespacesAndNewlines) : model.rawValue
+        switch provider {
+        case _ where demo, .lmStudio: model.rawValue
+        case .openAI: openAIModel.trimmingCharacters(in: .whitespacesAndNewlines)
+        case .anthropic: anthropicModel.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
     }
 
     var hasValidCloudLimits: Bool { (16...128_000).contains(openAIMaxOutputTokens) && openAIMaxCalls > 0 }
@@ -132,7 +145,7 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case profile, interviewType, provider, model, api, endpoint, autoQuestion, normalizeTechnicalTerms, questionSilenceMS
         case audioSourceId, rag, answerStyle, englishLevel, technicalDepth, translation, project, launcher, candidate, jobDescription
-        case openAIModel, openAIMaxOutputTokens, openAIMaxCalls
+        case openAIModel, openAIMaxOutputTokens, openAIMaxCalls, anthropicModel
     }
 
     public init(from decoder: any Decoder) throws {
@@ -145,6 +158,7 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
         provider = read(.provider, provider)
         model = read(.model, model)
         openAIModel = read(.openAIModel, openAIModel)
+        anthropicModel = read(.anthropicModel, anthropicModel)
         openAIMaxOutputTokens = read(.openAIMaxOutputTokens, openAIMaxOutputTokens)
         openAIMaxCalls = read(.openAIMaxCalls, openAIMaxCalls)
         api = read(.api, api)

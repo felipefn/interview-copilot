@@ -1,23 +1,28 @@
 import Foundation
 import Security
 
+/// An API key in macOS Keychain. The default service holds the OpenAI key.
 public struct OpenAICredentials: Sendable {
-    public init() {}
+    let service: String
+
+    public init(service: String = "com.interviewcopilot.openai") { self.service = service }
+
+    public static let anthropic = OpenAICredentials(service: "com.interviewcopilot.anthropic")
 
     public enum CredentialError: LocalizedError {
         case invalid, unavailable
 
         public var errorDescription: String? {
             switch self {
-            case .invalid: "Enter an OpenAI API key without spaces."
-            case .unavailable: "Could not access the OpenAI credential in macOS Keychain."
+            case .invalid: "Enter an API key without spaces."
+            case .unavailable: "Could not access the API credential in macOS Keychain."
             }
         }
     }
 
     private var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: "com.interviewcopilot.openai",
+         kSecAttrService as String: service,
          kSecAttrAccount as String: "api-key",
          kSecAttrSynchronizable as String: false]
     }

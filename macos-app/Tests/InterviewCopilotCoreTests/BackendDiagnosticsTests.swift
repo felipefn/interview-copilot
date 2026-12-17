@@ -381,6 +381,29 @@ private func reply(to request: URLRequest, status: Int = 200, body: String = "")
     #expect(offline[.openAI]?.message.contains("Could not connect") == true)
 }
 
+@Test @MainActor func claudeLaunchUsesTheCloudGateAndKeepsTheModelChoice() throws {
+    let fixture = TemporaryBackend()
+    defer { fixture.remove() }
+    var configuration = try fixture.configuration()
+    configuration.provider = .anthropic
+    configuration.anthropicModel = "claude-haiku-5-5"
+    #expect(throws: BackendLaunchError.cloudConsentRequired) { try BackendLaunch.resolve(configuration) }
+    configuration.cloudSharing = .init()
+    let launch = try BackendLaunch.resolve(configuration)
+    #expect(launch.arguments.contains("--cloud-authorized"))
+    #expect(launch.arguments.contains("--openai-key-stdin"))
+    #expect(launch.environment["IC_GENERATION_PROVIDER"] == "anthropic")
+    #expect(launch.environment["IC_GENERATION_MODEL"] == "claude-haiku-5-5")
+    #expect(launch.environment["OPENAI_API_KEY"] == nil)
+    let restored = try JSONDecoder().decode(SessionConfiguration.self, from: JSONEncoder().encode(configuration))
+    #expect(restored.provider == .anthropic && restored.anthropicModel == "claude-haiku-5-5")
+    var local = configuration
+    local.provider = .lmStudio
+    var environment = ["ANTHROPIC_API_KEY": "fixture-key"]
+    BackendLaunch.configureGeneration(local, endpoint: nil, environment: &environment)
+    #expect(environment["ANTHROPIC_API_KEY"] == nil)
+}
+
 @Test @MainActor func openAILaunchRequiresSessionConsentAndKeepsSettingsNonSecret() throws {
     let fixture = TemporaryBackend()
     defer { fixture.remove() }

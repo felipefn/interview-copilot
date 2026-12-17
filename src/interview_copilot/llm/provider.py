@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Protocol
 
-from ..config import OPENAI_PROVIDER
+from ..config import CLOUD_PROVIDERS
 from .errors import LLMError
 from .prompts import Message
 
@@ -164,7 +164,7 @@ def _text_request(
     provider: GenerationProvider, messages: Sequence[Message], *, authorized_cloud: bool,
 ) -> GenerationRequest:
     if provider.capabilities.execution is not ExecutionLocation.LOCAL and not (
-        authorized_cloud and provider.model.provider_id == OPENAI_PROVIDER
+        authorized_cloud and provider.model.provider_id in CLOUD_PROVIDERS
     ):
         raise LLMError("Answer generation requires a local provider.")
     return GenerationRequest(messages, provider.options)

@@ -16,7 +16,7 @@ from ..answer_presentation import AnswerPresentation, PresentedQuestion
 from ..config import Settings, is_http_loopback
 from ..llm.client import LLMClient, LLMError
 from ..llm.cloud import CloudSharing
-from ..llm.openai_provider import OpenAIProvider
+from ..llm.cloud import cloud_provider
 from ..llm.prompts import Message
 from ..llm.streaming import StreamMetrics
 from .answer_output import AnswerOutput
@@ -62,7 +62,7 @@ def load_professional_inputs(
 ) -> tuple[CandidateProfile | None, str]:
     if candidate_path is None:
         return None, ""
-    if not settings.uses_openai and not is_http_loopback(settings.generation_base_url):
+    if not settings.uses_cloud and not is_http_loopback(settings.generation_base_url):
         raise ValueError("Professional context requires an LM Studio endpoint on local HTTP loopback")
     candidate = load_candidate(candidate_path)
     vacancy = read_job_description(job_path) if job_path is not None else ""
@@ -132,12 +132,12 @@ def run_answer(
         raise ValueError(f"Unknown interview profile {profile!r}. Available profiles: {', '.join(sorted(profiles))}")
     selected_profile = profiles[profile]
     settings = settings or Settings.from_env()
-    cloud = settings.uses_openai
+    cloud = settings.uses_cloud
     if cloud:
         sharing.require_question()
         question = understand_question(question).question
         if not no_rag and answer_strategy(profile, strategy) in ("hybrid", "semantic") and not is_http_loopback(settings.base_url):
-            raise ValueError("OpenAI sessions require a local HTTP embeddings endpoint")
+            raise ValueError("Cloud sessions require a local HTTP embeddings endpoint")
         if not sharing.professional_records:
             candidate_path = job_path = None
     inspector = None
@@ -230,7 +230,7 @@ def run_answer(
     try:
         with ExitStack() as stack:
             if excerpt is None:
-                provider = (OpenAIProvider(settings, sharing) if cloud
+                provider = (cloud_provider(settings, sharing) if cloud
                             else LLMClient(settings, context_window=runtime.context_window))
                 client = stack.enter_context(closing(provider))
                 stream = stack.enter_context(closing(client.stream_messages(messages, metrics)))

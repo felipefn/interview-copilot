@@ -11,13 +11,15 @@ O contrato Python `GenerationProvider` identifica o provedor e o modelo, recebe 
 
 `OpenAIProvider` implementa o mesmo contrato por meio da Responses API oficial. Só conclui a geração após `response.completed`. Incompletude, recusa, falha e EOF sem confirmação preservam o desfecho de erro do aplicativo. O cancelamento fecha o stream. Os limites de saída e de chamadas são independentes da configuração local. [Avaliação e validação manual](../evaluation/openai-provider/REPORT.md)
 
+`AnthropicProvider` implementa o mesmo contrato pela Messages API, com o SDK oficial `anthropic`. Recebe o texto por streaming e só conclui no `message_stop` com `stop_reason` `end_turn`. `max_tokens`, `refusal` e encerramento sem confirmação viram erros. Usa `effort: low` para respostas faladas. Com reasoning desligado, envia `thinking` `disabled` no Haiku 5.5 e `between_tools` no Sonnet 5.5. No Opus 5.5, que não desliga o thinking, e no Sonnet 5.5 com reasoning ativo, ativa o fallback de recusa `fallbacks: "default"` do servidor. A credencial vem do Keychain do app ou, sem chave salva, de `ANTHROPIC_API_KEY` ou de um login `ant auth login`. Os limites de saída e de chamadas por sessão são os mesmos da OpenAI.
+
 Os dois transportes LM Studio usam o provedor `lm-studio`. `openai` em `IC_LMSTUDIO_BACKEND` seleciona o protocolo compatível do LM Studio. Os padrões de modelos, prompts e opções por transporte continuam os mesmos.
 
 ## Configuração
 
 | Campo | Configuração Python | Compatibilidade |
 | --- | --- | --- |
-| Provedor | `IC_GENERATION_PROVIDER` | `lm-studio` é o padrão. `openai` seleciona OpenAI Cloud. |
+| Provedor | `IC_GENERATION_PROVIDER` | `lm-studio` é o padrão. `openai` seleciona OpenAI Cloud e `anthropic` seleciona a Claude API (padrão `claude-sonnet-5-5`). |
 | Modelo | `IC_GENERATION_MODEL` | LM Studio usa `IC_LMSTUDIO_MODEL` e então o padrão de projeto. A opção Cloud usa `gpt-5.4-mini` por padrão. |
 | Endpoint local de geração | `IC_GENERATION_BASE_URL` | LM Studio usa `IC_LMSTUDIO_BASE_URL` na ausência de override. OpenAI usa o endpoint oficial fixo. |
 | Endpoint de embeddings | `IC_LMSTUDIO_BASE_URL` | Mantém a configuração e o modelo `IC_EMBEDDING_MODEL` existentes. |

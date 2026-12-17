@@ -30,6 +30,12 @@ struct SidebarView: View {
                             Picker("Model", selection: $model.configuration.model) {
                                 ForEach(SessionConfiguration.Model.allCases) { Text($0.title).tag($0) }
                             }
+                        } else if model.configuration.provider == .anthropic {
+                            Picker("Model", selection: $model.configuration.anthropicModel) {
+                                Text("Claude Haiku 5.5 — fastest").tag("claude-haiku-5-5")
+                                Text("Claude Sonnet 5.5 — balanced").tag("claude-sonnet-5-5")
+                                Text("Claude Opus 5.5 — slower").tag("claude-opus-5-5")
+                            }
                         } else {
                             TextField("OpenAI model ID", text: $model.configuration.openAIModel)
                         }
@@ -79,13 +85,14 @@ struct SidebarView: View {
                     }
                     .disabled(model.configuration.demo)
 
-                    if model.configuration.provider == .openAI && !model.configuration.demo {
-                        OpenAISettings(model: model)
+                    if model.configuration.provider.isCloud && !model.configuration.demo {
+                        CloudSettings(model: model, provider: model.configuration.provider)
+                            .id(model.configuration.provider)
                     }
 
                     Section("Backend") {
                         if model.configuration.provider == .lmStudio || model.configuration.rag {
-                            TextField(model.configuration.provider == .openAI ? "Local embeddings URL" : "LM Studio URL",
+                            TextField(model.configuration.provider.isCloud ? "Local embeddings URL" : "LM Studio URL",
                                       text: $model.configuration.endpoint)
                                 .textFieldStyle(.roundedBorder)
                             if !model.hasValidEndpoint {
@@ -162,7 +169,7 @@ struct SidebarView: View {
             Divider()
             Button {
                 if model.canStart {
-                    if model.configuration.provider == .openAI && !model.configuration.demo {
+                    if model.configuration.provider.isCloud && !model.configuration.demo {
                         cloudSharing = SessionConfiguration.CloudSharing()
                         confirmCloud = true
                     } else {
@@ -184,8 +191,9 @@ struct SidebarView: View {
         }
         .sheet(isPresented: $confirmCloud) {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Authorize OpenAI for this session").font(.headline)
-                Text("Start only for interview practice or when you have permission to use assistance. OpenAI will process the selected data and API usage may incur charges.")
+                let service = model.configuration.provider.serviceName
+                Text("Authorize \(service) for this session").font(.headline)
+                Text("Start only for interview practice or when you have permission to use assistance. \(service) will process the selected data and API usage may incur charges.")
                 Group {
                     Toggle("Interpreted question", isOn: $cloudSharing.question)
                     Toggle("Recent question for follow-ups", isOn: $cloudSharing.recentContext)
@@ -194,7 +202,7 @@ struct SidebarView: View {
                     Toggle("Confirmed professional records", isOn: $cloudSharing.professionalRecords)
                         .disabled(model.configuration.candidate == nil)
                 }
-                Text("OpenAI’s API retention policies still apply.")
+                Text("\(service) retention policies still apply.")
                     .font(.caption).foregroundStyle(.secondary)
                 HStack {
                     Spacer()
@@ -233,16 +241,17 @@ struct SidebarView: View {
     }
 }
 
-private struct OpenAISettings: View {
+private struct CloudSettings: View {
     @Bindable var model: SessionViewModel
+    let provider: SessionConfiguration.Provider
     @State private var key = ""
     @State private var hasKey = false
     @State private var message: String?
     @State private var confirmRemoval = false
-    private let credentials = OpenAICredentials()
+    private var credentials: OpenAICredentials { provider == .anthropic ? .anthropic : OpenAICredentials() }
 
     var body: some View {
-        Section("OpenAI") {
+        Section(provider.serviceName) {
             SecureField(hasKey ? "Replacement API key" : "API key", text: $key)
             HStack {
                 Button(hasKey ? "Replace Key" : "Save Key") {
@@ -262,6 +271,10 @@ private struct OpenAISettings: View {
             }
             Button("Verify Key and Model") { Task { await model.checkBackend() } }
                 .disabled(!hasKey || model.isCheckingBackend)
+            if provider == .anthropic && !hasKey {
+                Text("Without a saved key, the session uses `ant auth login` credentials from Terminal. Credits are bought under Billing in the Claude Console.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             if let message {
                 Text(message).font(.caption).foregroundStyle(.secondary)
             }
@@ -276,7 +289,7 @@ private struct OpenAISettings: View {
                 message = error.localizedDescription
             }
         }
-        .confirmationDialog("Remove the saved OpenAI key?", isPresented: $confirmRemoval,
+        .confirmationDialog("Remove the saved \(provider.serviceName) key?", isPresented: $confirmRemoval,
                             titleVisibility: .visible) {
             Button("Remove Key", role: .destructive) {
                 do {

@@ -123,7 +123,7 @@ class SwiftTranscriptionSource:
             process = await asyncio.create_subprocess_exec(
                 str(self.binary), "list-audio-sources", "--json",
                 stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE,
-                env={key: value for key, value in os.environ.items() if key != "OPENAI_API_KEY"},
+                env={key: value for key, value in os.environ.items() if key not in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY")},
             )
         except OSError as error:
             raise AudioCaptureError("audio_source_discovery_failed", "Could not start the Swift audio discovery CLI.") from error
@@ -183,7 +183,7 @@ class SwiftTranscriptionSource:
                 stdin=asyncio.subprocess.DEVNULL,
                 stdout=asyncio.subprocess.PIPE,
                 start_new_session=True,
-                env={key: value for key, value in os.environ.items() if key != "OPENAI_API_KEY"},
+                env={key: value for key, value in os.environ.items() if key not in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY")},
             )
         except OSError as error:
             raise TranscriptionError(f"Could not start Swift CLI {self.binary}: {error.strerror or error}") from error

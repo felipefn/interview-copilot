@@ -5,7 +5,7 @@ public struct BackendDiagnostic: Equatable, Sendable {
         public enum Component: String, Sendable {
             case session = "Session settings", project = "Project", launcher = "Python or uv", capture = "Swift Capture", server = "LM Studio"
             case generation = "Generation model", embeddings = "Embedding model", candidate = "Candidate profile"
-            case openAI = "OpenAI"
+            case openAI = "OpenAI", claude = "Claude API"
             case job = "Job description", audio = "Audio source"
         }
 
@@ -63,15 +63,17 @@ enum BackendDiagnostics {
         _ configuration: SessionConfiguration,
         load: Load,
         readOpenAIKey: @Sendable () throws -> String? = { try OpenAICredentials().read() },
+        readClaudeKey: @Sendable () throws -> String? = { try OpenAICredentials.anthropic.read() },
         command: Command = { try await DiagnosticCommand.run($0, $1, in: $2, environment: $3) }
     ) async -> BackendDiagnostic {
         var localEnvironment = ProcessInfo.processInfo.environment
         let key = localEnvironment.removeValue(forKey: "IC_LMSTUDIO_API_KEY")
         localEnvironment.removeValue(forKey: "OPENAI_API_KEY")
+        localEnvironment.removeValue(forKey: "ANTHROPIC_API_KEY")
         let environment = localEnvironment
-        let cloud = configuration.provider == .openAI
+        let cloud = configuration.provider.isCloud
         async let localCatalog = cloud && !configuration.rag ? nil : catalog(configuration, key: key, load: load)
-        async let cloudChecks = cloud ? openAICheck(configuration, readKey: readOpenAIKey, load: load) : nil
+        async let cloudChecks = cloudCheck(configuration, readOpenAIKey: readOpenAIKey, readClaudeKey: readClaudeKey, load: load)
 
         let home = FileManager.default.homeDirectoryForCurrentUser
         let project = try? BackendLaunch.project(configuration.project, home: home, bundle: Bundle.main.bundleURL)
@@ -149,6 +151,75 @@ enum BackendDiagnostics {
             checks.append(Check(.session, .failed, BackendLaunchError.invalidSilenceInterval.localizedDescription))
         }
         return BackendDiagnostic(checks: checks)
+    }
+
+    private static func cloudCheck(
+        _ configuration: SessionConfiguration, readOpenAIKey: () throws -> String?,
+        readClaudeKey: () throws -> String?, load: Load
+    ) async -> (server: Check, generation: Check)? {
+        switch configuration.provider {
+        case .lmStudio: nil
+        case .openAI: await openAICheck(configuration, readKey: readOpenAIKey, load: load)
+        case .anthropic: await claudeCheck(configuration, readKey: readClaudeKey, load: load)
+        }
+    }
+
+    /// Reads model metadata only, which the Claude API does not bill.
+    private static func claudeCheck(
+        _ configuration: SessionConfiguration, readKey: () throws -> String?, load: Load
+    ) async -> (server: Check, generation: Check) {
+        let unchecked = Check(.generation, .notChecked, "Model access could not be verified.")
+        let key: String
+        do {
+            guard let saved = try readKey() else {
+                return (Check(.claude, .notChecked,
+                              "No key saved. The session uses `ant auth login` or ANTHROPIC_API_KEY credentials when present."),
+                        Check(.generation, .notChecked, "Model access is verified when the session starts."))
+            }
+            guard OpenAICredentials.valid(saved) else { throw OpenAICredentials.CredentialError.invalid }
+            key = saved
+        } catch {
+            return (Check(.claude, .failed, "Could not read a valid Claude API key from macOS Keychain."), unchecked)
+        }
+        let model = configuration.generationModel
+        guard SessionConfiguration.validOpenAIModel(model),
+              let url = URL(string: "https://api.anthropic.com/v1/models/" + model) else {
+            return (Check(.claude, .notChecked, "Enter a valid model ID to verify the credential."),
+                    Check(.generation, .failed, BackendLaunchError.invalidOpenAIModel.localizedDescription))
+        }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
+        request.setValue(key, forHTTPHeaderField: "x-api-key")
+        request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await load(request)
+        } catch {
+            return (Check(.claude, .failed, "Could not connect to the Claude API. Check the network and try again."), unchecked)
+        }
+        guard let http = response as? HTTPURLResponse else {
+            return (Check(.claude, .failed, "The Claude API returned an invalid response."), unchecked)
+        }
+        let reached = Check(.claude, .passed, "The Claude API model endpoint answered the request.")
+        switch http.statusCode {
+        case 200:
+            guard let entry = try? JSONDecoder().decode(ModelCatalog.Entry.self, from: data), entry.id == model else {
+                return (Check(.claude, .failed, "The Claude API returned invalid model metadata."), unchecked)
+            }
+            return (reached, Check(.generation, .passed, "The model is accessible to this key. Generation was not tested."))
+        case 401:
+            return (Check(.claude, .failed, "The Claude API rejected the credential. Replace or verify the API key."), unchecked)
+        case 403:
+            return (Check(.claude, .failed, "The Claude API denied access. Check workspace and key permissions."), unchecked)
+        case 404:
+            return (reached, Check(.generation, .failed, "The selected model is unavailable to this Claude API account."))
+        case 429:
+            return (Check(.claude, .failed, "The Claude API rate limited the credential check."), unchecked)
+        case 500...599:
+            return (Check(.claude, .failed, "The Claude API reported a service error (HTTP \(http.statusCode))."), unchecked)
+        default:
+            return (Check(.claude, .failed, "The Claude API model check returned HTTP \(http.statusCode)."), unchecked)
+        }
     }
 
     private static func openAICheck(
