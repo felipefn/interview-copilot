@@ -161,3 +161,12 @@ func extractsLocalPDFPagesAndKeepsSourceReferences(pageCount: Int) async throws 
     #expect(records.contains { $0.kind == nil && $0.details.contains("Mobile engineer building fictional apps.") })
     #expect(records.last?.kind == .professionalSkill)
 }
+
+@Test func personalAnswerIsConfirmableAndKeepsTheBackendName() throws {
+    var record = ProfileRecord(kind: .personalAnswer)
+    record.title = "Salary expectation"
+    record.details = "Open to discuss a fictional range."
+    #expect(record.canConfirm)
+    let json = try #require(String(data: JSONEncoder().encode(record), encoding: .utf8))
+    #expect(json.contains("\"personal_answer\""))
+}

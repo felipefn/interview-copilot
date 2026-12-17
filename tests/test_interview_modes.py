@@ -152,3 +152,29 @@ class InterviewDeliveryTests(unittest.IsolatedAsyncioTestCase):
         model.astream_messages.assert_not_called()
         timing, = timings
         self.assertIsNone(timing.generation_ms)
+
+
+SALARY = ProfessionalRecord("salary", "personal_answer", "Salary expectation", ("ai",), (),
+                            "Between 18 and 22 thousand BRL per month as a contractor, open to discuss.", (), "", "", False)
+START = ProfessionalRecord("start", "personal_answer", "Availability to start", ("ai",), (),
+                           "I can start 30 days after an offer.", (), "", "", False)
+
+
+class PersonalAnswerTests(unittest.TestCase):
+    candidate = CandidateProfile("", "", (FIRST, SECOND, SALARY, START))
+
+    def test_hr_preference_question_is_generated_from_the_personal_answer(self):
+        salary, diagnostics, _ = prepare(InterviewType.HR, "What are your salary expectations?", candidate=self.candidate)
+        self.assertEqual(salary.prompt.professional.included[0], SALARY)
+        self.assertIsNone(salary.prompt.grounding.structured_answer())
+        self.assertIn("18 and 22 thousand BRL", salary.prompt.messages[1]["content"])
+        self.assertNotEqual(diagnostics["professional_grounding"]["delivery"], "hr_template")
+
+    def test_personal_answers_match_any_mode_but_stay_out_of_technical_and_overview_answers(self):
+        start, _, _ = prepare(InterviewType.TECHNICAL, "When could you start?", candidate=self.candidate)
+        self.assertEqual(start.prompt.professional.included, (START,))
+        technical, _, _ = prepare(InterviewType.TECHNICAL, TECHNICAL_QUESTION, candidate=self.candidate)
+        self.assertFalse(technical.prompt.professional.included)
+        overview, _, _ = prepare(InterviewType.HR, "Tell me about yourself.", candidate=self.candidate)
+        self.assertNotIn(SALARY, overview.prompt.professional.included)
+        self.assertNotIn(SALARY.details, overview.prompt.grounding.structured_answer())

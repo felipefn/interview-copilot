@@ -18,7 +18,7 @@ from .token_count import TokenCounter
 LOCAL_DIRECTORY = Path("professional/local")
 RESUME_DIRECTORY = LOCAL_DIRECTORY / "resumes"
 DEFAULT_PROFESSIONAL_BUDGET = 600
-_KINDS = {"experience", "professional_skill", "personal_project", "learning", "education"}
+_KINDS = {"experience", "professional_skill", "personal_project", "learning", "education", "personal_answer"}
 _PROFILES = {"mobile", "ai", "hybrid"}
 _STOP = set("""
 a an and are at be can could did do does for from had has have how i in is it of on or our

@@ -96,7 +96,8 @@ def admissible_records(records: tuple[ProfessionalRecord, ...], intent: Professi
         return tuple(record for record in records if not record.fictional and record.kind in {"experience", "personal_project"})
     if intent is ProfessionalIntent.BACKGROUND:
         return tuple(record for record in records if not record.fictional)
-    return ()
+    # Salary, availability or relocation answers can come up in any interview.
+    return tuple(record for record in records if not record.fictional and record.kind == "personal_answer")
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,6 +137,8 @@ class ProfessionalGrounding:
 
     def _hr_answer(self) -> str:
         if self.hr_topic == "preference":
+            if self.included:
+                return None  # The candidate's own answer is phrased by the model.
             text = "I'd answer with a preference I can state personally and explain what matters to me."
             return f"- {text}" if self.style is AnswerStyle.TALKING_POINTS else text
         if not self.included:
@@ -144,6 +147,7 @@ class ProfessionalGrounding:
         labels = {
             "experience": "Professional experience", "personal_project": "Personal project",
             "professional_skill": "Competency", "education": "Education", "learning": "In progress",
+            "personal_answer": "Personal answer",
         }
         lines = [(labels[record.kind], " ".join((record.details, *record.results))) for record in self.included]
         if self.style is AnswerStyle.TALKING_POINTS:
@@ -170,6 +174,7 @@ class ProfessionalGrounding:
             "context_available": bool(self.included), "quantitative_result_missing": self.quantitative_gap,
             "outcome_missing": self.outcome_gap,
             "delivery": ("confirmed_overview" if self.hr_topic == "overview" and self.included else
+                         "personal_answer" if self.hr_topic == "preference" and self.included else
                          "hr_template" if self.hr_topic is not None else
                          "confirmed_excerpt" if self.excerpt_eligible else "model"),
             "vacancy_usage": "ranking_only" if self.vacancy_used_for_ranking else "absent",
@@ -233,11 +238,19 @@ def profile_query(
         return None, None
     topic = hr_background_topic(plan, interview_type)
     if topic == "overview":
-        return tuple(record for record in candidate.records if not record.fictional and profile in record.profiles), None
+        return tuple(record for record in candidate.records
+                     if not record.fictional and profile in record.profiles and record.kind != "personal_answer"), None
     if topic == "preference":
-        return (), None
+        # Personal answers are few: matching ones first, then the rest for questions worded differently.
+        ranked = [record for record in retrieve_professional(candidate, plan.question, profile, vacancy)
+                  if record.kind == "personal_answer"]
+        rest = [record for record in candidate.records
+                if record.kind == "personal_answer" and profile in record.profiles and record not in ranked]
+        return tuple(ranked + rest), plan.question
     if professional_intent(plan, interview_type) in {ProfessionalIntent.TECHNICAL, ProfessionalIntent.HYPOTHETICAL}:
-        return (), None
+        hits = tuple(record for record in retrieve_professional(candidate, plan.question, profile, vacancy)
+                     if record.kind == "personal_answer")
+        return (hits, plan.question) if hits else ((), None)
     hits = retrieve_professional(candidate, plan.question, profile, vacancy)
     if not hits and follow_up is not None:
         return retrieve_professional(candidate, follow_up, profile, vacancy), follow_up

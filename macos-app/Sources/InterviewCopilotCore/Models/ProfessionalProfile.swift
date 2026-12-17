@@ -51,6 +51,7 @@ public struct ProfessionalProfile: Codable, Equatable, Sendable {
 public struct ProfileRecord: Codable, Equatable, Identifiable, Sendable {
     public enum Kind: String, Codable, CaseIterable, Identifiable, Sendable {
         case experience, personalProject = "personal_project", professionalSkill = "professional_skill", learning, education
+        case personalAnswer = "personal_answer"
         public var id: String { rawValue }
         public var title: String {
             switch self {
@@ -59,6 +60,7 @@ public struct ProfileRecord: Codable, Equatable, Identifiable, Sendable {
             case .professionalSkill: "Competency"
             case .learning: "Learning"
             case .education: "Education"
+            case .personalAnswer: "Personal answers"
             }
         }
     }

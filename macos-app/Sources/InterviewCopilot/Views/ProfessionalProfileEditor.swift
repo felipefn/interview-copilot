@@ -346,13 +346,20 @@ private struct ProfileRecordEditView: View {
                     Text("Choose a category").tag(nil as ProfileRecord.Kind?)
                     ForEach(ProfileRecord.Kind.allCases) { kind in Text(kind.title).tag(Optional(kind)) }
                 }
-                TextField("Title", text: $record.title).accessibilityIdentifier("professional-record-title")
-                TextField("Details", text: $record.details, axis: .vertical)
-                TextField("Organization", text: $record.organization)
-                TextField("Role", text: $record.role)
-                TextField("Period", text: $record.period)
-                TextField("Technologies or skills, comma separated", text: lines($record.skills, separator: ","))
-                TextField("Results, one per line", text: lines($record.results, separator: "\n"), axis: .vertical)
+                if record.kind == .personalAnswer {
+                    TextField("Topic", text: $record.title).accessibilityIdentifier("professional-record-title")
+                    TextField("Your answer", text: $record.details, axis: .vertical)
+                    Text("Use words an interviewer would say in the topic, such as \"Salary expectation\", \"Availability to start\", \"Relocation and remote work\" or \"Why I'm looking for a new role\". Contact details are not needed.")
+                        .font(.caption).foregroundStyle(.secondary)
+                } else {
+                    TextField("Title", text: $record.title).accessibilityIdentifier("professional-record-title")
+                    TextField("Details", text: $record.details, axis: .vertical)
+                    TextField("Organization", text: $record.organization)
+                    TextField("Role", text: $record.role)
+                    TextField("Period", text: $record.period)
+                    TextField("Technologies or skills, comma separated", text: lines($record.skills, separator: ","))
+                    TextField("Results, one per line", text: lines($record.results, separator: "\n"), axis: .vertical)
+                }
                 Section("Practice profiles") {
                     ForEach(SessionConfiguration.Profile.allCases) { profile in
                         Toggle(profile.title, isOn: Binding(get: { record.profiles.contains(profile.rawValue) }, set: { enabled in
