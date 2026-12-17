@@ -36,7 +36,9 @@ _CONTINUATION = re.compile(
     r"as well as|especially|assuming|given that|rather than)\b", re.I,
 )
 _WORD = re.compile(r"[\w]+(?:['’][\w]+)*")
-_LEAD_IN = re.compile(r"^(?:(?:so|okay|ok|well|now|um|uh)[,\s]+)+", re.I)
+_LEAD_IN = re.compile(
+    r"^(?:(?:so|okay|ok|well|now|um|uh|alright|all right|(?:and\s+)?(?:finally|lastly|also))[,\s]+)+", re.I,
+)
 _ENUMERATION = re.compile(
     r"^(?:(?:question|number)\s+)?(?:one|two|three|four|five|first|second|third|fourth|fifth|\d+)"
     r"(?:\s+question)?(?:[\s]*[,.):–-]\s*|\s+)|^next question(?:\s*[,.:–-]\s*|\s+)", re.I,
