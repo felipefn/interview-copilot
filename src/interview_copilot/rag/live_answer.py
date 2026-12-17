@@ -12,8 +12,11 @@ from typing import Literal
 
 from ..adaptive_question import AnswerStyle, QuestionPlan, understand_question
 from ..answer_presentation import AnswerPresentation, EnglishLevel, InterviewType, PresentedQuestion, TechnicalDepth
-from ..config import Settings
+from ..config import Settings, is_http_loopback
 from ..llm.client import LLMClient, LLMError
+from ..llm.cloud import CloudSharing
+from ..llm.metrics import CloudMetrics
+from ..llm.openai_provider import OpenAIProvider
 from ..llm.prompts import Message
 from ..llm.streaming import StreamMetrics
 from ..question_understanding import (
@@ -76,7 +79,7 @@ class LiveAnswerSession:
         job_description: str = "", top_k: int = DEFAULT_TOP_K, vocabulary: TechnicalVocabulary | None = None,
         style: AnswerStyle = AnswerStyle.NATURAL,
         english_level: EnglishLevel = EnglishLevel.C1, technical_depth: TechnicalDepth = TechnicalDepth.ADAPTIVE,
-        interview_type: InterviewType = InterviewType.MIXED,
+        interview_type: InterviewType = InterviewType.MIXED, sharing: CloudSharing = CloudSharing(),
     ) -> None:
         self.settings = settings
         self.profile = profile
@@ -86,19 +89,23 @@ class LiveAnswerSession:
         self._job_description = job_description
         self._top_k = top_k
         self._vocabulary = vocabulary
+        self._sharing = sharing
         self._presentation = AnswerPresentation(style, english_level, technical_depth, interview_type)
 
     def prepare(
         self, snapshot: Sequence[TranscriptionEvent], *, inspector: GenerationInspection | None = None,
-        policy_version: Literal[1, 2] = 2, fixed_question: str | None = None,
+        policy_version: Literal[1, 2] = 2, fixed_question: str | None = None, recent_question: str | None = None,
     ) -> PreparedLiveAnswer:
         with observe(inspector):
-            return self._prepare(snapshot, inspector, policy_version, fixed_question)
+            return self._prepare(snapshot, inspector, policy_version, fixed_question, recent_question)
 
     def _prepare(
         self, snapshot: Sequence[TranscriptionEvent], inspector: GenerationInspection | None,
-        policy_version: Literal[1, 2], fixed_question: str | None,
+        policy_version: Literal[1, 2], fixed_question: str | None, recent_question: str | None,
     ) -> PreparedLiveAnswer:
+        cloud = self.settings.uses_openai
+        if cloud:
+            self._sharing.require_question()
         question, history = select_live_question(snapshot)
         original = question
         started = perf_counter()
@@ -157,10 +164,17 @@ class LiveAnswerSession:
             professional_ms = (perf_counter() - started) * 1000
 
         started = perf_counter()
+        if cloud:
+            # Raw recent segments are used for local interpretation and retrieval only.
+            history = ({"role": "user", "content": recent_question},) if (
+                self._sharing.recent_context and recent_question and is_follow_up(question)
+            ) else ()
+        share_technical = not cloud or self._sharing.technical_evidence
         prompt = pack_answer_prompt(
             question, self.profile, evidence, self.runtime, budget=LIVE_TECHNICAL_BUDGET,
-            reserve=self.settings.max_tokens, no_rag=self._technical is None, history=history,
-            professional_records=professional_records, preserve_qualifiers=policy_version == 2,
+            reserve=self.settings.max_tokens, no_rag=self._technical is None or not share_technical, history=history,
+            professional_records=(professional_records if not cloud or self._sharing.professional_records else ()),
+            preserve_qualifiers=policy_version == 2,
             live_instructions=PresentedQuestion(technical_plan, self._presentation),
             vacancy_used_for_ranking=bool(self._job_description and professional_query),
         )
@@ -235,8 +249,17 @@ def open_live_answer_session(
     vocabulary_dir: Path = DEFAULT_VOCABULARY, normalize: bool = True,
     style: AnswerStyle = AnswerStyle.NATURAL,
     english_level: EnglishLevel = EnglishLevel.C1, technical_depth: TechnicalDepth = TechnicalDepth.ADAPTIVE,
-    interview_type: InterviewType = InterviewType.MIXED,
+    interview_type: InterviewType = InterviewType.MIXED, sharing: CloudSharing = CloudSharing(),
 ) -> Iterator[LiveAnswerSession]:
+    if settings.uses_openai:
+        sharing.require_question()
+        if not sharing.professional_records:
+            candidate_path = job_path = None
+    elif not is_http_loopback(settings.generation_base_url):
+        raise ValueError("Live answers require a generation endpoint on local HTTP loopback")
+    retrieval_strategy = answer_strategy(profile, strategy)
+    if not no_rag and retrieval_strategy in ("semantic", "hybrid") and not is_http_loopback(settings.base_url):
+        raise ValueError("Live semantic retrieval requires an embeddings endpoint on local HTTP loopback")
     profiles = load_profiles(root)
     if profile not in profiles:
         raise ValueError(f"Unknown interview profile {profile!r}")
@@ -256,32 +279,35 @@ def open_live_answer_session(
                     return unavailable
             else:
                 session = stack.enter_context(open_retrieval_session(
-                    corpus, profile=profile, strategy=answer_strategy(profile, strategy), settings=settings,
+                    corpus, profile=profile, strategy=retrieval_strategy, settings=settings,
                 ))
 
                 def technical(query: str) -> AnswerRetrieval:
                     return session.search(query, top_k=top_k)
 
-        with closing(LLMClient(settings)) as client:
-            settings = replace(settings, model=client.warm_model())
+        if not settings.uses_openai:
+            with closing(LLMClient(settings)) as client:
+                settings = replace(settings, model=client.warm_model())
         runtime = stack.enter_context(token_runtime(
             settings, window_cap=None, estimate_bytes_per_token=DEFAULT_ESTIMATE_BYTES_PER_TOKEN,
         ))
         yield LiveAnswerSession(replace(settings, model=runtime.model_id), selected_profile, runtime, technical,
                                 candidate=candidate, job_description=job_description, top_k=top_k, vocabulary=vocabulary,
-                                style=style, english_level=english_level, technical_depth=technical_depth, interview_type=interview_type)
+                                style=style, english_level=english_level, technical_depth=technical_depth,
+                                interview_type=interview_type, sharing=sharing)
 
 
 @dataclass(frozen=True, slots=True)
 class LiveAnswerTiming:
-    first_visible_ms: float
-    generation_ms: float
+    first_visible_ms: float | None
+    generation_ms: float | None
     end_to_end_ms: float
     cited_source_ids: tuple[str, ...] = ()
+    cloud: CloudMetrics | None = None
 
 
 async def stream_live_answer(
-    prepared: PreparedLiveAnswer, client: LLMClient, triggered_at: float, report: Callable[[str], None] | None,
+    prepared: PreparedLiveAnswer, client: LLMClient | OpenAIProvider, triggered_at: float, report: Callable[[str], None] | None,
     *, on_timing: Callable[[LiveAnswerTiming], None] | None = None, inspector: GenerationInspection | None = None,
 ) -> AsyncGenerator[str, None]:
     if report is not None:
@@ -304,8 +330,11 @@ async def stream_live_answer(
     disclosure = grounding.disclosure(grounding.style) if grounding else ""
     output = AnswerOutput(prepared.question, (entry.label for entry in entries), disclosure=disclosure)
     metrics = StreamMetrics(inspector=inspector)
+    if inspector is not None and isinstance(client, OpenAIProvider):
+        inspector.model.update(provider=client.model.provider_id, requested_model=client.model.model_id)
     first_visible = final_ms = None
     cited = cited_sources = ()
+    timing_published = False
     excerpt = grounding.structured_answer() if grounding else None
 
     async def deltas() -> AsyncGenerator[str, None]:
@@ -339,18 +368,27 @@ async def stream_live_answer(
                 inspector.visible.append(tail)
             yield tail
         if first_visible is None:
-            raise LLMError("LM Studio completed the stream without a spoken answer.")
+            raise LLMError("The provider completed the stream without a spoken answer.")
         if excerpt is not None:
-            total_ms = 0.0
+            total_ms = None
         else:
             total_ms = (metrics.total * 1000) if metrics.total is not None else (perf_counter() - metrics.started_at) * 1000
         end_to_end = (perf_counter() - triggered_at) * 1000
         if on_timing is not None or inspector is not None:
             cited_sources = tuple(entry.chunk.id for entry in entries if entry.label in cited)
         if on_timing is not None:
-            on_timing(LiveAnswerTiming(first_visible, total_ms, end_to_end, cited_sources))
+            on_timing(LiveAnswerTiming(first_visible, total_ms, end_to_end, cited_sources, metrics.cloud))
+            timing_published = True
     finally:
         output.interrupt()
+        if metrics.cloud is not None:
+            ended = perf_counter()
+            if on_timing is not None and not timing_published:
+                on_timing(LiveAnswerTiming(first_visible, metrics.total * 1000 if metrics.total is not None else None,
+                                           (ended - triggered_at) * 1000, cloud=metrics.cloud))
+            if report is not None:
+                report(f"[OpenAI] {metrics.cloud.summary()}  first visible={_duration(first_visible)}"
+                       f"  total={_duration(metrics.total * 1000 if metrics.total is not None else None)}")
         if inspector is not None:
             inspector.format_change = output.format_change
             inspector.record_grounding_output(grounding, output.disclosure_emitted)

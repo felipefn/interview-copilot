@@ -5,6 +5,7 @@ public struct BackendDiagnostic: Equatable, Sendable {
         public enum Component: String, Sendable {
             case session = "Session settings", project = "Project", launcher = "Python or uv", capture = "Swift Capture", server = "LM Studio"
             case generation = "Generation model", embeddings = "Embedding model", candidate = "Candidate profile"
+            case openAI = "OpenAI"
             case job = "Job description", audio = "Audio source"
         }
 
@@ -61,12 +62,16 @@ enum BackendDiagnostics {
     static func check(
         _ configuration: SessionConfiguration,
         load: Load,
+        readOpenAIKey: @Sendable () throws -> String? = { try OpenAICredentials().read() },
         command: Command = { try await DiagnosticCommand.run($0, $1, in: $2, environment: $3) }
     ) async -> BackendDiagnostic {
         var localEnvironment = ProcessInfo.processInfo.environment
         let key = localEnvironment.removeValue(forKey: "IC_LMSTUDIO_API_KEY")
+        localEnvironment.removeValue(forKey: "OPENAI_API_KEY")
         let environment = localEnvironment
-        async let remote = catalog(configuration, key: key, load: load)
+        let cloud = configuration.provider == .openAI
+        async let localCatalog = cloud && !configuration.rag ? nil : catalog(configuration, key: key, load: load)
+        async let cloudChecks = cloud ? openAICheck(configuration, readKey: readOpenAIKey, load: load) : nil
 
         let home = FileManager.default.homeDirectoryForCurrentUser
         let project = try? BackendLaunch.project(configuration.project, home: home, bundle: Bundle.main.bundleURL)
@@ -86,17 +91,15 @@ enum BackendDiagnostics {
             offline["UV_OFFLINE"] = "1"
             offline["UV_PYTHON_DOWNLOADS"] = "never"
             offline["PYTHONDONTWRITEBYTECODE"] = "1"
-            offline["IC_LMSTUDIO_MODEL"] = configuration.model.rawValue
-            offline["IC_LMSTUDIO_BACKEND"] = configuration.api.rawValue
-            offline["IC_DISABLE_THINKING"] = configuration.model == .qwen9B && configuration.api == .native ? "0" : "1"
-            if let endpoint = SessionConfiguration.localEndpoint(configuration.endpoint) {
-                offline["IC_LMSTUDIO_BASE_URL"] = endpoint
-            }
+            BackendLaunch.configureGeneration(
+                configuration, endpoint: SessionConfiguration.localEndpoint(configuration.endpoint), environment: &offline
+            )
             if let reply = try? await command(launcher.executable, arguments, project, offline), reply.status == 0 {
                 probe = try? JSONDecoder().decode(PythonProbe.self, from: reply.data)
             }
         }
-        let catalog = await remote
+        let catalog = await localCatalog
+        let openAI = await cloudChecks
         let captureCheck: Check
         let audioResult = await audio
         if let audioResult {
@@ -106,8 +109,7 @@ enum BackendDiagnostics {
         } else {
             captureCheck = Check(.capture, .failed, BackendLaunchError.missingCapture.localizedDescription)
         }
-        let server = catalog.server
-        let generation = modelCheck(.generation, model: configuration.model.rawValue, catalog: catalog.models)
+        let generation = openAI?.generation ?? modelCheck(.generation, model: configuration.generationModel, catalog: catalog?.models)
         let embedding: Check
         switch (configuration.rag, probe?.strategy) {
         case (false, _), (_, .disabled):
@@ -115,7 +117,7 @@ enum BackendDiagnostics {
         case (_, .bm25):
             embedding = Check(.embeddings, .notApplicable, "BM25 runs without embeddings.", requirement: .notApplicable)
         case (_, .semantic), (_, .hybrid):
-            embedding = modelCheck(.embeddings, model: probe?.embeddingModel, catalog: catalog.models)
+            embedding = modelCheck(.embeddings, model: probe?.embeddingModel, catalog: catalog?.models)
         default:
             embedding = Check(.embeddings, .notChecked,
                               "Fix the project or launcher to determine whether retrieval needs embeddings.",
@@ -125,16 +127,96 @@ enum BackendDiagnostics {
         var checks = [
             checkProject(project, probe: probe),
             checkLauncher(launcher, project: project, probe: probe),
-            captureCheck, server, generation, embedding,
+            captureCheck, generation, embedding,
             checkCandidate(configuration.candidate, accessible: candidate != nil, result: probe?.candidate),
             checkJob(configuration.jobDescription, accessible: job != nil, result: probe?.job,
                      candidateConfigured: configuration.candidate != nil),
             audioResult?.source ?? Check(.audio, .notChecked, "Locate Swift Capture to check this source. Capture permission was not tested."),
         ]
+        if let openAI { checks.insert(openAI.server, at: 3) }
+        if let catalog {
+            let check = catalog.server
+            if cloud {
+                checks.insert(Check(check.id, check.status, check.message, requirement: .optional), at: 4)
+            } else {
+                checks.insert(check, at: 3)
+            }
+        }
+        if cloud && !configuration.hasValidCloudLimits {
+            checks.append(Check(.session, .failed, BackendLaunchError.invalidCloudLimits.localizedDescription))
+        }
         if !configuration.questionSilenceMS.isFinite || configuration.questionSilenceMS <= 0 {
             checks.append(Check(.session, .failed, BackendLaunchError.invalidSilenceInterval.localizedDescription))
         }
         return BackendDiagnostic(checks: checks)
+    }
+
+    private static func openAICheck(
+        _ configuration: SessionConfiguration, readKey: () throws -> String?, load: Load
+    ) async -> (server: Check, generation: Check) {
+        let unchecked = Check(.generation, .notChecked, "Model access could not be verified.")
+        let key: String
+        do {
+            guard let saved = try readKey() else {
+                return (Check(.openAI, .failed, BackendLaunchError.missingOpenAIKey.localizedDescription), unchecked)
+            }
+            guard OpenAICredentials.valid(saved) else { throw OpenAICredentials.CredentialError.invalid }
+            key = saved
+        } catch {
+            return (Check(.openAI, .failed, "Could not read a valid OpenAI key from macOS Keychain."), unchecked)
+        }
+        let model = configuration.generationModel
+        guard SessionConfiguration.validOpenAIModel(model),
+              let url = URL(string: "https://api.openai.com/v1/models/" + model) else {
+            return (Check(.openAI, .notChecked, "Enter a valid model ID to verify the credential."),
+                    Check(.generation, .failed, BackendLaunchError.invalidOpenAIModel.localizedDescription))
+        }
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
+        request.setValue("Bearer \(key)", forHTTPHeaderField: "Authorization")
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await load(request)
+        } catch {
+            return (Check(.openAI, .failed, "Could not connect to OpenAI. Check the network and try again."), unchecked)
+        }
+        let reached = Check(.openAI, .passed, "The OpenAI model endpoint answered the request.")
+        guard let http = response as? HTTPURLResponse else {
+            return (Check(.openAI, .failed, "OpenAI returned an invalid response."), unchecked)
+        }
+        let code = (try? JSONDecoder().decode(OpenAIProbeError.self, from: data))?.error.code
+        if [400, 403, 404].contains(http.statusCode) && code == "model_not_found" {
+            return (reached, Check(.generation, .failed, "The selected model is unavailable to this OpenAI project."))
+        }
+        switch http.statusCode {
+        case 200:
+            guard let entry = try? JSONDecoder().decode(ModelCatalog.Entry.self, from: data), entry.id == model else {
+                return (Check(.openAI, .failed, "OpenAI returned invalid model metadata."), unchecked)
+            }
+            return (reached, Check(.generation, .passed, "The model is accessible to this key. Generation was not tested."))
+        case 401:
+            return (Check(.openAI, .failed, "OpenAI rejected the credential. Replace or verify the API key."), unchecked)
+        case 403:
+            return (Check(.openAI, .failed, "OpenAI denied access. Check project and key permissions."), unchecked)
+        case 404:
+            return (reached, Check(.generation, .failed, "The selected model is unavailable to this OpenAI project."))
+        case 429:
+            let quotaCodes = ["insufficient_quota", "credit_balance_exhausted", "billing_hard_limit_reached",
+                              "organization_usage_limit_exceeded"]
+            let message = code.map(quotaCodes.contains) == true
+                ? "The OpenAI project reached its quota or spending limit."
+                : "OpenAI rate limited the credential check."
+            return (Check(.openAI, .failed, message), unchecked)
+        case 500...599:
+            return (Check(.openAI, .failed, "OpenAI reported a service error (HTTP \(http.statusCode))."), unchecked)
+        default:
+            return (Check(.openAI, .failed, "The OpenAI model check returned HTTP \(http.statusCode)."), unchecked)
+        }
+    }
+
+    private struct OpenAIProbeError: Decodable {
+        struct Detail: Decodable { let code: String? }
+        let error: Detail
     }
 
     private struct PythonProbe: Decodable {

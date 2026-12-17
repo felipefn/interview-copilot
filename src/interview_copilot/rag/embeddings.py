@@ -9,7 +9,7 @@ from typing import Protocol
 
 import httpx2
 
-from ..config import Settings
+from ..config import Settings, is_http_loopback
 
 
 class EmbeddingError(RuntimeError):
@@ -67,6 +67,8 @@ class LMStudioEmbeddingProvider:
     """Batch retrieval embeddings through the configured LM Studio server."""
 
     def __init__(self, settings: Settings, *, transport: httpx2.BaseTransport | None = None) -> None:
+        if settings.uses_openai and not is_http_loopback(settings.base_url):
+            raise EmbeddingUnavailableError("OpenAI sessions require a local HTTP embeddings endpoint.")
         batch_size = settings.embedding_batch_size
         if type(batch_size) is not int or batch_size < 1:
             raise ValueError("Embedding batch size must be a positive integer (IC_EMBEDDING_BATCH_SIZE).")
@@ -82,6 +84,7 @@ class LMStudioEmbeddingProvider:
                 write=settings.connect_timeout, pool=settings.connect_timeout,
             ),
             transport=transport if transport is not None else httpx2.HTTPTransport(retries=settings.max_retries),
+            trust_env=not settings.uses_openai,
         )
 
     def close(self) -> None:

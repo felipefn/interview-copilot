@@ -38,6 +38,7 @@ O `answer.started` da nova versão preserva a transcrição em `original` e
 inclui `provenance` com `source_generation_id`, `source` e `input_text`.
 O campo opcional `configuration` registra `profile`, `model`, `style`,
 `english_level`, `technical_depth` e `interview_type` quando disponível.
+Gerações OpenAI incluem `provider: "openai"` na configuração.
 `question.normalized` continua
 indicando o texto efetivamente preparado para a geração. Um ID ausente da
 sessão retorna `unknown_generation`. Uma fonte de texto indisponível
@@ -54,14 +55,17 @@ Versão incompatível, JSON inválido, campos desconhecidos e comandos fora de
 estado retornam `error` sem fechar a sessão. Os códigos incluem
 `invalid_json`, `invalid_command`, `unsupported_version`, `unknown_command`,
 `line_too_long`, `invalid_state`, `no_transcript`, `answer_in_progress` e
-`no_active_answer`. Uma falha de geração tem `generation_id` e `fatal: false`.
+`no_active_answer`. No OpenAI, repetições de um `request_id` de geração já aceito são ignoradas.
+Uma falha de geração tem `generation_id` e `fatal: false`.
 Os códigos incluem `lm_server_unavailable`, `lm_model_unavailable`,
 `lm_connection_timeout`, `lm_response_timeout`, `lm_stream_interrupted`,
 `lm_invalid_response`, `lm_http_error`, `lm_authentication_failed`,
 `lm_server_busy`, `lm_server_error` e `answer_failed`. A captura continua e
 outro `answer.request` pode ser enviado depois da falha. Corpo HTTP, dados SSE
 de erro e mensagens de exceção ficam fora do erro estruturado.
-Falhas fatais da sessão usam `fatal: true` e são seguidas de encerramento.
+Falhas OpenAI usam códigos próprios, como `openai_authentication_failed`,
+`openai_model_unavailable`, `openai_stream_interrupted`, `openai_output_limit` e
+`openai_call_limit`. Falhas fatais da sessão usam `fatal: true` e são seguidas de encerramento.
 
 O CLI aceita `--interview-type mixed|hr|technical|hiring-manager`. O padrão
 é Mixed. O tipo é independente de `--profile` e é fixado ao abrir o
@@ -126,6 +130,14 @@ eventos. Uma geração automática não tem `request_id`. O comando de cancelame
 inicia uma nova geração quando a geração anterior encerra, inclusive após
 cancelamento. Se outra pergunta substituir a pendente antes desse momento,
 `replaces_segment_ids` identifica os segmentos da pergunta substituída.
+
+O `answer.metrics` de uma tentativa OpenAI pode incluir o objeto opcional
+`cloud`, inclusive antes de um desfecho incompleto ou cancelado. Seus campos
+são `input_tokens`, `output_tokens`, `reasoning_tokens`, `estimated_cost_usd`,
+`session_estimated_cost_usd`, `calls`, `call_limit` e `priced_calls`. O
+acumulado da sessão soma os valores disponíveis para `priced_calls` das
+`calls` tentadas. Valores de custo são estimativas em USD. Campos indisponíveis
+são `null`.
 
 O stdout transporta a fala e a sugestão de que a interface precisa. Retrieval
 profissional transmite apenas contagens. O campo opcional `sources` contém

@@ -11,6 +11,7 @@ from pathlib import Path
 from time import perf_counter
 
 from ..answer_presentation import AnswerPresentation, EnglishLevel, add_presentation_arguments
+from ..llm.cloud import CloudSharing, add_cloud_arguments
 from .chunking import DEFAULT_CHUNK_SIZE, DEFAULT_OVERLAP
 from .context import DEFAULT_CONTEXT_BUDGET
 from .embeddings import EmbeddingConfiguration, EmbeddingError
@@ -71,6 +72,7 @@ def run_rag(args: list[str]) -> int:
     generation.add_argument("--ratings", type=Path, metavar="PATH", help="Score submitted rubric ratings offline.")
     answer = commands.add_parser("answer", help="Stream an interview answer with optional retrieved evidence.")
     add_presentation_arguments(answer)
+    add_cloud_arguments(answer)
     answer.add_argument("question", help="Interview question in English.")
     answer.add_argument("--profile", required=True, metavar="ID", help="Use the mobile, ai, or hybrid profile.")
     answer.add_argument("--strategy", choices=STRATEGIES, help="Override the profile's default retrieval strategy.")
@@ -151,6 +153,7 @@ def run_rag(args: list[str]) -> int:
                 context_window=options.context_window, estimate_bytes_per_token=options.estimate_bytes_per_token,
                 output_json=options.output_json, candidate_path=options.candidate, job_path=options.job_description,
                 professional_budget=options.professional_budget, inspect=options.inspect, inspect_json=options.inspect_json,
+                sharing=CloudSharing.from_args(options),
                 presentation=AnswerPresentation(options.answer_style, EnglishLevel(options.english_level),
                                                 options.technical_depth, options.interview_type),
             )

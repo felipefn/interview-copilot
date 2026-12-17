@@ -23,12 +23,11 @@ from contextlib import (
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
-from urllib.parse import urlsplit
 from uuid import NAMESPACE_OID, uuid5
 
 from .answer_presentation import EnglishLevel, add_presentation_arguments
 
-from .config import Settings
+from .config import OPENAI_PROVIDER, Settings
 from .conversation import ConversationContextManager
 from .live_protocol import (
     AnswerCancelled,
@@ -59,6 +58,8 @@ from .live_protocol import (
 )
 from .live_terminal import LiveTerminal, TerminalSessionOutput
 from .llm.client import LLMClient, LLMError, describe_failure
+from .llm.cloud import CloudSharing, add_cloud_arguments
+from .llm.openai_provider import OpenAIError, OpenAIProvider
 from .llm.streaming import StreamMetrics
 from .rag.inspection import GenerationInspection
 from .question_detection import (
@@ -137,6 +138,8 @@ class GenerationTrigger:
         self._configuration = configuration
         self._questions: dict[str, GenerationQuestion] = {}
         self._regeneration_requests: set[str] = set()
+        self._cloud_requests: set[str] = set()
+        self._recent_cloud_question: tuple[int, tuple[str, ...], str] | None = None
         self._inspection_tasks: set[asyncio.Task[None]] = set()
         self._task: asyncio.Task[None] | None = None
         self._generation: Generation | None = None
@@ -152,7 +155,7 @@ class GenerationTrigger:
         origin: Literal["manual", "automatic"] = "manual", segment_ids: tuple[str, ...] = (),
         classification: str | None = None, provenance: GenerationProvenance | None = None,
     ) -> bool:
-        if self._stopping:
+        if self._stopping or request_id in self._cloud_requests:
             return False
         if self.active:
             self._reject("answer_in_progress", "A suggestion is already in progress.", request_id)
@@ -170,6 +173,14 @@ class GenerationTrigger:
         segments = segment_ids or (generation.segment_id,)
         session_id = self._output.session_id if isinstance(self._output, JsonSessionOutput) else None
         question_id = _live_question_id(session_id, segments[0]) if session_id is not None else None
+        if self._configuration is not None and self._configuration.provider == OPENAI_PROVIDER:
+            if request_id is not None:
+                self._cloud_requests.add(request_id)
+            if self._recent_cloud_question is not None:
+                stamp, previous_segments, text = self._recent_cloud_question
+                age = snapshot[-1].timestamp_ms - stamp
+                if 0 < age <= self._context.WINDOW_SECONDS * 1000 and not set(segments).intersection(previous_segments):
+                    metrics.recent_question = text
         if session_id is not None:
             self._questions[generation.id] = GenerationQuestion(snapshot[-1], segments)
         if self._inspection is not None and session_id is not None and question_id is not None:
@@ -286,9 +297,18 @@ class GenerationTrigger:
         try:
             if self._pipeline_stream is not None:
                 def publish(payload: Payload) -> None:
-                    if isinstance(payload, QuestionNormalized) and generation.id in self._questions and metrics.fixed_question is None:
-                        self._questions[generation.id].interpreted = payload.text
-                    self._emit(generation, payload, with_segment=isinstance(payload, QuestionNormalized))
+                    normalized = isinstance(payload, QuestionNormalized)
+                    if normalized:
+                        question = self._questions.get(generation.id)
+                        if question is not None and metrics.fixed_question is None:
+                            question.interpreted = payload.text
+                        if self._configuration is not None and self._configuration.provider == OPENAI_PROVIDER:
+                            current = self._recent_cloud_question
+                            stamp = snapshot[-1].timestamp_ms
+                            if current is None or stamp >= current[0]:
+                                segments = question.segments if question else (generation.segment_id,)
+                                self._recent_cloud_question = (stamp, segments, payload.text)
+                    self._emit(generation, payload, with_segment=normalized)
 
                 stream = self._pipeline_stream(snapshot, metrics, publish)
             elif self._snapshot_stream is not None:
@@ -611,6 +631,19 @@ async def _run_in_worker[T](pool: ThreadPoolExecutor, work: Callable[[], T]) -> 
         raise
 
 
+def _read_openai_key(fd: int) -> str:
+    # Read only the credential line. Live commands continue on the same pipe.
+    raw = bytearray()
+    for _ in range(4097):
+        byte = os.read(fd, 1)
+        if byte == b"\n":
+            return raw.decode("ascii")
+        if not byte or not 33 <= byte[0] <= 126:
+            break
+        raw.extend(byte)
+    raise OpenAIError("authentication_failed")
+
+
 def run_live(args: list[str]) -> int:
     from .question_understanding import DEFAULT_VOCABULARY
     from .rag.answer import answer_strategy
@@ -634,6 +667,8 @@ def run_live(args: list[str]) -> int:
     parser.add_argument("--top-k", type=int, default=DEFAULT_TOP_K,
                         help=f"maximum evidence chunks and retrieval candidates per query (default: {DEFAULT_TOP_K})")
     add_presentation_arguments(parser)
+    add_cloud_arguments(parser)
+    parser.add_argument("--openai-key-stdin", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--no-rag", action="store_true", help="skip technical retrieval while keeping the profile")
     parser.add_argument("--vocabulary-dir", type=Path, default=DEFAULT_VOCABULARY,
                         help="directory with the mobile, ai and shared vocabulary files")
@@ -656,6 +691,7 @@ def run_live(args: list[str]) -> int:
         parser.error("--question-silence-ms must be positive and finite")
     if not options.audio_source.strip():
         parser.error("--audio-source must not be empty")
+    sharing = CloudSharing.from_args(options)
     source = SwiftTranscriptionSource(options.swift_binary, options.language, audio_source=options.audio_source)
     detector = QuestionDetector(options.question_silence_ms) if options.auto_question else None
     protocol = JsonSessionOutput(sys.stdout, sys.stderr) if options.json else None
@@ -667,26 +703,24 @@ def run_live(args: list[str]) -> int:
             try:
                 def prepare_session():
                     settings = Settings.from_env()
-                    if options.inspect_answers:
-                        endpoint = urlsplit(settings.base_url)
-                        if endpoint.scheme != "http" or endpoint.hostname not in ("127.0.0.1", "::1", "localhost"):
-                            raise ValueError("Answer Inspector requires a local HTTP loopback endpoint")
                     return resources.enter_context(open_live_answer_session(
                         Path("knowledge"), settings, profile=options.profile, strategy=options.strategy,
                         top_k=options.top_k, no_rag=options.no_rag, candidate_path=options.candidate,
                         job_path=options.job_description, vocabulary_dir=options.vocabulary_dir,
                         normalize=not options.no_normalization, style=options.answer_style,
                         english_level=EnglishLevel(options.english_level), technical_depth=options.technical_depth,
-                        interview_type=options.interview_type,
+                        interview_type=options.interview_type, sharing=sharing,
                     ))
 
                 state = await _run_in_worker(pool, prepare_session)
-                client = LLMClient(state.settings, context_window=state.runtime.context_window)
+                client = (OpenAIProvider(state.settings, sharing, api_key=credential) if state.settings.uses_openai
+                          else LLMClient(state.settings, context_window=state.runtime.context_window))
 
                 async def stream(snapshot: Snapshot, request: StreamMetrics, emit: Callable[[Payload], None]):
                     prepared = await _run_in_worker(pool, lambda: state.prepare(snapshot, inspector=request.inspector,
-                                                                               fixed_question=request.fixed_question))
-                    if protocol is not None:
+                                                                               fixed_question=request.fixed_question,
+                                                                               recent_question=request.recent_question))
+                    if protocol is not None or state.settings.uses_openai:
                         emit(QuestionNormalized(prepared.question, prepared.intent_kinds))
                     technical = prepared.prompt.technical
                     professional = prepared.prompt.professional
@@ -710,7 +744,7 @@ def run_live(args: list[str]) -> int:
                     def timing(values: LiveAnswerTiming) -> None:
                         emit(AnswerMetrics(
                             prepared.technical_ms, prepared.professional_ms, prepared.context_ms, values.first_visible_ms,
-                            values.generation_ms, values.end_to_end_ms, prepared.understanding_ms, values.cited_source_ids,
+                            values.generation_ms, values.end_to_end_ms, prepared.understanding_ms, values.cited_source_ids, values.cloud,
                         ))
 
                     async with aclosing(stream_live_answer(
@@ -725,7 +759,8 @@ def run_live(args: list[str]) -> int:
                                                     state.settings.api_key) if options.inspect_answers else None
                     configuration = GenerationConfiguration(options.profile, state.settings.model, options.answer_style.value,
                                                             options.english_level, options.technical_depth.value,
-                                                            options.interview_type.value)
+                                                            options.interview_type.value,
+                                                            OPENAI_PROVIDER if state.settings.uses_openai else None)
                     yield SessionPipeline(options.profile, state.settings.model, technique, stream, inspection, configuration)
                 finally:
                     await client.aclose()
@@ -737,6 +772,7 @@ def run_live(args: list[str]) -> int:
 
     try:
         with redirect_stdout(sys.stderr) if options.json else nullcontext():
+            credential = _read_openai_key(sys.stdin.fileno()) if options.openai_key_stdin else None
             with ThreadPoolExecutor(max_workers=1, thread_name_prefix="live-rag") as pool:
                 return asyncio.run(session(pool))
     except (OSError, ValueError, TranscriptionError, LLMError) as error:

@@ -70,6 +70,7 @@ public final class SessionViewModel {
     public var response: String { selectedGeneration?.response ?? "" }
     public var retrieval: BackendEvent.Retrieval? { selectedGeneration?.retrieval }
     public var metrics: BackendEvent.Metrics? { selectedGeneration?.metrics }
+    public private(set) var sessionCloudMetrics: BackendEvent.CloudMetrics?
     public var answerInspection: AnswerInspection? { selectedGeneration?.inspection }
     public var inspectionUnavailable: Bool { selectedGeneration?.inspectionUnavailable ?? false }
     public var responseCancelled: Bool { selectedGeneration?.status == .cancelled }
@@ -185,6 +186,8 @@ public final class SessionViewModel {
         persistSettings()
     }
 
+    public func invalidateBackendCheck() { backendCheck = nil }
+
     public func checkBackend() async {
         guard !hasSession, !configuration.demo, !isCheckingBackend else { return }
         isCheckingBackend = true
@@ -233,13 +236,21 @@ public final class SessionViewModel {
     public var canCancel: Bool { state == .generating && !cancellationPending }
     public var hasSession: Bool { client != nil }
 
-    public func start() {
+    public func start(cloudSharing: SessionConfiguration.CloudSharing? = nil) {
         guard canStart else { return }
+        var launchConfiguration = configuration
+        if configuration.provider == .openAI && !configuration.demo {
+            guard let cloudSharing, cloudSharing.question else {
+                fail(BackendLaunchError.cloudConsentRequired.localizedDescription)
+                return
+            }
+            launchConfiguration.cloudSharing = cloudSharing
+        }
         reset()
         state = .preparing
         let client = factory(configuration)
         do {
-            let messages = try client.launch(configuration)
+            let messages = try client.launch(launchConfiguration)
             self.client = client
             eventTask = Task { [weak self] in
                 await self?.consume(messages, client: client)
@@ -508,7 +519,7 @@ public final class SessionViewModel {
                 state = .listening
                 if historyEnabled, !historyPausedForProfessionalContext, let historyStore, historyRecorder == nil {
                     let entry = HistorySession(id: event.sessionId, startedAt: .now, endedAt: nil,
-                                               profile: session.profile, selectedModel: configuration.model.rawValue,
+                                               profile: session.profile, selectedModel: configuration.generationModel,
                                                model: session.model, answerStyle: configuration.answerStyle,
                                                strategy: session.strategy, status: .active)
                     historyRecorder = SessionHistoryRecorder(store: historyStore, session: entry) { [weak self] in
@@ -591,7 +602,8 @@ public final class SessionViewModel {
             generation.retrieval = result
             historyRecorder?.retrieved(result)
         case .metrics(let timing):
-            guard let generation = receivingGeneration(event), !cancellationPending else { return }
+            guard let generation = receivingGeneration(event), !cancellationPending || timing.cloud != nil else { return }
+            if let cloud = timing.cloud { sessionCloudMetrics = cloud }
             generation.metrics = timing
             historyRecorder?.timing(timing)
         case .inspection(let part):
@@ -805,6 +817,7 @@ public final class SessionViewModel {
         diagnostic = nil
         failureDiagnostic = nil
         activeModel = nil
+        sessionCloudMetrics = nil
         activeInterviewType = nil
         activeAudioSource = nil
         cancellationPending = false

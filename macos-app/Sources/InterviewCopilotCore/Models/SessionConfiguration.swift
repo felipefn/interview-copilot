@@ -26,6 +26,31 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
         }
     }
 
+    public enum Provider: String, CaseIterable, Identifiable, Codable, Sendable {
+        case lmStudio = "lm-studio", openAI = "openai"
+        public var id: String { rawValue }
+        public var title: String { self == .lmStudio ? "LM Studio — Local" : "OpenAI — Cloud" }
+    }
+
+    /// The app attaches these selections only to a launch the user authorizes.
+    public struct CloudSharing: Equatable, Sendable {
+        public var question = true
+        public var recentContext = false
+        public var technicalEvidence = false
+        public var professionalRecords = false
+
+        public init() {}
+
+        var arguments: [String] {
+            var values = ["--cloud-authorized"]
+            if question { values.append("--share-question") }
+            if recentContext { values.append("--share-recent-context") }
+            if technicalEvidence { values.append("--share-technical-evidence") }
+            if professionalRecords { values.append("--share-professional-records") }
+            return values
+        }
+    }
+
     public enum Model: String, CaseIterable, Identifiable, Codable, Sendable {
         case qwen9B = "qwen3.5-9b-mlx"
         case qwen27B = "qwen/qwen3.8-27b"
@@ -65,7 +90,25 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
 
     public var profile: Profile = .mobile
     public var interviewType: InterviewType = .mixed
+    public var provider: Provider = .lmStudio
     public var model: Model = .qwen9B
+    public var openAIModel = "gpt-5.4-mini"
+    public var openAIMaxOutputTokens = 1024
+    public var openAIMaxCalls = 10
+    public var cloudSharing: CloudSharing?
+    public var generationModel: String {
+        provider == .openAI && !demo ? openAIModel.trimmingCharacters(in: .whitespacesAndNewlines) : model.rawValue
+    }
+
+    var hasValidCloudLimits: Bool { (16...128_000).contains(openAIMaxOutputTokens) && openAIMaxCalls > 0 }
+
+    static func validOpenAIModel(_ model: String) -> Bool {
+        func alphanumeric(_ value: UInt8) -> Bool {
+            (48...57).contains(value) || (65...90).contains(value) || (97...122).contains(value)
+        }
+        guard let first = model.utf8.first, alphanumeric(first) else { return false }
+        return model.utf8.allSatisfy { alphanumeric($0) || [45, 46, 58, 95].contains($0) }
+    }
     public var api: API = .native
     public var endpoint = "http://127.0.0.1:1234/v1"
     public var autoQuestion = false
@@ -87,8 +130,9 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
     public init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case profile, interviewType, model, api, endpoint, autoQuestion, normalizeTechnicalTerms, questionSilenceMS
+        case profile, interviewType, provider, model, api, endpoint, autoQuestion, normalizeTechnicalTerms, questionSilenceMS
         case audioSourceId, rag, answerStyle, englishLevel, technicalDepth, translation, project, launcher, candidate, jobDescription
+        case openAIModel, openAIMaxOutputTokens, openAIMaxCalls
     }
 
     public init(from decoder: any Decoder) throws {
@@ -98,7 +142,11 @@ public struct SessionConfiguration: Codable, Equatable, Sendable {
         }
         profile = read(.profile, profile)
         interviewType = read(.interviewType, interviewType)
+        provider = read(.provider, provider)
         model = read(.model, model)
+        openAIModel = read(.openAIModel, openAIModel)
+        openAIMaxOutputTokens = read(.openAIMaxOutputTokens, openAIMaxOutputTokens)
+        openAIMaxCalls = read(.openAIMaxCalls, openAIMaxCalls)
         api = read(.api, api)
         endpoint = read(.endpoint, endpoint)
         autoQuestion = read(.autoQuestion, autoQuestion)

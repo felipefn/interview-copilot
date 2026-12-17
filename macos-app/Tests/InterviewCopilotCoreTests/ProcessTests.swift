@@ -82,3 +82,43 @@ import Testing
                                              bundle: root.appending(path: "macos-app/.build/Test.app"))
     #expect(settings.path == root.path)
 }
+
+@Test @MainActor func openAICredentialOnlyTravelsThroughPrivateInputBeforeJSONLines() async throws {
+    var configuration = SessionConfiguration()
+    configuration.provider = .openAI
+    let client = BackendProcessClient(readOpenAIKey: { "fixture-key" }) { _ in
+        BackendLaunch(executable: URL(fileURLWithPath: "/bin/sh"), arguments: ["-c", """
+            [ -z "${OPENAI_API_KEY:-}" ] || exit 4
+            IFS= read -r credential
+            case "$credential" in
+                fixture-*) ;;
+                *) exit 5 ;;
+            esac
+            printf '%s\\n' '{"version":1,"type":"session.ready","session_id":"fixture","seq":1,"payload":{}}'
+            IFS= read -r command
+            case "$command" in
+                *session.stop*) printf '%s\\n' '{"version":1,"type":"session.stopped","session_id":"fixture","seq":2,"payload":{"reason":"requested"}}' ;;
+                *) exit 6 ;;
+            esac
+            """], directory: URL(fileURLWithPath: "/tmp"), environment: [:])
+    }
+
+    var sequence: [Int] = []
+    for try await message in try client.launch(configuration) {
+        switch message {
+        case .event(let event):
+            sequence.append(event.seq)
+            if case .ready = event.payload { try client.send(BackendCommand(.stop)) }
+        case .diagnostic:
+            Issue.record("The credential bootstrap should have no diagnostic output")
+        }
+    }
+    await client.shutdown()
+    #expect(sequence == [1, 2])
+
+    let missing = BackendProcessClient(readOpenAIKey: { nil }) { _ in
+        BackendLaunch(executable: URL(fileURLWithPath: "/nonexistent"), arguments: [],
+                      directory: URL(fileURLWithPath: "/tmp"), environment: [:])
+    }
+    #expect(throws: BackendLaunchError.missingOpenAIKey) { try missing.launch(configuration) }
+}

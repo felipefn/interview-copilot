@@ -42,6 +42,7 @@ private func withPreferences(_ test: (UserDefaults, SettingsStore) throws -> Voi
         let raw = try #require(defaults.data(forKey: SettingsStore.key))
         let record = try #require(JSONSerialization.jsonObject(with: raw) as? [String: Any])
         #expect(record["version"] as? Int == 1)
+        #expect(String(decoding: raw, as: UTF8.self).contains(#""provider":"lm-studio""#))
         #expect(!String(decoding: raw, as: UTF8.self).contains("\"demo\""))
     }
 }
@@ -89,6 +90,7 @@ func rejectsInvalidEndpoint(_ endpoint: String) {
         #expect(try store.load() == expected)
         #expect(try store.load().session.englishLevel == .c1)
         #expect(try store.load().session.interviewType == .mixed)
+        #expect(try store.load().session.provider == .lmStudio)
         #expect(try store.load().session.technicalDepth == .adaptive)
         #expect(try store.load().session.translation == TranslationPreferences())
 

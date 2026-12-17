@@ -14,7 +14,7 @@ import httpx2
 import openai
 from openai import OpenAI
 
-from ..config import Settings
+from ..config import LOOPBACK_HOSTS, Settings
 from . import prompts
 from .errors import (
     LLMConnectionError,
@@ -48,6 +48,13 @@ from .streaming import ChatStream, StreamServerError
 
 def describe_failure(error: Exception) -> tuple[str, str, str]:
     """Return a protocol code, user message and safe diagnostic, without upstream text."""
+    from .cloud import CloudPermissionError
+    from .openai_provider import OpenAIError
+
+    if isinstance(error, OpenAIError):
+        return error.code, error.message, "provider=openai"
+    if isinstance(error, CloudPermissionError):
+        return "openai_consent_required", error.message, "provider=openai"
     if isinstance(error, LLMTimeoutError):
         if error.phase == "connection":
             return "lm_connection_timeout", "Connecting to LM Studio timed out. Check the local server and try again.", "phase=connect"
@@ -123,7 +130,7 @@ def _translate_error(exc: Exception) -> LLMError:
             status_code=exc.status_code,
             hint=(
                 "If the model id is wrong, check the 'id' shown in LM Studio "
-                "and set IC_LMSTUDIO_MODEL to a loaded model."
+                "and set IC_GENERATION_MODEL to a loaded model."
             ),
         )
     return LLMResponseError("LM Studio returned an invalid response.")
@@ -133,6 +140,8 @@ class LMStudioProvider:
     """Streams visible answer text from one configured LM Studio model."""
 
     def __init__(self, settings: Settings, *, context_window: int | None = None) -> None:
+        if settings.uses_openai:
+            raise LLMError("This operation requires LM Studio.")
         self._settings = settings
         self._context_window = context_window
         self._benchmark_instance: str | None = None
@@ -168,7 +177,7 @@ class LMStudioProvider:
 
     @property
     def model(self) -> ModelIdentity:
-        return ModelIdentity("lm-studio", self._benchmark_instance or self._settings.model)
+        return ModelIdentity(self._settings.generation_provider, self._benchmark_instance or self._settings.model)
 
     @property
     def options(self) -> GenerationOptions:
@@ -178,8 +187,8 @@ class LMStudioProvider:
 
     @property
     def capabilities(self) -> ProviderCapabilities:
-        endpoint = urlsplit(self._settings.base_url)
-        local = endpoint.hostname in ("localhost", "127.0.0.1", "::1")
+        endpoint = urlsplit(self._settings.generation_base_url)
+        local = endpoint.hostname in LOOPBACK_HOSTS
         return ProviderCapabilities(
             execution=ExecutionLocation.LOCAL if local else ExecutionLocation.REMOTE,
             streaming=True,
@@ -292,10 +301,11 @@ class LMStudioProvider:
             "base_url": f"{self._server_root()}/api/v1/",
             "headers": {"Authorization": f"Bearer {s.api_key}"},
             "timeout": self._client_options()["timeout"],
+            "trust_env": False,
         }
 
     def _server_root(self) -> str:
-        return self._settings.base_url.rstrip("/").removesuffix("/api/v1").removesuffix("/v1")
+        return self._settings.generation_base_url.rstrip("/").removesuffix("/api/v1").removesuffix("/v1")
 
     def _chat_endpoint(self) -> str:
         if self._settings.backend == "openai":
@@ -351,7 +361,7 @@ class LMStudioProvider:
     def _client_options(self) -> dict[str, Any]:
         s = self._settings
         return {
-            "base_url": s.base_url,
+            "base_url": f"{self._server_root()}/v1",
             "api_key": s.api_key,
             "max_retries": s.max_retries,
             "timeout": httpx2.Timeout(

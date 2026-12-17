@@ -39,7 +39,13 @@ private struct TemporaryBackend {
     configuration.autoQuestion = true
     configuration.audioSourceId = "app:org.example.player"
     configuration.rag = false
+    configuration.endpoint = "http://localhost:3456/api/v1"
     let launch = try BackendLaunch.resolve(configuration)
+    #expect(launch.environment["IC_GENERATION_PROVIDER"] == configuration.provider.rawValue)
+    #expect(launch.environment["IC_GENERATION_MODEL"] == configuration.model.rawValue)
+    #expect(launch.environment["IC_GENERATION_BASE_URL"] == configuration.endpoint)
+    #expect(launch.environment["IC_LMSTUDIO_BASE_URL"] == configuration.endpoint)
+    #expect(launch.environment["IC_LMSTUDIO_BACKEND"] == configuration.api.rawValue)
     let flag = try #require(launch.arguments.firstIndex(of: "--question-silence-ms"))
     #expect(launch.arguments[flag + 1] == "1234.5")
     #expect(launch.arguments.contains("--no-normalization"))
@@ -86,6 +92,9 @@ private let localProbe: BackendDiagnostics.Command = { executable, arguments, _,
     }
     #expect(arguments.contains("check-backend"))
     #expect(environment?["UV_OFFLINE"] == "1")
+    #expect(environment?["IC_GENERATION_PROVIDER"] == "lm-studio")
+    #expect(environment?["IC_GENERATION_MODEL"] == environment?["IC_LMSTUDIO_MODEL"])
+    #expect(environment?["IC_GENERATION_BASE_URL"] == environment?["IC_LMSTUDIO_BASE_URL"])
     return (0, try pythonResult())
 }
 
@@ -306,4 +315,102 @@ private func reply(to request: URLRequest, status: Int = 200, body: String = "")
     let url = try #require(request.url)
     let response = try #require(HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil))
     return (Data(body.utf8), response)
+}
+
+@Test @MainActor func openAIProbeSeparatesAvailabilityFromAuthenticationAndLocalEmbeddingChecks() async throws {
+    let fixture = TemporaryBackend()
+    defer { fixture.remove() }
+    var configuration = try fixture.configuration()
+    configuration.provider = .openAI
+    configuration.openAIModel = "gpt-5.2"
+    let command: BackendDiagnostics.Command = { executable, _, _, environment in
+        #expect(environment?["OPENAI_API_KEY"] == nil)
+        if executable.lastPathComponent == "swift-capture" { return (0, Data()) }
+        #expect(environment?["IC_GENERATION_MODEL"] == "gpt-5.2")
+        #expect(environment?["IC_LMSTUDIO_BASE_URL"] == "http://127.0.0.1:1234/v1")
+        return (0, try pythonResult(strategy: "hybrid", embedding: "fixture-embedding"))
+    }
+    let failureCases: [(Int, String, String)] = [
+        (401, "invalid_api_key", "rejected the credential"),
+        (403, "permission_denied", "denied access"),
+        (403, "model_not_found", "unavailable"),
+        (404, "model_not_found", "unavailable"),
+        (429, "insufficient_quota", "spending limit"),
+        (429, "rate_limit_exceeded", "rate limited"),
+        (503, "internal_error", "service error"),
+    ]
+    for (status, code, message) in failureCases + [(200, "", "accessible")] {
+        let result = await BackendDiagnostics.check(configuration, load: { request in
+            let url = try #require(request.url)
+            let data: Data
+            let statusCode: Int
+            if url.host == "api.openai.com" {
+                #expect(url.absoluteString == "https://api.openai.com/v1/models/gpt-5.2")
+                #expect(request.httpMethod == "GET")
+                #expect(request.httpBody == nil)
+                #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer fixture-key")
+                data = status == 200 ? Data(#"{"id":"gpt-5.2"}"#.utf8)
+                    : Data("""
+                        {"error":{"code":"\(code)","message":"fixture-key"}}
+                        """.utf8)
+                statusCode = status
+            } else {
+                #expect(url.host == "127.0.0.1")
+                #expect(request.value(forHTTPHeaderField: "Authorization") != "Bearer fixture-key")
+                data = Data(#"{"models":[{"key":"fixture-embedding","type":"embedding","loaded_instances":[{"id":"instance"}]}]}"#.utf8)
+                statusCode = 200
+            }
+            return (data, try #require(HTTPURLResponse(url: url, statusCode: statusCode, httpVersion: nil, headerFields: nil)))
+        }, readOpenAIKey: { "fixture-key" }, command: command)
+        #expect(result[.embeddings]?.status == .passed)
+        let check: BackendDiagnostic.Check.Component = status == 200 || code == "model_not_found" ? .generation : .openAI
+        #expect(result[check]?.message.contains(message) == true)
+        #expect(result[check]?.status == (status == 200 ? .passed : .failed))
+        #expect(!result.checks.contains { $0.message.contains("fixture-key") })
+    }
+
+    configuration.rag = false
+    let missing = await BackendDiagnostics.check(configuration, load: { _ in
+        Issue.record("A missing credential must not initiate an OpenAI request")
+        throw URLError(.notConnectedToInternet)
+    }, readOpenAIKey: { nil }, command: command)
+    #expect(missing[.openAI]?.message.contains("Save an OpenAI API key") == true)
+    let offline = await BackendDiagnostics.check(configuration, load: { _ in
+        throw URLError(.notConnectedToInternet)
+    }, readOpenAIKey: { "fixture-key" }, command: command)
+    #expect(offline[.openAI]?.message.contains("Could not connect") == true)
+}
+
+@Test @MainActor func openAILaunchRequiresSessionConsentAndKeepsSettingsNonSecret() throws {
+    let fixture = TemporaryBackend()
+    defer { fixture.remove() }
+    var configuration = try fixture.configuration()
+    configuration.provider = .openAI
+    configuration.openAIModel = "gpt-5.2"
+    configuration.openAIMaxOutputTokens = 512
+    configuration.openAIMaxCalls = 3
+    #expect(throws: BackendLaunchError.cloudConsentRequired) { try BackendLaunch.resolve(configuration) }
+    configuration.cloudSharing = .init()
+    configuration.cloudSharing?.question = false
+    #expect(throws: BackendLaunchError.cloudConsentRequired) { try BackendLaunch.resolve(configuration) }
+    configuration.cloudSharing?.question = true
+    configuration.cloudSharing?.technicalEvidence = true
+    let launch = try BackendLaunch.resolve(configuration)
+    #expect(launch.arguments.contains("--cloud-authorized"))
+    #expect(launch.arguments.contains("--share-question"))
+    #expect(launch.arguments.contains("--share-technical-evidence"))
+    #expect(!launch.arguments.contains("--share-professional-records"))
+    #expect(!launch.arguments.contains("--share-recent-context"))
+    #expect(launch.arguments.contains("--openai-key-stdin"))
+    #expect(launch.environment["OPENAI_API_KEY"] == nil)
+    #expect(launch.environment["IC_GENERATION_MODEL"] == "gpt-5.2")
+    #expect(launch.environment["IC_OPENAI_MAX_OUTPUT_TOKENS"] == "512")
+    #expect(launch.environment["IC_OPENAI_MAX_CALLS"] == "3")
+    let data = try JSONEncoder().encode(configuration)
+    let restored = try JSONDecoder().decode(SessionConfiguration.self, from: data)
+    #expect(restored.provider == .openAI)
+    #expect(restored.openAIModel == "gpt-5.2")
+    #expect(restored.openAIMaxOutputTokens == 512)
+    #expect(restored.openAIMaxCalls == 3)
+    #expect(restored.cloudSharing == nil)
 }

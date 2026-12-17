@@ -93,3 +93,25 @@ func decodesInterviewTypeIndependentlyOfKnowledgeProfile(_ type: SessionConfigur
         """
     #expect(try decoder.decode(GenerationConfiguration.self, from: Data(generation.utf8)).interviewType == nil)
 }
+
+@Test func decodesOptionalOpenAIUsageInJSONLines() throws {
+    var decoder = BackendEventDecoder()
+    let metrics = """
+        {"version":1,"type":"answer.metrics","session_id":"s","seq":1,"generation_id":"g1","payload":{"first_visible_ms":42,"generation_ms":130,"end_to_end_ms":135,"cloud":{"input_tokens":1000,"output_tokens":120,"reasoning_tokens":17,"estimated_cost_usd":0.001,"session_estimated_cost_usd":0.002,"calls":3,"call_limit":5,"priced_calls":2}}}
+        """
+    var usage: BackendEvent.CloudMetrics?
+    try decoder.receive(Data((metrics + "\n").utf8)) { event in
+        if case .metrics(let timing) = event.payload {
+            #expect(timing.firstVisibleMs == 42)
+            #expect(timing.generationMs == 130)
+            usage = timing.cloud
+        }
+    }
+    #expect(usage?.inputTokens == 1000)
+    #expect(usage?.outputTokens == 120)
+    #expect(usage?.reasoningTokens == 17)
+    #expect(usage?.estimatedCostUsd == 0.001)
+    #expect(usage?.sessionEstimatedCostUsd == 0.002)
+    #expect(usage?.calls == 3)
+    #expect(usage?.pricedCalls == 2)
+}

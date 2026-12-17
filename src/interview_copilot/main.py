@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import argparse
 import sys
 from contextlib import closing
+from time import perf_counter
 from typing import TYPE_CHECKING
 
 from .config import Settings
+from .llm.cloud import CloudSharing, add_cloud_arguments
 from .sources.terminal import TerminalQuestionSource
 
 if TYPE_CHECKING:
@@ -37,18 +40,35 @@ def _print_error(error: LLMError) -> None:
         print(f"[hint]  {error.hint}")
 
 
-def run(settings: Settings) -> int:
+def run(settings: Settings, sharing: CloudSharing = CloudSharing()) -> int:
     """Run the REPL until the user quits; return a process exit code."""
     from .llm.client import LLMClient, LLMError
+    from .llm.openai_provider import OpenAIProvider
+    from .llm.prompts import build_messages
     from .llm.streaming import StreamMetrics
     from .rag.answer_output import AnswerOutput
 
-    client = LLMClient(settings)
+    cloud = settings.uses_openai
+    if cloud:
+        try:
+            sharing.require_question()
+        except LLMError as error:
+            _print_error(error)
+            return 1
+    client = OpenAIProvider(settings, sharing) if cloud else LLMClient(settings)
     source = TerminalQuestionSource()
 
-    print(BANNER)
-    print(f"Model: {settings.model}  @ {settings.base_url}")
-    ok, detail = client.check_model()
+    print("Interview Copilot — OpenAI practice session" if cloud else BANNER)
+    print(f"Model: {settings.model}  | Provider: {settings.generation_provider}")
+    if cloud:
+        availability = client.availability()
+        if availability.error is not None:
+            _print_error(availability.error)
+            client.close()
+            return 1
+        ok, detail = True, availability.detail
+    else:
+        ok, detail = client.check_model()
     print(f"Status: {detail}")
     if not ok:
         print(
@@ -69,16 +89,28 @@ def run(settings: Settings) -> int:
             continue
 
         print("Suggestion: ", end="", flush=True)
+        if cloud:
+            from .adaptive_question import understand_question
+
+            question = understand_question(question).question
         output = AnswerOutput(question)
+        metrics = StreamMetrics()
+        first_visible = None
         try:
-            metrics = StreamMetrics()
-            with closing(client.stream_suggestion(question, metrics)) as stream:
+            pieces = (client.stream_messages(build_messages(question), metrics) if cloud
+                      else client.stream_suggestion(question, metrics))
+            with closing(pieces) as stream:
                 for piece in stream:
                     if visible := output.feed(piece):
+                        if first_visible is None and visible.strip():
+                            first_visible = perf_counter() - metrics.started_at
                         print(visible, end="", flush=True)
             tail, _ = output.finish()
+            if first_visible is None and tail.strip():
+                first_visible = perf_counter() - metrics.started_at
             print(tail, end="", flush=True)
-            print(f"\n[timing] {metrics.summary()}", flush=True)
+            if not cloud:
+                print(f"\n[timing] {metrics.summary()}", flush=True)
         except LLMError as error:
             print()
             _print_error(error)
@@ -86,6 +118,11 @@ def run(settings: Settings) -> int:
             print("\n(interrupted — try again)\n")
         finally:
             output.interrupt()
+            if metrics.cloud is not None:
+                from .llm.metrics import seconds
+
+                print(f"\n[OpenAI] {metrics.cloud.summary()}  first visible={seconds(first_visible)}"
+                      f"  total={seconds(metrics.total)}", flush=True)
 
     print("Good luck with your interviews!")
     client.close()
@@ -122,4 +159,9 @@ def main() -> None:
         from .llm.benchmark import run_benchmark
 
         raise SystemExit(run_benchmark(sys.argv[2:]))
-    raise SystemExit(run(Settings.from_env()))
+    settings = Settings.from_env()
+    if settings.uses_openai:
+        parser = argparse.ArgumentParser(prog="interview-copilot")
+        add_cloud_arguments(parser)
+        raise SystemExit(run(settings, CloudSharing.from_args(parser.parse_args())))
+    raise SystemExit(run(settings))

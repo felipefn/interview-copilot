@@ -17,7 +17,7 @@ from interview_copilot.live import GenerationTrigger, LiveTerminal, _run_in_work
 from interview_copilot.rag.answer import AnswerRetrieval
 from interview_copilot.rag.embeddings import EmbeddingUnavailableError
 from interview_copilot.rag.ingestion import Chunk, IngestionResult
-from interview_copilot.rag.live_answer import LiveAnswerSession, stream_live_answer
+from interview_copilot.rag.live_answer import LiveAnswerSession, open_live_answer_session, stream_live_answer
 from interview_copilot.rag.profiles import load_profiles
 from interview_copilot.rag.professional import load_candidate
 from interview_copilot.rag.retrieval import SearchHit
@@ -371,6 +371,23 @@ class LiveRAGStreamingTests(unittest.IsolatedAsyncioTestCase):
 
 
 class LiveRAGRetrievalResourcesTests(unittest.TestCase):
+    def test_live_rejects_external_routes_before_preparing_interview_context(self):
+        baseline = Settings.from_env()
+        for settings, component in (
+            (replace(baseline, generation_endpoint="https://invalid.example/v1"), "generation"),
+            (replace(baseline, base_url="https://invalid.example/v1",
+                     generation_endpoint="http://127.0.0.1:1234/v1"), "embeddings"),
+        ):
+            with (
+                self.subTest(component=component),
+                patch("interview_copilot.rag.live_answer.load_professional_inputs") as load_inputs,
+                self.assertRaisesRegex(ValueError, f"{component} endpoint on local HTTP loopback"),
+                open_live_answer_session(ROOT / "knowledge", settings, profile="hybrid", strategy=None,
+                                         top_k=5, no_rag=False, candidate_path=None, job_path=None),
+            ):
+                self.fail("An external route should be rejected before the session is prepared")
+            load_inputs.assert_not_called()
+
     def test_questions_share_the_provider_and_documents_reuse_the_persisted_embeddings(self):
         settings = Settings("http://127.0.0.1:1234/v1", "test-model", "token", 0.4, 384, 5, 120, 0, False)
         document = technical_hit("outbox", "Persist work through a process restart.").chunk

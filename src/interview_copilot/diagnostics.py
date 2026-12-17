@@ -66,6 +66,7 @@ def run_diagnostics(args: list[str]) -> int:
     parser.add_argument("--no-rag", action="store_true")
     parser.add_argument("--candidate", type=Path)
     parser.add_argument("--job-description", type=Path)
+    parser.add_argument("--verify-openai", action="store_true", help="Check OpenAI model access without generating.")
     with open(os.devnull, "w", encoding="utf-8") as sink, redirect_stderr(sink), redirect_stdout(sink):
         try:
             options = parser.parse_args(args)
@@ -73,6 +74,19 @@ def run_diagnostics(args: list[str]) -> int:
                 options.profile, no_rag=options.no_rag, candidate=options.candidate,
                 job_description=options.job_description,
             )
+            if options.verify_openai:
+                from contextlib import closing
+
+                from .llm.openai_provider import OpenAIProvider
+
+                settings = Settings.from_env()
+                if not settings.uses_openai:
+                    result["openai_status"] = "not_selected"
+                else:
+                    with closing(OpenAIProvider(settings)) as provider:
+                        availability = provider.availability()
+                    result["openai_status"] = getattr(availability.error, "code", availability.status.value)
+                    result["openai_detail"] = availability.detail
         except (Exception, SystemExit):
             # Keep unexpected parser and dependency errors out of the diagnostic output.
             return 1

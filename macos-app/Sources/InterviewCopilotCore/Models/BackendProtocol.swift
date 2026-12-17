@@ -94,6 +94,17 @@ public struct BackendEvent: Codable, Sendable {
         public let sources: [Source]?
     }
 
+    public struct CloudMetrics: Codable, Sendable {
+        public let inputTokens: Int?
+        public let outputTokens: Int?
+        public let reasoningTokens: Int?
+        public let estimatedCostUsd: Double?
+        public let sessionEstimatedCostUsd: Double?
+        public let calls: Int
+        public let callLimit: Int
+        public let pricedCalls: Int
+    }
+
     public struct Metrics: Codable, Sendable {
         public let technicalRetrievalMs: Double?
         public let professionalRetrievalMs: Double?
@@ -103,6 +114,7 @@ public struct BackendEvent: Codable, Sendable {
         public let endToEndMs: Double
         public let questionUnderstandingMs: Double?
         public var citedSourceIds: [String]? = nil
+        public var cloud: CloudMetrics? = nil
     }
 
     public struct Failure: Codable, Sendable {

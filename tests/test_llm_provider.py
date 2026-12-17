@@ -5,13 +5,13 @@ from contextlib import aclosing, closing
 from dataclasses import replace
 from time import perf_counter
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import httpx2
 
 from interview_copilot.config import Settings
 from interview_copilot.llm import GenerationProvider, LMStudioProvider
-from interview_copilot.llm.errors import LLMConnectionError, LLMResponseError, LLMStreamInterruptedError
+from interview_copilot.llm.errors import LLMConnectionError, LLMError, LLMResponseError, LLMStreamInterruptedError
 from interview_copilot.llm.metrics import StreamMetrics
 from interview_copilot.llm.provider import (
     AvailabilityStatus,
@@ -23,11 +23,15 @@ from interview_copilot.llm.provider import (
     Metric,
     MetricSource,
     ModelIdentity,
+    ProviderCapabilities,
     ReasoningMode,
     TokenUsage,
+    astream_text,
     stream_text,
 )
+from interview_copilot.rag.embeddings import EmbeddingConfiguration
 from interview_copilot.rag.inspection import GenerationInspection
+from interview_copilot.rag.token_count import _loaded_instance
 
 
 SETTINGS = Settings("http://127.0.0.1:1234/v1", "fixture", "fixture-token", 0.4, 192, 5, 120, 0, False)
@@ -99,6 +103,24 @@ class ProviderTests(unittest.TestCase):
             self.assertNotIn("private upstream body", failure.detail)
             self.assertEqual({call[0] for call in probe.method_calls}, {"models.list"})
 
+    def test_generation_tokenizer_and_embeddings_use_their_own_addresses(self):
+        settings = replace(SETTINGS, generation_endpoint="http://127.0.0.1:4321/api/v1")
+        with closing(LMStudioProvider(settings)) as provider:
+            def reply(http_request):
+                self.assertEqual(str(http_request.url), "http://127.0.0.1:4321/api/v1/chat")
+                return httpx2.Response(200, content=frame({"type": "chat.end"}))
+
+            provider._http = httpx2.Client(transport=httpx2.MockTransport(reply), **provider._http_options())
+            complete, = list(provider.generate(request(provider)))
+            self.assertEqual(complete.usage, TokenUsage())
+            self.assertEqual(str(provider._client.base_url), "http://127.0.0.1:4321/v1/")
+        catalog_url = "http://127.0.0.1:4321/api/v1/models"
+        response = httpx2.Response(200, request=httpx2.Request("GET", catalog_url), json={"models": []})
+        with patch("interview_copilot.rag.token_count.httpx2.get", return_value=response) as catalog:
+            self.assertIsNone(_loaded_instance(settings))
+        self.assertEqual(catalog.call_args.args[0], catalog_url)
+        self.assertEqual(EmbeddingConfiguration.for_lm_studio(settings).endpoint, "http://127.0.0.1:1234/v1/embeddings")
+
     def test_interruption_yields_visible_content_without_fake_completion(self):
         for backend, data in (
             ("native", {"type": "message.delta", "content": "Partial"}),
@@ -127,7 +149,8 @@ class ProviderTests(unittest.TestCase):
     def test_text_bridge_preserves_estimate_provenance(self):
         model = ModelIdentity("fixture-provider", "fixture")
         complete = GenerationCompleted(model, usage=TokenUsage(input=Metric(42, MetricSource.ESTIMATED)))
-        provider = Mock(options=GenerationOptions())
+        capabilities = ProviderCapabilities(ExecutionLocation.LOCAL, streaming=True, cancellation=False)
+        provider = Mock(options=GenerationOptions(), capabilities=capabilities)
         provider.generate.return_value = (event for event in (ContentDelta("Visible"), complete))
         metrics = StreamMetrics()
         self.assertEqual(list(stream_text(provider, MESSAGES, metrics)), ["Visible"])
@@ -139,6 +162,17 @@ class ProviderTests(unittest.TestCase):
 
 
 class AsyncProviderTests(unittest.IsolatedAsyncioTestCase):
+    async def test_application_refuses_remote_provider_before_dispatching_messages(self):
+        capabilities = ProviderCapabilities(ExecutionLocation.REMOTE, streaming=True, cancellation=True)
+        provider = Mock(capabilities=capabilities)
+        messages = [{"role": "user", "content": "Fictional professional data and previous interview turns."}]
+        with self.assertRaisesRegex(LLMError, "local provider"):
+            list(stream_text(provider, messages))
+        with self.assertRaisesRegex(LLMError, "local provider"):
+            await anext(astream_text(provider, messages))
+        provider.generate.assert_not_called()
+        provider.agenerate.assert_not_called()
+
     async def test_compatible_completion_waits_for_usage_and_done(self):
         settings = replace(SETTINGS, base_url="https://fixture.invalid/v1", backend="openai", disable_thinking=True)
         async with aclosing(LMStudioProvider(settings)) as provider:

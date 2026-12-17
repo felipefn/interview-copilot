@@ -7,6 +7,8 @@ struct SidebarView: View {
     @Bindable var model: SessionViewModel
     @State private var confirmRestore = false
     @State private var confirmHistory = false
+    @State private var confirmCloud = false
+    @State private var cloudSharing = SessionConfiguration.CloudSharing()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -20,8 +22,16 @@ struct SidebarView: View {
                             ForEach(SessionConfiguration.InterviewType.allCases) { Text($0.title).tag($0) }
                         }
                         .accessibilityIdentifier("interview-type-picker")
-                        Picker("Model", selection: $model.configuration.model) {
-                            ForEach(SessionConfiguration.Model.allCases) { Text($0.title).tag($0) }
+                        Picker("Generation provider", selection: $model.configuration.provider) {
+                            ForEach(SessionConfiguration.Provider.allCases) { Text($0.title).tag($0) }
+                        }
+                        .disabled(model.configuration.demo)
+                        if model.configuration.provider == .lmStudio || model.configuration.demo {
+                            Picker("Model", selection: $model.configuration.model) {
+                                ForEach(SessionConfiguration.Model.allCases) { Text($0.title).tag($0) }
+                            }
+                        } else {
+                            TextField("OpenAI model ID", text: $model.configuration.openAIModel)
                         }
                         Picker("Answer style", selection: $model.configuration.answerStyle) {
                             ForEach(SessionConfiguration.AnswerStyle.allCases) { Text($0.title).tag($0) }
@@ -69,15 +79,22 @@ struct SidebarView: View {
                     }
                     .disabled(model.configuration.demo)
 
-                    Section("Local backend") {
-                        TextField("LM Studio URL", text: $model.configuration.endpoint)
-                            .textFieldStyle(.roundedBorder)
-                        if !model.hasValidEndpoint {
-                            Text("Enter a local HTTP URL without credentials, such as http://127.0.0.1:1234/v1.")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                        Picker("API", selection: $model.configuration.api) {
-                            ForEach(SessionConfiguration.API.allCases) { Text($0.title).tag($0) }
+                    if model.configuration.provider == .openAI && !model.configuration.demo {
+                        OpenAISettings(model: model)
+                    }
+
+                    Section("Backend") {
+                        if model.configuration.provider == .lmStudio || model.configuration.rag {
+                            TextField(model.configuration.provider == .openAI ? "Local embeddings URL" : "LM Studio URL",
+                                      text: $model.configuration.endpoint)
+                                .textFieldStyle(.roundedBorder)
+                            if !model.hasValidEndpoint {
+                                Text("Enter a local HTTP URL without credentials, such as http://127.0.0.1:1234/v1.")
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Picker("LM Studio API", selection: $model.configuration.api) {
+                                ForEach(SessionConfiguration.API.allCases) { Text($0.title).tag($0) }
+                            }
                         }
                         FileChoice("Project folder", value: $model.configuration.project, directory: true)
                         FileChoice("Python or uv", value: $model.configuration.launcher)
@@ -86,7 +103,7 @@ struct SidebarView: View {
                         }
                         .disabled(model.isCheckingBackend)
                         if model.isCheckingBackend {
-                            ProgressView("Checking local backend…").controlSize(.small)
+                            ProgressView("Checking backend…").controlSize(.small)
                         } else if let result = model.backendCheck {
                             ForEach(result.checks) { check in
                                 Label {
@@ -144,7 +161,16 @@ struct SidebarView: View {
             }
             Divider()
             Button {
-                if model.canStart { model.start() } else { model.stop() }
+                if model.canStart {
+                    if model.configuration.provider == .openAI && !model.configuration.demo {
+                        cloudSharing = SessionConfiguration.CloudSharing()
+                        confirmCloud = true
+                    } else {
+                        model.start()
+                    }
+                } else {
+                    model.stop()
+                }
             } label: {
                 Label(model.hasSession ? "Stop Practice Session" : "Start Practice Session",
                       systemImage: model.hasSession ? "stop.fill" : "play.fill")
@@ -155,6 +181,35 @@ struct SidebarView: View {
             .disabled(model.state == .stopping)
             .padding(14)
             .help("For interview practice and authorized use")
+        }
+        .sheet(isPresented: $confirmCloud) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Authorize OpenAI for this session").font(.headline)
+                Text("Start only for interview practice or when you have permission to use assistance. OpenAI will process the selected data and API usage may incur charges.")
+                Group {
+                    Toggle("Interpreted question", isOn: $cloudSharing.question)
+                    Toggle("Recent question for follow-ups", isOn: $cloudSharing.recentContext)
+                    Toggle("Retrieved technical evidence", isOn: $cloudSharing.technicalEvidence)
+                        .disabled(!model.configuration.rag)
+                    Toggle("Confirmed professional records", isOn: $cloudSharing.professionalRecords)
+                        .disabled(model.configuration.candidate == nil)
+                }
+                Text("OpenAI’s API retention policies still apply.")
+                    .font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    Spacer()
+                    Button("Cancel", role: .cancel) { confirmCloud = false }
+                        .keyboardShortcut(.cancelAction)
+                    Button("Authorize and Start") {
+                        confirmCloud = false
+                        model.start(cloudSharing: cloudSharing)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!cloudSharing.question)
+                }
+            }
+            .padding(22)
+            .frame(width: 420)
         }
         .confirmationDialog("Restore default preferences?", isPresented: $confirmRestore, titleVisibility: .visible) {
             Button("Restore Defaults", role: .destructive) { model.restoreDefaults() }
@@ -175,6 +230,66 @@ struct SidebarView: View {
             }
         }
         .navigationSplitViewColumnWidth(min: 238, ideal: 268, max: 330)
+    }
+}
+
+private struct OpenAISettings: View {
+    @Bindable var model: SessionViewModel
+    @State private var key = ""
+    @State private var hasKey = false
+    @State private var message: String?
+    @State private var confirmRemoval = false
+    private let credentials = OpenAICredentials()
+
+    var body: some View {
+        Section("OpenAI") {
+            SecureField(hasKey ? "Replacement API key" : "API key", text: $key)
+            HStack {
+                Button(hasKey ? "Replace Key" : "Save Key") {
+                    do {
+                        try credentials.save(key)
+                        key = ""
+                        hasKey = true
+                        message = "Key saved in macOS Keychain."
+                        model.invalidateBackendCheck()
+                    } catch {
+                        message = error.localizedDescription
+                    }
+                }
+                .disabled(key.isEmpty || model.isCheckingBackend)
+                Button("Remove Key") { confirmRemoval = true }
+                    .disabled(!hasKey || model.isCheckingBackend)
+            }
+            Button("Verify Key and Model") { Task { await model.checkBackend() } }
+                .disabled(!hasKey || model.isCheckingBackend)
+            if let message {
+                Text(message).font(.caption).foregroundStyle(.secondary)
+            }
+            TextField("Output token limit", value: $model.configuration.openAIMaxOutputTokens, format: .number)
+            TextField("Calls per session", value: $model.configuration.openAIMaxCalls, format: .number)
+        }
+        .task {
+            do {
+                hasKey = try credentials.exists()
+                message = hasKey ? "Key saved in macOS Keychain." : nil
+            } catch {
+                message = error.localizedDescription
+            }
+        }
+        .confirmationDialog("Remove the saved OpenAI key?", isPresented: $confirmRemoval,
+                            titleVisibility: .visible) {
+            Button("Remove Key", role: .destructive) {
+                do {
+                    try credentials.remove()
+                    key = ""
+                    hasKey = false
+                    message = "Key removed from macOS Keychain."
+                    model.invalidateBackendCheck()
+                } catch {
+                    message = error.localizedDescription
+                }
+            }
+        }
     }
 }
 

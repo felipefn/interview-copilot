@@ -17,6 +17,7 @@ public protocol BackendClient: AnyObject {
 @MainActor
 public final class BackendProcessClient: BackendClient {
     private let resolve: (SessionConfiguration) throws -> BackendLaunch
+    private let readOpenAIKey: () throws -> String?
     private var process: Process?
     private var input: Pipe?
     private var shutdownTask: Task<Void, Never>?
@@ -24,13 +25,27 @@ public final class BackendProcessClient: BackendClient {
     private var monitor: Task<Void, Never>?
     private var observedExit = false
 
-    public init() { resolve = BackendLaunch.resolve }
+    public convenience init() { self.init(resolve: BackendLaunch.resolve) }
 
-    init(resolve: @escaping (SessionConfiguration) throws -> BackendLaunch) { self.resolve = resolve }
+    init(
+        readOpenAIKey: @escaping () throws -> String? = { try OpenAICredentials().read() },
+        resolve: @escaping (SessionConfiguration) throws -> BackendLaunch
+    ) {
+        self.resolve = resolve
+        self.readOpenAIKey = readOpenAIKey
+    }
 
     public func launch(_ configuration: SessionConfiguration) throws -> AsyncThrowingStream<BackendMessage, any Error> {
         precondition(process == nil, "Create a new backend client for each session")
         let launch = try resolve(configuration)
+        let openAIKey: String?
+        if configuration.provider == .openAI {
+            guard let key = try readOpenAIKey() else { throw BackendLaunchError.missingOpenAIKey }
+            guard OpenAICredentials.valid(key) else { throw OpenAICredentials.CredentialError.invalid }
+            openAIKey = key
+        } else {
+            openAIKey = nil
+        }
         let process = Process()
         let stdin = Pipe()
         let stdout = Pipe()
@@ -51,6 +66,16 @@ public final class BackendProcessClient: BackendClient {
         }
 
         try process.run()
+        if let key = openAIKey {
+            // Bootstrap over the private input pipe before writing any JSON Lines command.
+            do {
+                try stdin.fileHandleForWriting.write(contentsOf: Data((key + "\n").utf8))
+            } catch {
+                try? stdin.fileHandleForWriting.close()
+                if process.isRunning { process.terminate() }
+                throw BackendLaunchError.commandUnavailable
+            }
+        }
         self.process = process
         input = stdin
         let (output, finishOutput) = Self.chunks(stdout.fileHandleForReading)

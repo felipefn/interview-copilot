@@ -179,10 +179,11 @@ class ProfessionalPromptTests(unittest.TestCase):
             self.assertNotIn("VACANCY_ONLY_SENTINEL", repr(captured))
 
     def test_private_context_rejects_nonlocal_generation(self):
-        settings = replace(Settings.from_env(), base_url="https://invalid.example/v1")
-        with chdir(ROOT), self.assertRaisesRegex(ValueError, "local HTTP loopback"):
-            run_answer("Flutter?", profile="mobile", strategy=None, top_k=5, budget=2000, no_rag=True,
-                       settings=settings, candidate_path=Path("professional/examples/candidate-fictional.toml"))
+        for field in ("base_url", "generation_endpoint"):
+            settings = replace(Settings.from_env(), **{field: "https://invalid.example/v1"})
+            with self.subTest(field=field), chdir(ROOT), self.assertRaisesRegex(ValueError, "local HTTP loopback"):
+                run_answer("Flutter?", profile="mobile", strategy=None, top_k=5, budget=2000, no_rag=True,
+                           settings=settings, candidate_path=Path("professional/examples/candidate-fictional.toml"))
 
 
 if __name__ == "__main__":

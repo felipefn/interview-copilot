@@ -40,7 +40,30 @@ class ConfigTests(unittest.TestCase):
 
     def test_selects_openai_backend_from_environment(self):
         with patch.dict(os.environ, {"IC_LMSTUDIO_BACKEND": "openai"}, clear=True):
-            self.assertEqual(Settings.from_env().backend, "openai")
+            settings = Settings.from_env()
+            self.assertEqual(settings.backend, "openai")
+            self.assertEqual(settings.generation_provider, "lm-studio")
+            self.assertEqual(settings.generation_base_url, settings.base_url)
+
+    def test_selects_generation_route_without_changing_embeddings(self):
+        variables = {
+            "IC_GENERATION_PROVIDER": "lm-studio",
+            "IC_GENERATION_MODEL": "generation-model",
+            "IC_GENERATION_BASE_URL": "http://127.0.0.1:2345/api/v1",
+            "IC_LMSTUDIO_BACKEND": "openai",
+            "IC_LMSTUDIO_MODEL": "old-model",
+            "IC_LMSTUDIO_BASE_URL": "http://127.0.0.1:3456/v1",
+            "IC_EMBEDDING_MODEL": "embedding-model",
+        }
+        with patch.dict(os.environ, variables, clear=True):
+            settings = Settings.from_env()
+        self.assertEqual(settings.model, "generation-model")
+        self.assertEqual(settings.generation_base_url, variables["IC_GENERATION_BASE_URL"])
+        self.assertEqual(settings.base_url, variables["IC_LMSTUDIO_BASE_URL"])
+        self.assertEqual(settings.embedding_model, "embedding-model")
+        with patch.dict(os.environ, {"IC_GENERATION_PROVIDER": "unregistered"}, clear=True):
+            with self.assertRaisesRegex(ValueError, "IC_GENERATION_PROVIDER"):
+                Settings.from_env()
 
     def test_project_uses_384_tokens_by_default(self):
         path = Path(__file__).resolve().parents[1] / "pyproject.toml"

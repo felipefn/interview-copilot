@@ -143,7 +143,12 @@ class InterviewDeliveryTests(unittest.IsolatedAsyncioTestCase):
         prepared, _, _ = prepare(InterviewType.HR, "Tell me about yourself.")
         model = Mock()
         model.astream_messages.side_effect = AssertionError("Unexpected generation")
-        visible = "".join([piece async for piece in stream_live_answer(prepared, model, perf_counter(), None)])
+        timings = []
+        visible = "".join([
+            piece async for piece in stream_live_answer(prepared, model, perf_counter(), None, on_timing=timings.append)
+        ])
         self.assertIn(FIRST.details, visible)
         self.assertNotIn(PROFILE.name, visible)
         model.astream_messages.assert_not_called()
+        timing, = timings
+        self.assertIsNone(timing.generation_ms)

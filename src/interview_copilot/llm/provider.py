@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import TYPE_CHECKING, Protocol
 
+from ..config import OPENAI_PROVIDER
 from .errors import LLMError
 from .prompts import Message
 
@@ -131,6 +132,8 @@ class GenerationProvider(Protocol):
     raise LLMError. Closing the stream or cancelling its async consumer releases
     the request without a terminal event. Server-side cancellation is best effort.
     The availability probe is synchronous and must not generate or load models.
+    Text adapters dispatch locally by default. OpenAI also checks session
+    authorization at the network boundary. Callers prepare shareable messages.
     """
 
     @property
@@ -157,10 +160,21 @@ class GenerationProvider(Protocol):
     async def aclose(self) -> None: ...
 
 
+def _text_request(
+    provider: GenerationProvider, messages: Sequence[Message], *, authorized_cloud: bool,
+) -> GenerationRequest:
+    if provider.capabilities.execution is not ExecutionLocation.LOCAL and not (
+        authorized_cloud and provider.model.provider_id == OPENAI_PROVIDER
+    ):
+        raise LLMError("Answer generation requires a local provider.")
+    return GenerationRequest(messages, provider.options)
+
+
 def stream_text(
     provider: GenerationProvider, messages: Sequence[Message], metrics: StreamMetrics | None = None,
+    *, authorized_cloud: bool = False,
 ) -> Generator[str, None, None]:
-    with closing(provider.generate(GenerationRequest(messages, provider.options), metrics)) as stream:
+    with closing(provider.generate(_text_request(provider, messages, authorized_cloud=authorized_cloud), metrics)) as stream:
         for event in stream:
             if isinstance(event, ContentDelta):
                 if metrics is not None and event.text.strip():
@@ -172,8 +186,9 @@ def stream_text(
 
 async def astream_text(
     provider: GenerationProvider, messages: Sequence[Message], metrics: StreamMetrics | None = None,
+    *, authorized_cloud: bool = False,
 ) -> AsyncGenerator[str, None]:
-    async with aclosing(provider.agenerate(GenerationRequest(messages, provider.options), metrics)) as stream:
+    async with aclosing(provider.agenerate(_text_request(provider, messages, authorized_cloud=authorized_cloud), metrics)) as stream:
         async for event in stream:
             if isinstance(event, ContentDelta):
                 if metrics is not None and event.text.strip():

@@ -1,7 +1,8 @@
-"""Generation provider contract and the local LM Studio adapter."""
+"""Generation provider contract and its adapters."""
 
 from .client import LLMClient, LMStudioProvider
 from .errors import LLMConnectionError, LLMError, LLMHttpError, LLMTimeoutError
+from .openai_provider import OpenAIProvider
 from .provider import GenerationProvider
 
 __all__ = [
@@ -12,4 +13,5 @@ __all__ = [
     "LLMTimeoutError",
     "GenerationProvider",
     "LMStudioProvider",
+    "OpenAIProvider",
 ]

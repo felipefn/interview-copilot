@@ -41,6 +41,7 @@ enum AudioSourceCatalog {
         process.executableURL = try BackendLaunch.captureBinary(in: root)
         process.arguments = ["list-audio-sources", "--json"]
         process.currentDirectoryURL = root
+        process.environment = ProcessInfo.processInfo.environment.filter { $0.key != "OPENAI_API_KEY" }
         process.standardOutput = pipe
         process.standardError = FileHandle.nullDevice
         let (exit, notify) = AsyncStream<Int32>.makeStream()

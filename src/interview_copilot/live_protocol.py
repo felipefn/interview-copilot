@@ -11,6 +11,8 @@ from enum import StrEnum
 from typing import ClassVar, Literal, TextIO
 from uuid import uuid4
 
+from .llm.metrics import CloudMetrics
+
 from .transcription.source import AudioSourceInfo
 from .transcription.trace import transcription_trace, uptime_ns
 
@@ -227,6 +229,7 @@ class GenerationConfiguration:
     english_level: str
     technical_depth: str
     interview_type: str | None = None
+    provider: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -277,6 +280,7 @@ class AnswerMetrics:
     end_to_end_ms: float
     question_understanding_ms: float | None
     cited_source_ids: tuple[str, ...] = ()
+    cloud: CloudMetrics | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -322,6 +326,11 @@ class Event:
         }
         if isinstance(self.payload, SessionStarted) and self.payload.interview_type is None:
             data["payload"].pop("interview_type")
+        if isinstance(self.payload, AnswerMetrics) and self.payload.cloud is None:
+            data["payload"].pop("cloud")
+        if isinstance(self.payload, AnswerStarted) and self.payload.configuration is not None:
+            if self.payload.configuration.provider is None:
+                data["payload"]["configuration"].pop("provider")
         for field in ("request_id", "generation_id", "segment_id"):
             if (value := getattr(self, field)) is not None:
                 data[field] = value

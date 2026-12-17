@@ -6,16 +6,17 @@ import json
 import sqlite3
 from collections.abc import Sequence
 from contextlib import ExitStack, closing
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from time import perf_counter
-from urllib.parse import urlsplit
 from uuid import uuid4
 
 from ..adaptive_question import QuestionPlan, understand_question
 from ..answer_presentation import AnswerPresentation, PresentedQuestion
-from ..config import Settings
+from ..config import Settings, is_http_loopback
 from ..llm.client import LLMClient, LLMError
+from ..llm.cloud import CloudSharing
+from ..llm.openai_provider import OpenAIProvider
 from ..llm.prompts import Message
 from ..llm.streaming import StreamMetrics
 from .answer_output import AnswerOutput
@@ -61,8 +62,7 @@ def load_professional_inputs(
 ) -> tuple[CandidateProfile | None, str]:
     if candidate_path is None:
         return None, ""
-    server = urlsplit(settings.base_url)
-    if server.scheme != "http" or server.hostname not in ("127.0.0.1", "::1", "localhost"):
+    if not settings.uses_openai and not is_http_loopback(settings.generation_base_url):
         raise ValueError("Professional context requires an LM Studio endpoint on local HTTP loopback")
     candidate = load_candidate(candidate_path)
     vacancy = read_job_description(job_path) if job_path is not None else ""
@@ -105,6 +105,7 @@ def run_answer(
     candidate_path: Path | None = None, job_path: Path | None = None,
     professional_budget: int = DEFAULT_PROFESSIONAL_BUDGET, inspect: bool = False,
     inspect_json: Path | None = None, presentation: AnswerPresentation = AnswerPresentation(),
+    sharing: CloudSharing = CloudSharing(),
 ) -> int:
     started = perf_counter()
     if not question.strip():
@@ -131,10 +132,17 @@ def run_answer(
         raise ValueError(f"Unknown interview profile {profile!r}. Available profiles: {', '.join(sorted(profiles))}")
     selected_profile = profiles[profile]
     settings = settings or Settings.from_env()
+    cloud = settings.uses_openai
+    if cloud:
+        sharing.require_question()
+        question = understand_question(question).question
+        if not no_rag and answer_strategy(profile, strategy) in ("hybrid", "semantic") and not is_http_loopback(settings.base_url):
+            raise ValueError("OpenAI sessions require a local HTTP embeddings endpoint")
+        if not sharing.professional_records:
+            candidate_path = job_path = None
     inspector = None
     if inspect or inspect_json is not None:
-        endpoint = urlsplit(settings.base_url)
-        if endpoint.scheme != "http" or endpoint.hostname not in ("127.0.0.1", "::1", "localhost"):
+        if not cloud and not is_http_loopback(settings.generation_base_url):
             raise ValueError("Answer Inspector requires a local HTTP loopback endpoint")
         inspector = GenerationInspection(None, uuid4().hex, uuid4().hex, {
             "original": question, "interpreted": None, "corrections": None, "intents": None,
@@ -142,6 +150,8 @@ def run_answer(
         }, profile, presentation.style.value, settings.api_key,
         english_level=presentation.english_level.value, technical_depth=presentation.technical_depth.value,
         interview_type=presentation.interview_type.value)
+        if cloud:
+            inspector.model.update(provider=settings.generation_provider, requested_model=settings.model)
 
     candidate, vacancy = load_professional_inputs(settings, candidate_path, job_path)
     professional_started = perf_counter() if inspector is not None and candidate is not None else None
@@ -164,8 +174,8 @@ def run_answer(
         prompt_started = perf_counter()
         with token_runtime(settings, window_cap=context_window, estimate_bytes_per_token=estimate_bytes_per_token) as runtime:
             packed = pack_answer_prompt(
-                question, selected_profile, retrieval, runtime, budget=budget, reserve=settings.max_tokens, no_rag=no_rag,
-                professional_records=professional_records, professional_budget=professional_budget,
+                question, selected_profile, retrieval, runtime, budget=budget, reserve=settings.max_tokens,
+                no_rag=no_rag or (cloud and not sharing.technical_evidence), professional_records=professional_records, professional_budget=professional_budget,
                 estimate_bytes_per_token=estimate_bytes_per_token,
                 live_instructions=PresentedQuestion(
                     plan, presentation, standalone=True),
@@ -184,7 +194,7 @@ def run_answer(
                                    professional_retrieval=professional_ms, context_builder=prompt_ms)
 
     print(f"Profile: {selected_profile.name} ({profile})")
-    print(f"Model: {settings.model} | Backend: {settings.backend}")
+    print(f"Model: {settings.model} | Backend: {settings.generation_provider if cloud else settings.backend}")
     actual = retrieval.strategy
     print(f"Strategy: {actual}" + (f" (requested {requested})" if not no_rag and actual != requested else ""))
     if retrieval.fallback_reason is not None:
@@ -220,7 +230,9 @@ def run_answer(
     try:
         with ExitStack() as stack:
             if excerpt is None:
-                client = stack.enter_context(closing(LLMClient(settings, context_window=runtime.context_window)))
+                provider = (OpenAIProvider(settings, sharing) if cloud
+                            else LLMClient(settings, context_window=runtime.context_window))
+                client = stack.enter_context(closing(provider))
                 stream = stack.enter_context(closing(client.stream_messages(messages, metrics)))
             else:
                 stream = iter((excerpt,))
@@ -234,7 +246,7 @@ def run_answer(
             publish(tail)
         print()
         if first_visible is None:
-            raise LLMError("LM Studio completed the stream without a spoken answer.")
+            raise LLMError("The provider completed the stream without a spoken answer.")
         status = "completed"
     except KeyboardInterrupt:
         status = "cancelled"
@@ -252,6 +264,9 @@ def run_answer(
             inspector.record_stream(metrics, started=started, first_visible=first_visible, final_ms=final_ms, ended=ended)
             if inspect_json is not None:
                 export_inspection(inspect_json, inspector.to_json())
+        if metrics.cloud is not None:
+            print(f"\n[OpenAI] {metrics.cloud.summary()}  first visible={_duration(first_visible)}"
+                  f"  total={_duration(metrics.total * 1000 if metrics.total is not None else None)}")
 
     answer_text = "".join(spoken)
     end_to_end_ms = (ended - started) * 1000
@@ -264,13 +279,13 @@ def run_answer(
     }
     for label, value in timings.items():
         print(f"{label.replace('_', ' ').capitalize()}: {_duration(value)}")
-    if metrics.input_tokens is not None:
+    if not cloud and metrics.input_tokens is not None:
         print(f"Prompt tokens reported by LM Studio: {metrics.input_tokens}")
     if output_json is not None:
         report = {
             "profile": profile, "interview_type": presentation.interview_type.value,
-            "question": question, "model": settings.model, "backend": settings.backend,
-            "temperature": settings.temperature, "strategy": retrieval.strategy, "top_k": top_k,
+            "question": question, "model": settings.model, "backend": settings.generation_provider if cloud else settings.backend,
+            "temperature": None if cloud else settings.temperature, "strategy": retrieval.strategy, "top_k": top_k,
             "answer": answer_text, "timings_ms": timings, "model_usage": {
                 "input_tokens": metrics.input_tokens, "output_tokens": metrics.output_tokens,
                 "reasoning_tokens": metrics.reasoning_tokens,
@@ -289,6 +304,8 @@ def run_answer(
             "sources": _source_records(retrieval, context),
             "model_cited_ids_unverified": list(cited),
         }
+        if metrics.cloud is not None:
+            report["openai_usage"] = asdict(metrics.cloud)
         if private_context is not None:
             report["professional_context"] = {
                 "retrieved": private_context.retrieved, "used": private_context.used,

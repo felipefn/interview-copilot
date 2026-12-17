@@ -75,6 +75,10 @@ struct PracticeView: View {
             if let metrics = model.metrics {
                 TimingView(metrics: metrics)
             }
+            if let cloud = model.sessionCloudMetrics {
+                Text("Session estimate \(estimatedUSD(cloud.sessionEstimatedCostUsd)) · \(cloud.pricedCalls)/\(cloud.calls) priced · \(cloud.calls)/\(cloud.callLimit) calls")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
         .padding(16)
         .background(.background)
@@ -507,22 +511,34 @@ private struct AnswerView: View {
     }
 }
 
+private func estimatedUSD(_ value: Double?) -> String {
+    value?.formatted(.currency(code: "USD").precision(.fractionLength(6))) ?? "unavailable"
+}
+
 private struct TimingView: View {
     let metrics: BackendEvent.Metrics
 
     var body: some View {
-        HStack(spacing: 15) {
-            timing("First token", metrics.firstVisibleMs)
-            timing("Generation", metrics.generationMs)
-            timing("End to end", metrics.endToEndMs)
-            if let technical = metrics.technicalRetrievalMs {
-                timing("Retrieval", technical)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 15) {
+                timing("First visible content", metrics.firstVisibleMs)
+                timing("Generation", metrics.generationMs)
+                timing("End to end", metrics.endToEndMs)
+                if let technical = metrics.technicalRetrievalMs {
+                    timing("Retrieval", technical)
+                }
+                Spacer()
             }
-            Spacer()
+            if let cloud = metrics.cloud {
+                Text("Tokens · input \(count(cloud.inputTokens)) · output \(count(cloud.outputTokens)) · reasoning \(count(cloud.reasoningTokens))")
+                Text("Generation estimate \(estimatedUSD(cloud.estimatedCostUsd))")
+            }
         }
         .padding(8)
         .background(.quaternary.opacity(0.35), in: .rect(cornerRadius: 8))
     }
+
+    private func count(_ value: Int?) -> String { value?.formatted() ?? "unavailable" }
 
     private func timing(_ label: String, _ duration: Double?) -> some View {
         VStack(alignment: .leading, spacing: 2) {

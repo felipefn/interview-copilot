@@ -12,7 +12,7 @@ from urllib.parse import urlsplit
 
 import httpx2
 
-from ..config import Settings
+from ..config import Settings, is_http_loopback
 from ..llm.prompts import Message
 
 from .inspection import current_inspection
@@ -100,6 +100,14 @@ def token_runtime(
     estimator = EstimatedTokenCounter(estimate_bytes_per_token)
     if window_cap is not None and window_cap < 1:
         raise ValueError("context window must be positive")
+    if settings.uses_openai:
+        from ..llm.openai_provider import context_window
+
+        window = context_window(settings.model) or 8192
+        if window_cap is not None:
+            window = min(window, window_cap)
+        yield TokenRuntime(estimator, window, settings.model)
+        return
     instance = _loaded_instance(settings)
     if instance is None and window_cap is None:
         raise ValueError("Cannot determine the loaded model's context window. Load the model or set --context-window.")
@@ -108,10 +116,11 @@ def token_runtime(
     assert window is not None
     if window_cap is not None:
         window = min(window, window_cap)
-    parsed = urlsplit(settings.base_url)
-    if parsed.scheme != "http" or parsed.hostname not in ("localhost", "127.0.0.1", "::1"):
+    endpoint = settings.generation_base_url
+    if not is_http_loopback(endpoint):
         yield TokenRuntime(estimator, window, model_id, "SDK tokenization is enabled for local HTTP instances")
         return
+    parsed = urlsplit(endpoint)
     try:
         import lmstudio
     except ImportError:
@@ -139,11 +148,11 @@ def token_runtime(
 
 
 def _loaded_instance(settings: Settings) -> tuple[str, int] | None:
-    root = settings.base_url.rstrip("/").removesuffix("/api/v1").removesuffix("/v1")
+    root = settings.generation_base_url.rstrip("/").removesuffix("/api/v1").removesuffix("/v1")
     try:
         response = httpx2.get(
             f"{root}/api/v1/models", headers={"Authorization": f"Bearer {settings.api_key}"},
-            timeout=settings.connect_timeout,
+            timeout=settings.connect_timeout, trust_env=False,
         )
         response.raise_for_status()
         keyed = []

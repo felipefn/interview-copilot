@@ -10,7 +10,8 @@ struct BackendLaunch {
         let files = FileManager.default
         let home = files.homeDirectoryForCurrentUser
         let repo = try project(configuration.project, home: home, bundle: Bundle.main.bundleURL)
-        guard let endpoint = SessionConfiguration.localEndpoint(configuration.endpoint) else {
+        let endpoint = SessionConfiguration.localEndpoint(configuration.endpoint)
+        if endpoint == nil && (configuration.provider == .lmStudio || configuration.rag) {
             throw BackendLaunchError.invalidEndpoint
         }
         guard configuration.questionSilenceMS.isFinite, configuration.questionSilenceMS > 0 else {
@@ -20,11 +21,23 @@ struct BackendLaunch {
         let launcher = try launcher(configuration.launcher, in: repo)
         let swiftCapture = try captureBinary(in: repo)
         var arguments = launcher.arguments
+        if configuration.provider == .openAI {
+            guard let sharing = configuration.cloudSharing, sharing.question else {
+                throw BackendLaunchError.cloudConsentRequired
+            }
+            guard SessionConfiguration.validOpenAIModel(configuration.generationModel) else {
+                throw BackendLaunchError.invalidOpenAIModel
+            }
+            guard configuration.hasValidCloudLimits else { throw BackendLaunchError.invalidCloudLimits }
+        }
 
         arguments += ["live", "--json", "--profile", configuration.profile.rawValue, "--language", "en-US",
                       "--swift-binary", swiftCapture.path, configuration.autoQuestion ? "--auto-question" : "--no-auto-question",
                       "--answer-style", configuration.answerStyle.rawValue,
                       "--question-silence-ms", String(configuration.questionSilenceMS)]
+        if configuration.provider == .openAI, let sharing = configuration.cloudSharing {
+            arguments += sharing.arguments + ["--openai-key-stdin"]
+        }
         if configuration.interviewType != .mixed {
             arguments += ["--interview-type", configuration.interviewType.rawValue]
         }
@@ -50,12 +63,31 @@ struct BackendLaunch {
         }
 
         var environment = ProcessInfo.processInfo.environment
+        configureGeneration(configuration, endpoint: endpoint, environment: &environment)
+        return Self(executable: launcher.executable, arguments: arguments, directory: repo,
+                    environment: environment)
+    }
+
+    static func configureGeneration(
+        _ configuration: SessionConfiguration, endpoint: String?, environment: inout [String: String]
+    ) {
+        environment["IC_GENERATION_PROVIDER"] = configuration.provider.rawValue
+        environment.removeValue(forKey: "OPENAI_API_KEY")
+        environment["IC_GENERATION_MODEL"] = configuration.generationModel
+        if configuration.provider == .openAI {
+            environment.removeValue(forKey: "OPENAI_ORG_ID")
+            environment.removeValue(forKey: "OPENAI_PROJECT_ID")
+            environment["IC_OPENAI_DISABLE_REASONING"] = "1"
+            environment["IC_OPENAI_MAX_OUTPUT_TOKENS"] = String(configuration.openAIMaxOutputTokens)
+            environment["IC_OPENAI_MAX_CALLS"] = String(configuration.openAIMaxCalls)
+        }
+        environment["IC_GENERATION_BASE_URL"] = endpoint
+        // Keep the LM Studio embeddings address and the legacy Python launch settings.
         environment["IC_LMSTUDIO_BASE_URL"] = endpoint
         environment["IC_LMSTUDIO_MODEL"] = configuration.model.rawValue
         environment["IC_LMSTUDIO_BACKEND"] = configuration.api.rawValue
         // Native Qwen 9B uses the configured local template with thinking disabled.
         environment["IC_DISABLE_THINKING"] = configuration.model == .qwen9B && configuration.api == .native ? "0" : "1"
-        return Self(executable: launcher.executable, arguments: arguments, directory: repo, environment: environment)
     }
 
     static func launcher(_ explicit: URL?, in project: URL?) throws -> (executable: URL, arguments: [String]) {
@@ -115,6 +147,7 @@ struct BackendLaunch {
 public enum BackendLaunchError: LocalizedError, Equatable {
     case missingProject, missingLauncher, unsupportedLauncher, missingCapture, invalidEndpoint
     case invalidSilenceInterval, unreadableCandidate, unreadableJobDescription
+    case cloudConsentRequired, invalidOpenAIModel, missingOpenAIKey, invalidCloudLimits
     case exited(Int32)
     case commandUnavailable, outputClosed
 
@@ -126,6 +159,10 @@ public enum BackendLaunchError: LocalizedError, Equatable {
         case .missingCapture: "Build the capture CLI with swift build --package-path swift-capture."
         case .invalidEndpoint: "Use a local LM Studio HTTP URL, for example http://127.0.0.1:1234/v1."
         case .invalidSilenceInterval: "Enter a silence interval greater than zero milliseconds."
+        case .cloudConsentRequired: "Authorize sharing the interpreted question for this OpenAI session."
+        case .invalidOpenAIModel: "Enter a valid OpenAI model ID."
+        case .missingOpenAIKey: "Save an OpenAI API key in macOS Keychain before starting the session."
+        case .invalidCloudLimits: "Enter 16–128,000 output tokens and a positive call limit."
         case .unreadableCandidate: "Choose an accessible candidate profile or clear the saved selection."
         case .unreadableJobDescription: "Choose an accessible job description file or clear the saved selection."
         case .exited: "The Python backend stopped unexpectedly. Start a new practice session."
