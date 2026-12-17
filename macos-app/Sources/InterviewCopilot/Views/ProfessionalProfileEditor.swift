@@ -21,6 +21,7 @@ struct ProfessionalProfileEditor: View {
     @State private var document: CVDocument?
     @State private var deleteID: String?
     @State private var confirmDiscard = false
+    @State private var checked: Set<String> = []
 
     private var selected: ProfileRecord? { profile.records.first { $0.id == selectedID } }
     private var externalCandidate: URL? { model.configuration.candidate.flatMap { $0 == store.file ? nil : $0 } }
@@ -75,9 +76,18 @@ struct ProfessionalProfileEditor: View {
                         if !records.isEmpty {
                             Section(kind?.title ?? "Needs a category") {
                                 ForEach(records) { record in
-                                    VStack(alignment: .leading) {
-                                        Text(verbatim: record.title.isEmpty ? "Untitled record" : record.title).lineLimit(1)
-                                        Text(record.status.rawValue.capitalized).font(.caption).foregroundStyle(.secondary)
+                                    HStack(alignment: .firstTextBaseline) {
+                                        Toggle(isOn: Binding(
+                                            get: { checked.contains(record.id) },
+                                            set: { on in if on { checked.insert(record.id) } else { checked.remove(record.id) } }
+                                        )) { EmptyView() }
+                                        .toggleStyle(.checkbox)
+                                        .labelsHidden()
+                                        .accessibilityLabel("Select \(record.title.isEmpty ? "untitled record" : record.title)")
+                                        VStack(alignment: .leading) {
+                                            Text(verbatim: record.title.isEmpty ? "Untitled record" : record.title).lineLimit(1)
+                                            Text(record.status.rawValue.capitalized).font(.caption).foregroundStyle(.secondary)
+                                        }
                                     }
                                     .tag(record.id)
                                 }
@@ -108,6 +118,20 @@ struct ProfessionalProfileEditor: View {
                      : "Saving and using this profile switches practice from the selected TOML to this editor profile.")
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
+                let ready = Set(profile.readyToConfirm)
+                let confirmable = ready.intersection(checked).count
+                Button("Select All Ready") { checked = ready }
+                    .disabled(busy || !loaded || draft != nil || ready.isEmpty)
+                    .help("Check every pending record that is complete. Later duplicates are left unchecked.")
+                Button("Reject Selected (\(checked.count))", role: .destructive) { remove(checked) }
+                    .disabled(busy || !loaded || draft != nil || checked.isEmpty)
+                    .help("Rejected records are deleted when you save the profile.")
+                Button("Confirm Selected (\(confirmable))") {
+                    profile.confirm(checked)
+                    checked.subtract(ready)
+                }
+                .disabled(busy || !loaded || draft != nil || confirmable == 0)
+                .help("Confirm the checked records that are complete. Incomplete records stay pending.")
                 Button("Save and Use Profile", action: save)
                     .buttonStyle(.borderedProminent)
                     .disabled(busy || !loaded || draft != nil)
@@ -202,8 +226,8 @@ struct ProfessionalProfileEditor: View {
                 }
             }
             HStack {
-                Button("Reject") { changeStatus(.rejected) }
-                    .disabled(record.status == .rejected)
+                Button("Reject", role: .destructive) { remove([record.id]) }
+                    .help("Rejected records are deleted when you save the profile.")
                 Button("Confirm Record") { changeStatus(.confirmed) }
                     .disabled(record.status == .confirmed || !record.canConfirm)
                     .accessibilityIdentifier("confirm-professional-record")
@@ -259,6 +283,13 @@ struct ProfessionalProfileEditor: View {
         guard let selectedID, let index = profile.records.firstIndex(where: { $0.id == selectedID }) else { return }
         guard status != .confirmed || profile.records[index].canConfirm else { return }
         profile.records[index].status = status
+    }
+
+    private func remove(_ ids: Set<String>) {
+        profile.records.removeAll { ids.contains($0.id) }
+        checked.subtract(ids)
+        if let selectedID, ids.contains(selectedID) { self.selectedID = profile.records.first?.id }
+        if let deleteID, ids.contains(deleteID) { self.deleteID = nil }
     }
 
     private func deleteSelected() {

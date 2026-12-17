@@ -110,6 +110,27 @@ func extractsLocalPDFPagesAndKeepsSourceReferences(pageCount: Int) async throws 
     #expect(try FileManager.default.contentsOfDirectory(atPath: root.path) == [store.file.lastPathComponent])
 }
 
+@Test func confirmReadySkipsIncompleteRecordsAndLaterDuplicates() {
+    func skill(_ title: String) -> ProfileRecord {
+        var record = ProfileRecord(kind: .professionalSkill, source: .pdf)
+        record.title = title
+        record.details = title
+        record.profiles = ["mobile"]
+        return record
+    }
+    var incomplete = ProfileRecord(kind: nil, source: .pdf)
+    incomplete.title = "Header"
+    incomplete.details = "Summary"
+    incomplete.profiles = ["mobile"]
+    let flutter = skill("Flutter / Dart"), copy = flutter.copyForReview(), kotlin = skill("Kotlin / Swift")
+    var profile = ProfessionalProfile()
+    profile.records = [incomplete, flutter, copy, kotlin]
+    #expect(profile.readyToConfirm == [flutter.id, kotlin.id])
+    profile.confirm([incomplete.id, flutter.id, copy.id])
+    #expect(profile.records.map(\.status) == [.pending, .confirmed, .pending, .pending])
+    #expect(profile.readyToConfirm == [kotlin.id])
+}
+
 @Test func splitsDashHeadedExperiencesWithoutBlankLines() async throws {
     let text = """
     Ana Exemplo — Mobile Engineer

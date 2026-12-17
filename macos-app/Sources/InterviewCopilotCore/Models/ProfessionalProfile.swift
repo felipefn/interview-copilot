@@ -13,14 +13,31 @@ public struct ProfessionalProfile: Codable, Equatable, Sendable {
     public init() {}
 
     public func duplicate(of record: ProfileRecord) -> ProfileRecord? {
-        records.first {
-            $0.id != record.id && $0.status != .rejected && $0.kind == record.kind &&
-            $0.title.profileKey == record.title.profileKey && $0.details.profileKey == record.details.profileKey &&
-            $0.organization.profileKey == record.organization.profileKey && $0.role.profileKey == record.role.profileKey &&
-            $0.period.profileKey == record.period.profileKey &&
-            $0.skills.map(\.profileKey) == record.skills.map(\.profileKey) &&
-            $0.results.map(\.profileKey) == record.results.map(\.profileKey)
-        }
+        records.first { Self.isDuplicate($0, of: record) }
+    }
+
+    /// Pending records that could be confirmed one by one, leaving later copies of an earlier record pending.
+    public var readyToConfirm: [ProfileRecord.ID] {
+        records.indices.filter { index in
+            let record = records[index]
+            return record.status == .pending && record.canConfirm
+                && !records[..<index].contains { Self.isDuplicate($0, of: record) }
+        }.map { records[$0].id }
+    }
+
+    /// Confirms the selected records that are ready; incomplete ones and later duplicates stay pending.
+    public mutating func confirm(_ selection: Set<ProfileRecord.ID>) {
+        let ready = Set(readyToConfirm).intersection(selection)
+        for index in records.indices where ready.contains(records[index].id) { records[index].status = .confirmed }
+    }
+
+    private static func isDuplicate(_ other: ProfileRecord, of record: ProfileRecord) -> Bool {
+        other.id != record.id && other.status != .rejected && other.kind == record.kind &&
+            other.title.profileKey == record.title.profileKey && other.details.profileKey == record.details.profileKey &&
+            other.organization.profileKey == record.organization.profileKey && other.role.profileKey == record.role.profileKey &&
+            other.period.profileKey == record.period.profileKey &&
+            other.skills.map(\.profileKey) == record.skills.map(\.profileKey) &&
+            other.results.map(\.profileKey) == record.results.map(\.profileKey)
     }
 
     public mutating func update(_ draft: ProfileRecord) {
