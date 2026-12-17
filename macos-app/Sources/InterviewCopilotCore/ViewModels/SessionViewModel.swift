@@ -574,6 +574,7 @@ public final class SessionViewModel {
             liveQuestions[index].status = .generating
             liveQuestions[index].terminalMessage = nil
             activeGeneration = id
+            if followLatest && selectedQuestionID != rowID && rowID == liveQuestions.last?.id { returnToLatest() }
             dismissError()
             if let requestID = event.requestId, requestID == answerRequest {
                 if answer.provenance != nil && selectedQuestionID == rowID {
@@ -653,7 +654,8 @@ public final class SessionViewModel {
         liveQuestions.append(LiveQuestion(
             id: questionID, segmentIds: segments, original: original, timestampMs: time, kind: kind
         ))
-        if followLatest { returnToLatest() }
+        // While an answer streams, stay on it; the deferred question is followed when its answer starts.
+        if followLatest && activeGeneration == nil { returnToLatest() }
         return index
     }
 

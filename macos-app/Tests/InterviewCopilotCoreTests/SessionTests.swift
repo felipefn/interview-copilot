@@ -749,3 +749,24 @@ func waitUntil(_ name: String, timeout: Duration = .seconds(3), _ condition: () 
     #expect(model.translationState(for: .question) == .idle)
     #expect(model.response == "New English response")
 }
+
+@Test @MainActor func followLatestWaitsForStreamingAnswerBeforeMovingToDeferredQuestion() async throws {
+    let path = FileManager.default.temporaryDirectory.appending(path: "ic-follow-\(UUID())")
+    defer { try? FileManager.default.removeItem(at: path) }
+    let backend = FakeBackend()
+    let model = SessionViewModel(historyStore: SessionHistoryStore(directory: path)) { _ in backend }
+    model.start()
+    backend.ready()
+    backend.emit(.detected(.init(text: "Where do you see yourself in five years?", kind: "direct", reason: "fixture",
+                                 segmentIds: ["1"], deferred: false, questionId: "question-1", timestampMs: 100)))
+    backend.emit(.answerStarted(.init(origin: "automatic", segmentIds: ["1"], questionId: "question-1")), generation: "g1")
+    backend.emit(.delta("In five years"), generation: "g1")
+    backend.emit(.detected(.init(text: "And finally, what are your salary expectations?", kind: "direct", reason: "fixture",
+                                 segmentIds: ["2"], deferred: true, questionId: "question-2", timestampMs: 2000)))
+    try await waitUntil("deferred question listed") { model.liveQuestions.count == 2 }
+    #expect(model.selectedQuestionID == "question-1" && model.response == "In five years" && model.followLatest)
+    backend.emit(.completed, generation: "g1")
+    backend.emit(.answerStarted(.init(origin: "automatic", segmentIds: ["2"], questionId: "question-2")), generation: "g2")
+    try await waitUntil("follows once the next answer starts") { model.selectedQuestionID == "question-2" }
+    await model.shutdown()
+}
