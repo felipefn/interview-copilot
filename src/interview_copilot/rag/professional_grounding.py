@@ -8,9 +8,9 @@ from enum import StrEnum
 from collections.abc import Sequence
 from typing import Literal
 
-from ..adaptive_question import AnswerStyle, QuestionPlan
+from ..adaptive_question import AnswerStyle, QuestionPlan, understand_question
 from ..answer_presentation import InterviewType
-from .professional import CandidateProfile, ProfessionalRecord, retrieve_professional
+from .professional import CandidateProfile, ProfessionalRecord, career_records, retrieve_professional
 
 _PAST = re.compile(
     r"\b(?:tell (?:me|us) about|describe|give (?:me|us)?)\s+(?:a |an )?(?:verified )?(?:time|situation|case)\b"
@@ -19,7 +19,7 @@ _PAST = re.compile(
 )
 _HYPOTHETICAL = re.compile(r"^\s*(?:how|what|when|where|why) (?:would|could|should) you\b|\bhypothetical\b", re.I)
 _BACKGROUND = re.compile(
-    r"\b(?:your (?:experience|skills|background|education|academic background|degree)|currently (?:learning|studying)|(?:what|which) (?:skills|technologies) do you know"
+    r"\b(?:your (?:experiences?|career|skills|background|education|academic background|degree)|currently (?:learning|studying)|(?:what|which) (?:skills|technologies) do you know"
     r"|do you have (?:professional |production )?experience|are you (?:learning|familiar with))\b", re.I,
 )
 _QUANTITATIVE = re.compile(
@@ -76,9 +76,33 @@ def hr_background_topic(plan: QuestionPlan, interview_type: InterviewType) -> Li
     return None
 
 
+_BROAD = re.compile(
+    r"\b(?:your (?:professional )?(?:experiences?|background|career|(?:professional|work|employment) history)"
+    # "your experience with a durable outbox" or "at Ingresse" names one topic: relevance retrieval.
+    r"(?! (?:with|in|using|on|at|of|for|building|working|doing|handling|leading)\b)"
+    r"|(?:kinds?|types?|sorts?) of projects|projects? (?:that )?you(?: have| had|['’]ve)? (?:worked on|done|built)"
+    r"|walk (?:me|us) through your)\b", re.I,
+)
+
+
+def broad_professional(plan: QuestionPlan) -> bool:
+    """A career overview, not a question naming one employer, client or technology."""
+    scope = plan.professional_context if plan.professional_context is not None else plan.question
+    named = any(re.search(r"[A-Z]", word) and word != "I"
+                for sentence in re.split(r"(?<=[.?!])\s+", plan.question.strip())
+                for word in re.findall(r"[\w'’-]+", sentence)[1:])
+    return bool(_BROAD.search(scope)) and not named
+
+
 def professional_intent(plan: QuestionPlan, interview_type: InterviewType = InterviewType.MIXED) -> ProfessionalIntent:
     question = plan.question
     if hr_background_topic(plan, interview_type):
+        return ProfessionalIntent.BACKGROUND
+    if plan.professional_context is not None:
+        # A follow-up keeps the scope of the question it refers to, so "those projects" can list several records.
+        earlier = professional_intent(understand_question(plan.professional_context), interview_type)
+        return earlier if earlier in {ProfessionalIntent.PAST, ProfessionalIntent.BACKGROUND} else ProfessionalIntent.PAST
+    if broad_professional(plan):
         return ProfessionalIntent.BACKGROUND
     if _PAST.search(question):
         return ProfessionalIntent.PAST
@@ -172,6 +196,8 @@ class ProfessionalGrounding:
         return {
             "intent": self.intent.value, "decision": self.mode,
             "context_available": bool(self.included), "quantitative_result_missing": self.quantitative_gap,
+            "professional_evidence": ("included" if self.included else "not_requested" if self.intent in {
+                ProfessionalIntent.TECHNICAL, ProfessionalIntent.HYPOTHETICAL} else "unavailable"),
             "outcome_missing": self.outcome_gap,
             "delivery": ("confirmed_overview" if self.hr_topic == "overview" and self.included else
                          "personal_answer" if self.hr_topic == "preference" and self.included else
@@ -251,7 +277,14 @@ def profile_query(
         hits = tuple(record for record in retrieve_professional(candidate, plan.question, profile, vacancy)
                      if record.kind == "personal_answer")
         return (hits, plan.question) if hits else ((), None)
+    if broad_professional(plan):
+        query = "\n".join(filter(None, (plan.question, plan.professional_context)))
+        return career_records(candidate, query, profile, vacancy), query
     hits = retrieve_professional(candidate, plan.question, profile, vacancy)
+    if plan.professional_context is not None:
+        # Short follow-ups rarely repeat the topic words; the earlier question supplies them.
+        earlier = retrieve_professional(candidate, plan.professional_context, profile, vacancy)
+        return hits + tuple(record for record in earlier if record not in hits), f"{plan.question}\n{plan.professional_context}"
     if not hits and follow_up is not None:
         return retrieve_professional(candidate, follow_up, profile, vacancy), follow_up
     return hits, plan.question

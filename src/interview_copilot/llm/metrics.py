@@ -51,6 +51,7 @@ class StreamMetrics:
     inspector: GenerationInspection | None = field(default=None, repr=False)
     fixed_question: str | None = field(default=None, repr=False)
     recent_question: str | None = field(default=None, repr=False)
+    recent_answer: str | None = field(default=None, repr=False)
     request_preparation_ms: float | None = None
     backend_ttft_ms: float | None = None
     inline_thinking_filtered: bool = False

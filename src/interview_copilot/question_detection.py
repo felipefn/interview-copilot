@@ -13,6 +13,9 @@ from .transcription.source import TranscriptionEvent
 DEFAULT_QUESTION_SILENCE_MS = 850
 _MAX_SEGMENTS = 5
 _RECENT_QUESTION_SECONDS = 4
+# Measured: when ASR splits one spoken question at a pause, the next segment's first partial
+# arrives about 0.9 s after the previous final. Only questions that refer to the previous turn wait.
+_CONTINUATION_GRACE_SECONDS = 1.2
 _AUX = r"am|are|is|was|were|do|does|did|have|has|had|can|could|will|would|should|may|might|must"
 _DIRECT = re.compile(
     rf"(?:what|which|who|where|when|why|how|whose)\b|(?:{_AUX})\b", re.I,
@@ -108,6 +111,22 @@ _MISSING_PREDICATE = re.compile(
     r"(?:do|does|did|can|could|will|would|should|may|might|must)\s+"
     r"(?:i|you|we|they|he|she|it|this|that)(?:\s+please)?\W*$", re.I,
 )
+# A preposition stranded after its verb ends a complete sentence: "the projects you worked on."
+_STRANDED_PREPOSITION = re.compile(
+    r"\b(?:you|we|i|they|he|she)\s+(?:(?:have|had|were|are|was|been|ever|really|mostly|also|currently)\s+){0,2}"
+    r"(?:work(?:s|ed|ing)?|focus(?:es|ed|ing)?|rel(?:y|ies|ied|ying)|depend(?:s|ed|ing)?|deal(?:s|t|ing)?|"
+    r"talk(?:s|ed|ing)?|think(?:s|ing)?|thought|care(?:s|d)?|look(?:s|ed|ing)?|collaborat(?:e|es|ed|ing))"
+    r"\s+(?:on|in|with|about|for|at|from)\s*[.?!][\"'”’)]*\s*$", re.I,
+)
+# Wording that points back to the previous turn ("those projects", "your contribution").
+CONTEXT_REFERENCE = re.compile(
+    r"\b(?:those|these|that|this) (?:projects?|ones?|companies|company|clients?|roles?|jobs?|"
+    r"teams?|experiences?)\b|\bwhich one\b|\byour (?:contribution|role)\b|\bwhat did you do\b|"
+    r"\bwhy was (?:it|that) (?:so )?(?:difficult|hard|challenging)\b|\bwhat happened next\b|"
+    r"\bwhat was the (?:result|outcome)\b", re.I,
+)
+_CONJUNCTION = re.compile(r"^(?:and|also|plus|or)\b", re.I)
+_MULTI_PART = re.compile(r"(?:,\s*|\s)(?:and|also)\s+(?:what|which|who|where|when|why|how)\b", re.I)
 _UNFINISHED_REQUEST = re.compile(r"\b(?:about a (?:time|situation|case)|(?:assuming|given|sure|so) that)\W*$", re.I)
 
 
@@ -260,13 +279,13 @@ def _classify(text: str, *, has_history: bool) -> tuple[str | None, bool]:
     elif match := _DIRECT.match(phrase):
         kind = "direct question"
     else:
-        return None, False
+        return _context_question(phrase, has_history)
 
     body = _WORD.findall(phrase[match.end():].lower())
     if _BEHAVIORAL.search(phrase):
         kind = "behavioral question"
     if (
-        not body or body[-1] in _DANGLING
+        not body or (body[-1] in _DANGLING and not _STRANDED_PREPOSITION.search(phrase))
         or _UNFINISHED_REQUEST.search(phrase) or _MISSING_PREDICATE.fullmatch(phrase)
     ):
         return kind, False
@@ -280,6 +299,19 @@ def _classify(text: str, *, has_history: bool) -> tuple[str | None, bool]:
     if len(words) == 3 and words[0] in {"how", "why", "where", "when"} and words[1] in {"to", "do", "does", "did"}:
         return kind, False
     return kind, True
+
+
+def _context_question(phrase: str, has_history: bool) -> tuple[str | None, bool]:
+    """A statement followed by its question in one utterance: "The list drops frames. How would you investigate it?"."""
+    sentences = _SENTENCE.split(phrase)
+    if not 2 <= len(sentences) <= 3 or not sentences[-1].endswith("?"):
+        return None, False
+    if any(sentence.endswith("?") or _classify(sentence, has_history=False)[0] is not None for sentence in sentences[:-1]):
+        return None, False
+    kind, complete = _classify(sentences[-1], has_history=has_history)
+    if kind in {"direct question", "explanation request", "behavioral question"}:
+        return "contextual question", complete
+    return None, False
 
 
 def contextual_manual_question(recent: tuple[TranscriptionEvent, ...]) -> DetectedQuestion | None:
@@ -311,6 +343,7 @@ class QuestionDetector:
         self._delivered_at: float | None = None
         self._dependent_segment: str | None = None
         self._late_dependent_segment: str | None = None
+        self._held = False
 
     def observe(self, event: TranscriptionEvent, now: float) -> tuple[QuestionDecision, ...]:
         self._latest_ms = max(self._latest_ms, event.timestamp_ms)
@@ -360,6 +393,8 @@ class QuestionDetector:
             continues_context = (
                 contextual and (not previous_complete or _ADDITIONAL_INTENT.match(event.text.strip()) is not None)
                 or previous_kind == "contextual question" and not previous_complete and kind != previous_kind
+                # "Which of those projects…?" + "And what was your contribution?" split by ASR at a pause.
+                or self._held and _CONJUNCTION.match(event.text.strip()) is not None
             )
             unfinished_list = (
                 self.state is QuestionState.COLLECTING
@@ -412,6 +447,8 @@ class QuestionDetector:
         self.state = QuestionState.WAITING_FOR_SILENCE if complete else QuestionState.COLLECTING
         last = next(reversed(self._segments.values()))
         if complete and self._all_final() and kind != "résumé question":
+            if self._hold_for_continuation(now):
+                return tuple(decisions)
             if last.text.strip().endswith("?"):
                 return (*decisions, self._detect(kind, "complete wording and final question mark", now))
             if (self._dependent_segment == last.segment_id and last.text.strip().endswith((".", "!"))) or (
@@ -421,6 +458,18 @@ class QuestionDetector:
         if text_changed or self.deadline is None:
             self.deadline = self._updated_at + self.silence
         return tuple(decisions)
+
+    def _hold_for_continuation(self, now: float) -> bool:
+        """Give a single-part question about the previous turn a short window for "And what…?"."""
+        if self._held or not self._has_history or len(self._segments) != 1:
+            return False
+        text = self._pending_text()
+        if not CONTEXT_REFERENCE.search(text) or _MULTI_PART.search(text):
+            return False
+        self._held = True
+        self.state = QuestionState.WAITING_FOR_SILENCE
+        self.deadline = now + _CONTINUATION_GRACE_SECONDS
+        return True
 
     def on_silence(self, now: float) -> QuestionDecision | None:
         if self.deadline is None or now < self.deadline:
@@ -499,3 +548,4 @@ class QuestionDetector:
         self.deadline = None
         self.state = QuestionState.LISTENING
         self._dependent_segment = None
+        self._held = False

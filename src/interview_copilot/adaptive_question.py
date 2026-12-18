@@ -29,8 +29,11 @@ _SPLIT = re.compile(
     r"(?P<boundary>[?!.]\s+)(?=(?:what|why|how|which|could|can|would|explain|describe|compare)\b)"
     r"|(?:,\s*(?:and\s+)?|\s+and\s+)(?=(?:what|why|how|which)\b)", re.I,
 )
+# Plurals and "worked on" tolerate ASR slips such as "your experiences, a mobile developer".
 _RESUME = re.compile(
-    r"\b(?:r[eé]sum[eé]|cv|your (?:experience|project|role|team)|you mentioned|you (?:migrated|built|led))\b", re.I,
+    r"\b(?:r[eé]sum[eé]|cv|your (?:experiences?|projects?|roles?|teams?|background|career|responsibilit(?:y|ies)|contributions?)"
+    r"|your (?:[\w-]+ ){1,2}projects?|you mentioned|you (?:migrated|built|led)|projects? (?:that )?you(?: have| had|['’]ve)? (?:worked|built|led|shipped)"
+    r"|you(?: have| had|['’]ve)? worked (?:on|at|with))\b", re.I,
 )
 # For retrieval, distinguish the verb from an English reference to a CV.
 _RESUME_VERB = re.compile(r"\bresume\s+(?=(?:the|a|an|it|from)\b)", re.I)
@@ -72,6 +75,8 @@ class QuestionPlan:
     intents: tuple[Intent, ...]
     personal: bool
     related: bool
+    # The earlier professional question this follow-up depends on ("Which of those projects…?").
+    professional_context: str | None = None
 
     @property
     def asks_about_experience(self) -> bool:
@@ -204,10 +209,12 @@ def _intent(text: str, personal: bool) -> Intent:
     return Intent("explanation", text)
 
 
-def understand_question(text: str, *, for_technical_retrieval: bool = False) -> QuestionPlan:
+def understand_question(
+    text: str, *, for_technical_retrieval: bool = False, professional_context: str | None = None,
+) -> QuestionPlan:
     question = strip_question_enumeration(text)
     personal_text = _RESUME_VERB.sub("", question) if for_technical_retrieval else question
-    personal = bool(_RESUME.search(personal_text))
+    personal = professional_context is not None or bool(_RESUME.search(personal_text))
     parts: list[str] = []
     start = 0
     independent = False
@@ -224,4 +231,5 @@ def understand_question(text: str, *, for_technical_retrieval: bool = False) -> 
     intents = tuple(_intent(part, personal) for part in parts if part)
     if not personal and re.search(r"\brestartable\b", question, re.I) and re.search(r"\b(?:bloc|eventtransformers?)\b", question, re.I):
         intents += (Intent("handler cancellation", "handler cancellation stale requests"),)
-    return QuestionPlan(question, intents, personal, related=not independent or personal)
+    return QuestionPlan(question, intents, personal, related=not independent or personal,
+                        professional_context=professional_context)

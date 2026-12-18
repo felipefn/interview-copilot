@@ -42,13 +42,32 @@ from .answer_output import AnswerOutput
 from .embeddings import EmbeddingError
 from .inspection import GenerationInspection, observe
 from .professional import CandidateProfile
-from .professional_grounding import hr_background_topic, profile_query
+from ..question_detection import CONTEXT_REFERENCE
+from .professional_grounding import ProfessionalIntent, hr_background_topic, professional_intent, profile_query
 from .profiles import InterviewProfile, load_profiles
 from .retrieval import DEFAULT_TOP_K
 from .search import ingest_technical_knowledge, open_retrieval_session
 from .token_count import DEFAULT_ESTIMATE_BYTES_PER_TOKEN, TokenRuntime, token_runtime
 
 LIVE_TECHNICAL_BUDGET = 1500
+# The previous suggested answer is shared only to resolve a follow-up such as "those projects".
+RECENT_ANSWER_CHARS = 1500
+
+
+def professional_chain(question: str, previous: str | None, interview_type: InterviewType) -> str | None:
+    """Return the earlier professional question when this turn refers back to it."""
+    if not previous or not CONTEXT_REFERENCE.search(question):
+        return None
+    earlier = professional_intent(understand_question(previous), interview_type)
+    return previous if earlier in {ProfessionalIntent.PAST, ProfessionalIntent.BACKGROUND} else None
+
+
+def _bounded_answer(text: str) -> str:
+    if len(text) <= RECENT_ANSWER_CHARS:
+        return text
+    cut = text[:RECENT_ANSWER_CHARS]
+    end = max(cut.rfind(". "), cut.rfind("? "), cut.rfind("! "))
+    return cut[:end + 1] if end > 0 else cut
 
 
 def select_live_question(snapshot: Sequence[TranscriptionEvent]) -> tuple[str, tuple[Message, ...]]:
@@ -97,13 +116,15 @@ class LiveAnswerSession:
     def prepare(
         self, snapshot: Sequence[TranscriptionEvent], *, inspector: GenerationInspection | None = None,
         policy_version: Literal[1, 2] = 2, fixed_question: str | None = None, recent_question: str | None = None,
+        recent_answer: str | None = None,
     ) -> PreparedLiveAnswer:
         with observe(inspector):
-            return self._prepare(snapshot, inspector, policy_version, fixed_question, recent_question)
+            return self._prepare(snapshot, inspector, policy_version, fixed_question, recent_question, recent_answer)
 
     def _prepare(
         self, snapshot: Sequence[TranscriptionEvent], inspector: GenerationInspection | None,
         policy_version: Literal[1, 2], fixed_question: str | None, recent_question: str | None,
+        recent_answer: str | None,
     ) -> PreparedLiveAnswer:
         cloud = self.settings.uses_cloud
         if cloud:
@@ -120,6 +141,11 @@ class LiveAnswerSession:
             question = interpretation.interpreted
         plan = understand_question(question)
         question = plan.question if fixed_question is None else fixed_question
+        # Detection is local: the earlier raw turn may be used here even when it is not shared.
+        chain = professional_chain(question, recent_question or (earlier[-1] if earlier else None),
+                                   self._presentation.interview_type)
+        if chain is not None:
+            plan = understand_question(question, professional_context=chain)
         follow_up = None
         if earlier and is_follow_up(question):
             context_turn = earlier[-1]
@@ -132,7 +158,7 @@ class LiveAnswerSession:
         understanding_ms = (perf_counter() - started) * 1000
         technical_ms = professional_ms = search_ms = selection_ms = None
         selection = None
-        technical_plan = (understand_question(question, for_technical_retrieval=True)
+        technical_plan = (understand_question(question, for_technical_retrieval=True, professional_context=chain)
                           if policy_version == 2 and plan.personal else plan)
         search_reason = technical_search_reason(technical_plan, follow_up, enabled=self._technical is not None)
         if self._technical is not None and follow_up is None and hr_background_topic(plan, self._presentation.interview_type):
@@ -168,9 +194,11 @@ class LiveAnswerSession:
         started = perf_counter()
         if cloud:
             # Raw recent segments are used for local interpretation and retrieval only.
-            history = ({"role": "user", "content": recent_question},) if (
-                self._sharing.recent_context and recent_question and is_follow_up(question)
-            ) else ()
+            shared = self._sharing.recent_context and recent_question and (is_follow_up(question) or chain is not None)
+            history = (
+                {"role": "user", "content": recent_question},
+                *(({"role": "assistant", "content": _bounded_answer(recent_answer)},) if recent_answer else ()),
+            ) if shared else ()
         share_technical = not cloud or self._sharing.technical_evidence
         prompt = pack_answer_prompt(
             question, self.profile, evidence, self.runtime, budget=LIVE_TECHNICAL_BUDGET,

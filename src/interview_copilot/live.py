@@ -142,7 +142,8 @@ class GenerationTrigger:
         self._questions: dict[str, GenerationQuestion] = {}
         self._regeneration_requests: set[str] = set()
         self._cloud_requests: set[str] = set()
-        self._recent_cloud_question: tuple[int, tuple[str, ...], str] | None = None
+        # (timestamp, segments, interpreted question, generation id, completed English answer or None)
+        self._recent_cloud_question: tuple[int, tuple[str, ...], str, str, str | None] | None = None
         self._inspection_tasks: set[asyncio.Task[None]] = set()
         self._task: asyncio.Task[None] | None = None
         self._generation: Generation | None = None
@@ -180,10 +181,11 @@ class GenerationTrigger:
             if request_id is not None:
                 self._cloud_requests.add(request_id)
             if self._recent_cloud_question is not None:
-                stamp, previous_segments, text = self._recent_cloud_question
+                stamp, previous_segments, text, _, answer = self._recent_cloud_question
                 age = snapshot[-1].timestamp_ms - stamp
                 if 0 < age <= self._context.WINDOW_SECONDS * 1000 and not set(segments).intersection(previous_segments):
                     metrics.recent_question = text
+                    metrics.recent_answer = answer
         if session_id is not None:
             self._questions[generation.id] = GenerationQuestion(snapshot[-1], segments, part)
         if self._inspection is not None and session_id is not None and question_id is not None:
@@ -310,7 +312,7 @@ class GenerationTrigger:
                             stamp = snapshot[-1].timestamp_ms
                             if current is None or stamp >= current[0]:
                                 segments = question.segments if question else (generation.segment_id,)
-                                self._recent_cloud_question = (stamp, segments, payload.text)
+                                self._recent_cloud_question = (stamp, segments, payload.text, generation.id, None)
                     self._emit(generation, payload, with_segment=normalized)
 
                 stream = self._pipeline_stream(snapshot, metrics, publish)
@@ -320,10 +322,12 @@ class GenerationTrigger:
                 assert self._stream is not None
                 transcript = "\n".join(f"[{event.type}] {event.text.strip()}" for event in snapshot)
                 stream = self._stream(transcript, metrics)
+            answer: list[str] = []
             async with aclosing(stream) as pieces:
                 async for piece in pieces:
                     if legacy and piece.strip():
                         metrics.mark("visible")
+                    answer.append(piece)
                     self._emit(generation, AnswerDelta(piece))
         except asyncio.CancelledError:
             if inspector is not None:
@@ -350,6 +354,10 @@ class GenerationTrigger:
                 self._output.diagnostic(f"[timing] {metrics.summary()}")
             if inspector is not None:
                 inspector.status = "completed"
+            recent = self._recent_cloud_question
+            if recent is not None and recent[3] == generation.id:
+                # Only a completed answer of this same generation can resolve a later follow-up.
+                self._recent_cloud_question = (*recent[:4], "".join(answer).strip() or None)
             self._emit(generation, AnswerCompleted())
         finally:
             if inspector is not None:
@@ -730,7 +738,8 @@ def run_live(args: list[str]) -> int:
                 async def stream(snapshot: Snapshot, request: StreamMetrics, emit: Callable[[Payload], None]):
                     prepared = await _run_in_worker(pool, lambda: state.prepare(snapshot, inspector=request.inspector,
                                                                                fixed_question=request.fixed_question,
-                                                                               recent_question=request.recent_question))
+                                                                               recent_question=request.recent_question,
+                                                                               recent_answer=request.recent_answer))
                     if protocol is not None or state.settings.uses_cloud:
                         emit(QuestionNormalized(prepared.question, prepared.intent_kinds))
                     technical = prepared.prompt.technical

@@ -196,8 +196,8 @@ struct SidebarView: View {
                 Text("Start only for interview practice or when you have permission to use assistance. \(service) will process the selected data and API usage may incur charges.")
                 Group {
                     Toggle("Interpreted question", isOn: $cloudSharing.question)
-                    Toggle("Recent question for follow-ups", isOn: $cloudSharing.recentContext)
-                    Text("Turn this on to share the previous interpreted question when asking a follow-up. Leaving it off may reduce follow-up answer quality.")
+                    Toggle("Recent question and answer for follow-ups", isOn: $cloudSharing.recentContext)
+                    Text("Turn this on to share the previous interpreted question and its English suggested answer, only when a question refers back to it. Translations and the rest of the conversation are never shared. Leaving it off may reduce follow-up answer quality.")
                         .font(.caption).foregroundStyle(.secondary)
                     Toggle("Retrieved technical evidence", isOn: $cloudSharing.technicalEvidence)
                         .disabled(!model.configuration.rag)

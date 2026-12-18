@@ -30,6 +30,7 @@ from ..job_description import read_job_description
 from .inspection import GenerationInspection, export_inspection, observe
 from .professional import (
     CandidateProfile,
+    BROAD_PROFESSIONAL_BUDGET,
     DEFAULT_PROFESSIONAL_BUDGET,
     ProfessionalContext,
     ProfessionalRecord,
@@ -37,7 +38,7 @@ from .professional import (
     load_candidate,
 )
 from .professional_grounding import (
-    ProfessionalGrounding, ProfessionalIntent, admissible_records, hr_background_topic, prepare_grounding, professional_intent, profile_query,
+    ProfessionalGrounding, ProfessionalIntent, admissible_records, broad_professional, hr_background_topic, prepare_grounding, professional_intent, profile_query,
 )
 from .retrieval import BM25Retriever
 from .search import RetrievalResult as AnswerRetrieval
@@ -329,7 +330,10 @@ def pack_answer_prompt(
     interview_type = live_instructions.presentation.interview_type if isinstance(live_instructions, PresentedQuestion) else None
     intent = professional_intent(plan, interview_type) if plan is not None else None
     hr_topic = hr_background_topic(plan, interview_type) if plan is not None else None
-    max_records = 1 if intent is ProfessionalIntent.PAST else 2 if hr_topic == "overview" else None
+    broad = plan is not None and broad_professional(plan)
+    max_records = None if broad else 1 if intent is ProfessionalIntent.PAST else 2 if hr_topic == "overview" else None
+    if broad:
+        professional_budget = max(professional_budget, BROAD_PROFESSIONAL_BUDGET)
     eligible = (admissible_records(tuple(professional_records or ()), intent)
                 if intent is not None else professional_records)
 

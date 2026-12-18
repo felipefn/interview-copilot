@@ -18,6 +18,10 @@ from .token_count import TokenCounter
 LOCAL_DIRECTORY = Path("professional/local")
 RESUME_DIRECTORY = LOCAL_DIRECTORY / "resumes"
 DEFAULT_PROFESSIONAL_BUDGET = 600
+# Broad career questions: measured ~600 tokens for six compact experiences, leaving room for a few skills.
+BROAD_PROFESSIONAL_BUDGET = 800
+_CLIENT_TITLE = re.compile(r"client project: (.+)$")
+_MONTHS = {month: index for index, month in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
 _KINDS = {"experience", "professional_skill", "personal_project", "learning", "education", "personal_answer"}
 _PROFILES = {"mobile", "ai", "hybrid"}
 _STOP = set("""
@@ -56,14 +60,46 @@ class ProfessionalRecord:
                 **({"page": self.source_page} if self.source_page else {})}
 
     def as_evidence(self) -> str:
+        # Compact rendering only: the stored record is unchanged. Empty fields are dropped.
+        client = _CLIENT_TITLE.search(self.title) if self.organization else None
+        details = self.details
+        if client:
+            details = re.sub(rf"^Client project for {re.escape(client[1])}, delivered through "
+                             rf"{re.escape(self.organization)}\.\s*", "", details)
         return quote_data({
-            "id": self.id, "kind": self.kind, "title": self.title, "skills": self.skills,
-            "details": self.details, "results": self.results,
-            **({"organization": self.organization} if self.organization else {}),
-            **({"role": self.role} if self.role else {}),
+            "id": self.id, "kind": self.kind, "title": self.title,
+            **({"employer": self.organization, "client": client[1]} if client else
+               {"organization": self.organization} if self.organization else {}),
+            **({"role": self.role} if self.role and self.role not in self.title else {}),
             **({"period": self.period} if self.period else {}),
+            **({"skills": self.skills} if self.skills else {}),
+            "details": details,
+            **({"results": self.results} if self.results else {}),
             **({"fictional": True} if self.fictional else {}),
         })
+
+
+def period_end(period: str) -> tuple[int, int]:
+    """Sort key for how recent a record is; a current role sorts first."""
+    if re.search(r"\b(?:present|current|now|atual)\b", period, re.I):
+        return (9999, 0)
+    found = re.findall(r"(?:\b([A-Za-z]{3})[a-z]*\.?\s+)?\b((?:19|20)\d\d)\b", period)
+    if not found:
+        return (0, 0)
+    month, year = found[-1]
+    return (int(year), _MONTHS.get(month.lower(), 0))
+
+
+def career_records(
+    candidate: CandidateProfile, question: str, profile: str, job_description: str = "",
+) -> tuple[ProfessionalRecord, ...]:
+    """Representative history for a broad question: every role, most recent first, then relevant extras."""
+    work = sorted((record for record in candidate.records if profile in record.profiles and not record.fictional
+                   and record.kind in {"experience", "personal_project"}),
+                  key=lambda record: period_end(record.period), reverse=True)
+    extras = tuple(record for record in retrieve_professional(candidate, question, profile, job_description)
+                   if record not in work)
+    return (*work, *extras)
 
 
 @dataclass(frozen=True, slots=True)
@@ -196,21 +232,31 @@ def _check_resume(record: dict, resumes: Path) -> str:
     return filename
 
 
+def _stem(term: str) -> str:
+    """Just enough suffix folding for "migration" to meet "migrated"; no stemming library."""
+    for suffix in ("ions", "ion", "ings", "ing", "ed", "s"):
+        if term.endswith(suffix) and len(term) - len(suffix) >= 4:
+            return term[:-len(suffix)]
+    return term
+
+
 def retrieve_professional(
     candidate: CandidateProfile, question: str, profile: str, job_description: str = "",
 ) -> tuple[ProfessionalRecord, ...]:
-    question_terms = set(tokenize(question)) - _STOP
-    job_terms = set(tokenize(job_description)) - _STOP
+    question_terms = {_stem(term) for term in tokenize(question) if term not in _STOP}
+    job_terms = {_stem(term) for term in tokenize(job_description) if term not in _STOP}
     matches = []
     for record in candidate.records:
         if profile not in record.profiles:
             continue
-        terms = set(tokenize(" ".join((record.title, record.organization, record.role, record.period, record.details, *record.skills, *record.results))))
+        terms = {_stem(term) for term in tokenize(" ".join((record.title, record.organization, record.role, record.period, record.details, *record.skills, *record.results)))}
         if record.kind == "education":
-            terms.update(("education", "academic", "degree"))
+            terms.update(_stem(term) for term in ("education", "academic", "degree"))
         relevance = len(question_terms & terms)
         if relevance:
-            matches.append((-relevance, -len(job_terms & terms), record.kind == "learning", record.id, record))
+            # A record titled for the named client outranks one that only mentions it ("at Ingresse").
+            named = len(question_terms & {_stem(term) for term in tokenize(record.title)})
+            matches.append((-relevance, -named, -len(job_terms & terms), record.kind == "learning", record.id, record))
     return tuple(match[-1] for match in sorted(matches))
 
 
