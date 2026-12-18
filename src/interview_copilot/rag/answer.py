@@ -11,7 +11,7 @@ from pathlib import Path
 from time import perf_counter
 from uuid import uuid4
 
-from ..adaptive_question import QuestionPlan, understand_question
+from ..adaptive_question import AnswerStyle, QuestionPlan, understand_question
 from ..answer_presentation import AnswerPresentation, PresentedQuestion
 from ..config import Settings, is_http_loopback
 from ..llm.client import LLMClient, LLMError
@@ -210,7 +210,8 @@ def run_answer(
     print("\nSpoken answer:", flush=True)
 
     disclosure = packed.grounding.disclosure(presentation.style) if packed.grounding else ""
-    output = AnswerOutput(question, (entry.label for entry in context.entries) if context else (), disclosure=disclosure)
+    output = AnswerOutput(question, (entry.label for entry in context.entries) if context else (), disclosure=disclosure,
+                          spoken=presentation.style is AnswerStyle.NATURAL)
     spoken: list[str] = []
     metrics = StreamMetrics(inspector=inspector)
     first_visible = final_ms = None

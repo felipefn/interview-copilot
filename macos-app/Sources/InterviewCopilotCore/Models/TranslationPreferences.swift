@@ -12,16 +12,32 @@ public struct TranslationPreferences: Codable, Equatable, Sendable {
     public var target: TranslationTarget = .brazilianPortuguese
     public var translateQuestions = true
     public var translateAnswers = true
+    /// Everything the interviewer says, questions or not. Independent of answer generation.
+    public var translateConversation = true
 
     public init() {}
 
+    public init(from decoder: any Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        enabled = try fields.decodeIfPresent(Bool.self, forKey: .enabled) ?? enabled
+        target = try fields.decodeIfPresent(TranslationTarget.self, forKey: .target) ?? target
+        translateQuestions = try fields.decodeIfPresent(Bool.self, forKey: .translateQuestions) ?? translateQuestions
+        translateAnswers = try fields.decodeIfPresent(Bool.self, forKey: .translateAnswers) ?? translateAnswers
+        translateConversation = try fields.decodeIfPresent(Bool.self, forKey: .translateConversation) ?? translateConversation
+    }
+
     public func includes(_ part: TranslationPart) -> Bool {
-        enabled && (part == .question ? translateQuestions : translateAnswers)
+        guard enabled else { return false }
+        switch part {
+        case .question: return translateQuestions
+        case .answer: return translateAnswers
+        case .conversation: return translateConversation
+        }
     }
 }
 
 public enum TranslationPart: String, CaseIterable, Hashable, Sendable {
-    case question, answer
+    case question, answer, conversation
 }
 
 public enum TranslationAvailability: Equatable, Sendable {

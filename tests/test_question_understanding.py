@@ -51,10 +51,24 @@ class QuestionUnderstandingTests(unittest.TestCase):
             "This would block the main thread.": "This would block the main thread.",
             "How would you manage state in a large flutter application?": "How would you manage state in a large Flutter application?",
             "How would you design offline first synchronization?": "How would you design offline-first synchronization?",
+            "How do isolates work in DARD and Flutter?": "How do isolates work in Dart and Flutter?",
+            "How do dark isolates pass messages?": "How do Dart isolates pass messages?",
+            "How do you migrate an existing native mobile application to flotter?": "How do you migrate an existing native mobile application to Flutter?",
+            "How does dart communicate with Flutter plugins?": "How does Dart communicate with Flutter plugins?",
+            "How does fluttering hot reload work in Dart?": "How does Flutter hot reload work in Dart?",
+            "How do you use a method, channel in Flutter?": "How do you use a MethodChannel in Flutter?",
+            "How do you spell DARD?": "How do you spell DARD?",
+            "The flag is fluttering next to the Flutter logo.": "The flag is fluttering next to the Flutter logo.",
+            "What does flotter mean?": "What does flotter mean?",
+            "Could you compare each method, channel, and vendor in Flutter?": "Could you compare each method, channel, and vendor in Flutter?",
+            "Which method, channel should we choose?": "Which method, channel should we choose?",
+            "What does the Flutter plugin do with `method, channel`?": "What does the Flutter plugin do with `method, channel`?",
         }
         for original, expected in cases.items():
             with self.subTest(original=original):
-                self.assertEqual(vocabulary.interpret(original).interpreted, expected)
+                result = vocabulary.interpret(original)
+                self.assertEqual(result.interpreted, expected)
+                self.assertEqual(result.original, original)
 
     def test_competing_supported_rules_do_not_overwrite_the_transcript(self):
         with tempfile.TemporaryDirectory() as work:
@@ -94,7 +108,7 @@ class LiveUnderstandingTests(unittest.IsolatedAsyncioTestCase):
         self.runtime = TokenRuntime(EstimatedTokenCounter(), 8192, "fixture")
 
     def test_only_approved_corrections_reach_retrieval_and_prompt(self):
-        raw = "  How do you use method chanel in Flutter?  "
+        raw = "  How do you use method, channel in Flutter?  "
         context = ConversationContextManager()
         event = TranscriptionEvent("partial", "1", raw, 100)
         context.apply(event)

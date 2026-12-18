@@ -99,6 +99,35 @@ def evaluate(cases, silence_ms=DEFAULT_QUESTION_SILENCE_MS):
 
 
 class QuestionDetectorTests(unittest.TestCase):
+    def test_context_and_compound_fixture_cases_match_every_expected_question(self):
+        cases = [case for case in load_cases() if case["id"].startswith(("scenario-", "compound-", "independent-"))]
+        report = evaluate(cases)
+        self.assertEqual(report["false_positives"], [])
+        self.assertEqual(report["false_negatives"], [])
+        self.assertEqual(report["duplicates"], 0)
+        self.assertEqual(report["premature_starts"], 0)
+
+    def test_dependent_sentences_stay_inside_one_question(self):
+        for follow_up in ("Explain the trade-offs.", "Explain the main tradeoffs.", "Why?", "Give me an example.", "What would you choose?",
+                          "Walk me through it.", "What are the risks?", "How would you test it?"):
+            with self.subTest(follow_up=follow_up):
+                original = f"How would you structure a large Flutter app? {follow_up}"
+                detector = QuestionDetector()
+                decision, = detector.observe(TranscriptionEvent("final", "1", original, 100), 0.1)
+                self.assertEqual(decision.question.original, original)
+                self.assertEqual(decision.question.logical_questions(), (decision.question,))
+                self.assertIsNone(detector.deadline)
+
+    def test_partial_that_gains_a_new_subject_is_split_from_the_pending_question(self):
+        detector = QuestionDetector()
+        first = TranscriptionEvent("final", "1", "How would you structure a Flutter app", 100)
+        second = TranscriptionEvent("final", "2", "Explain the trade-offs of distributed transactions.", 200)
+        detector.observe(first, 0.1)
+        detector.observe(TranscriptionEvent("partial", "2", "Explain the trade-offs", 200), 0.2)
+        first_decision, = detector.observe(second, 0.3)
+        self.assertEqual(first_decision.question.segments, (first,))
+        self.assertEqual(detector.on_silence(1.2).question.segments, (second,))
+
     def test_partial_remains_provisional_and_final_uses_latest_revision(self):
         detector = QuestionDetector(800)
         provisional = TranscriptionEvent("partial", "1", "Can you describe startup latency?", 100)

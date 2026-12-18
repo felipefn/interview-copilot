@@ -93,7 +93,7 @@ def run(settings: Settings, sharing: CloudSharing = CloudSharing()) -> int:
             from .adaptive_question import understand_question
 
             question = understand_question(question).question
-        output = AnswerOutput(question)
+        output = AnswerOutput(question, spoken=True)
         metrics = StreamMetrics()
         first_visible = None
         try:

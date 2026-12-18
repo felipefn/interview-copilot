@@ -246,10 +246,11 @@ struct ProfessionalProfileEditor: View {
     private func importDocument(_ read: @escaping () async throws -> CVDocument) {
         run {
             let imported = try await read()
-            let suggested = await CVImport.suggestions(from: imported)
+            let suggested = profile.newImports(await CVImport.suggestions(from: imported))
             document = imported
             profile.records.append(contentsOf: suggested)
             selectedID = suggested.first?.id ?? selectedID
+            if suggested.isEmpty { message = "No new records: every part of this CV is already in the profile or was rejected." }
         }
     }
 
@@ -286,7 +287,7 @@ struct ProfessionalProfileEditor: View {
     }
 
     private func remove(_ ids: Set<String>) {
-        profile.records.removeAll { ids.contains($0.id) }
+        profile.reject(ids)
         checked.subtract(ids)
         if let selectedID, ids.contains(selectedID) { self.selectedID = profile.records.first?.id }
         if let deleteID, ids.contains(deleteID) { self.deleteID = nil }
@@ -294,7 +295,7 @@ struct ProfessionalProfileEditor: View {
 
     private func deleteSelected() {
         guard let deleteID, deleteID == selectedID else { return }
-        profile.records.removeAll { $0.id == deleteID }
+        profile.reject([deleteID])
         selectedID = profile.records.first?.id
         self.deleteID = nil
     }

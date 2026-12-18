@@ -110,11 +110,13 @@ class Generation:
 class GenerationQuestion:
     original: TranscriptionEvent
     segments: tuple[str, ...]
+    part: int
     interpreted: str | None = None
 
 
-def _live_question_id(session_id: str, first_segment_id: str) -> str:
-    return uuid5(NAMESPACE_OID, repr((session_id, first_segment_id))).hex
+def _live_question_id(session_id: str, first_segment_id: str, part: int = 0) -> str:
+    identity = (session_id, first_segment_id, part) if part else (session_id, first_segment_id)
+    return uuid5(NAMESPACE_OID, repr(identity)).hex
 
 
 class GenerationTrigger:
@@ -154,7 +156,7 @@ class GenerationTrigger:
     def request(
         self, snapshot: Snapshot | None = None, *, request_id: str | None = None,
         origin: Literal["manual", "automatic"] = "manual", segment_ids: tuple[str, ...] = (),
-        classification: str | None = None, provenance: GenerationProvenance | None = None,
+        classification: str | None = None, provenance: GenerationProvenance | None = None, part: int = 0,
     ) -> bool:
         if self._stopping or request_id in self._cloud_requests:
             return False
@@ -173,7 +175,7 @@ class GenerationTrigger:
         self._generation = generation
         segments = segment_ids or (generation.segment_id,)
         session_id = self._output.session_id if isinstance(self._output, JsonSessionOutput) else None
-        question_id = _live_question_id(session_id, segments[0]) if session_id is not None else None
+        question_id = _live_question_id(session_id, segments[0], part) if session_id is not None else None
         if self._configuration is not None and self._configuration.provider in CLOUD_PROVIDERS:
             if request_id is not None:
                 self._cloud_requests.add(request_id)
@@ -183,7 +185,7 @@ class GenerationTrigger:
                 if 0 < age <= self._context.WINDOW_SECONDS * 1000 and not set(segments).intersection(previous_segments):
                     metrics.recent_question = text
         if session_id is not None:
-            self._questions[generation.id] = GenerationQuestion(snapshot[-1], segments)
+            self._questions[generation.id] = GenerationQuestion(snapshot[-1], segments, part)
         if self._inspection is not None and session_id is not None and question_id is not None:
             metrics.inspector = GenerationInspection(
                 session_id, question_id, generation.id, {
@@ -226,7 +228,7 @@ class GenerationTrigger:
                         if event.timestamp_ms <= previous.original.timestamp_ms and event.segment_id not in previous.segments)
         provenance = GenerationProvenance(request.generation_id, request.source, text)
         if self.request((*earlier, previous.original), request_id=request_id, segment_ids=previous.segments,
-                        provenance=provenance):
+                        provenance=provenance, part=previous.part):
             self._regeneration_requests.add(request_id)
 
     def _reject(self, code: str, message: str, request_id: str | None) -> None:
@@ -378,7 +380,7 @@ async def run_live_session(
     pending_input = b""
     input_error: OSError | None = None
     silence_timer: asyncio.TimerHandle | None = None
-    waiting_question: DetectedQuestion | None = None
+    waiting_questions: list[DetectedQuestion] = []
     exit_code = 0
 
     def cancel_timer() -> None:
@@ -403,34 +405,36 @@ async def run_live_session(
             source.request_stop()
 
     def submit_waiting_question() -> None:
-        nonlocal waiting_question
-        if stop_reason is not None or trigger is None or trigger.active or waiting_question is None:
+        if stop_reason is not None or trigger is None or trigger.active or not waiting_questions:
             return
-        question, waiting_question = waiting_question, None
+        question = waiting_questions.pop(0)
         trigger.request(question.snapshot(context.snapshot()), origin="automatic",
-                        segment_ids=tuple(event.segment_id for event in question.segments), classification=question.kind)
+                        segment_ids=tuple(event.segment_id for event in question.segments), classification=question.kind,
+                        part=question.part)
 
     def handle_decision(decision: QuestionDecision) -> None:
-        nonlocal waiting_question
         assert trigger is not None
         question = decision.question
         if question is None:
             output.diagnostic(f"[question] rejected | {decision.reason}")
             return
-        segment_ids = tuple(event.segment_id for event in question.segments)
-        deferred = trigger.active
-        replaced = tuple(event.segment_id for event in waiting_question.segments) if waiting_question else ()
-        waiting_question = question
+        replaced = tuple(dict.fromkeys(event.segment_id for pending in waiting_questions for event in pending.segments))
+        questions = question.logical_questions()
+        waiting_questions.clear()
         session_id = output.session_id if isinstance(output, JsonSessionOutput) else None
-        output.emit(
-            QuestionDetected(
-                question.original, question.kind, decision.reason, segment_ids, deferred, replaced,
-                question_id=_live_question_id(session_id, segment_ids[0]) if session_id is not None else None,
-                timestamp_ms=question.segments[0].timestamp_ms,
-            ),
-            segment_id=segment_ids[0],
-        )
-        submit_waiting_question()
+        for item in questions:
+            segment_ids = tuple(event.segment_id for event in item.segments)
+            output.emit(
+                QuestionDetected(
+                    item.original, item.kind, decision.reason, segment_ids, trigger.active, replaced,
+                    question_id=_live_question_id(session_id, segment_ids[0], item.part) if session_id is not None else None,
+                    timestamp_ms=item.segments[0].timestamp_ms,
+                ),
+                segment_id=segment_ids[0],
+            )
+            replaced = ()
+            waiting_questions.append(item)
+            submit_waiting_question()
 
     def on_silence() -> None:
         assert detector is not None
@@ -448,10 +452,10 @@ async def run_live_session(
             silence_timer = loop.call_at(detector.deadline, on_silence)
 
     def request_manually(request_id: str | None = None) -> None:
-        nonlocal waiting_question
         assert trigger is not None
         snapshot = context.snapshot()
         question = detector.pending_question(loop.time()) if detector is not None else None
+        waiting_question = waiting_questions[0] if waiting_questions else None
         if (
             waiting_question is not None
             and (question is None or question.segments[0].timestamp_ms < waiting_question.segments[0].timestamp_ms)
@@ -463,9 +467,13 @@ async def run_live_session(
             snapshot = question.snapshot(snapshot)
             segment_ids = tuple(event.segment_id for event in question.segments)
         if trigger.request(snapshot, request_id=request_id, segment_ids=segment_ids,
-                           classification=question.kind if question is not None else None) and detector is not None:
-            detector.mark_submitted(snapshot)
-            waiting_question = None
+                           classification=question.kind if question is not None else None,
+                           part=question.part if question is not None else 0) and detector is not None:
+            detector.mark_submitted(snapshot, loop.time())
+            if waiting_question is not None and question == waiting_question:
+                waiting_questions.pop(0)
+            else:
+                waiting_questions.clear()
             schedule_silence()
 
     def dispatch(command: Command) -> None:

@@ -16,6 +16,7 @@ blockers = ["quantum", "qubits", "entanglement", "dice", "cube it into", "cube i
 [[terms]]
 canonical = "MethodChannel"
 contextual = false
+comma_join = true
 errors = ["method channel", "method chanel"]
 cues = ["Flutter", "Dart", "invokeMethod", "native plugin", "Pigeon", "platform channels", "event channel"]
 
@@ -51,16 +52,15 @@ cues = ["Flutter", "BLoC", "Cubit", "EventTransformer", "droppable", "restartabl
 
 [[terms]]
 canonical = "Flutter"
-aliases = ["flotter"]
-errors = ["fluter", "fludder"]
-cues = ["Dart", "widget", "widgets", "platform channel", "BLoC", "Cubit", "hot reload", "application", "app", "manage state", "Riverpod", "Provider"]
-blockers = ["heart flutter", "flutter in my chest", "wings", "butterfly"]
+errors = ["flotter", "fluttering", "fluter", "fludder"]
+cues = ["Flutter", "Dart", "native mobile application", "application using Clean Architecture", "widget tree", "StatefulWidget", "StatelessWidget", "platform channel", "platform channels", "BLoC", "Cubit", "hot reload", "manage state", "Riverpod"]
+blockers = ["heart flutter", "flutter in my chest", "wings", "butterfly", "is fluttering", "was fluttering", "are fluttering", "were fluttering", "in the wind"]
 
 [[terms]]
 canonical = "Dart"
-errors = ["dark"]
+errors = ["dark", "DARD"]
 contextual = true
-cues = ["Flutter", "Isolate.run", "widget", "Future", "StreamSubscription"]
+cues = ["Flutter", "Dart", "Isolate.run", "isolates pass messages", "widget", "Future", "StreamSubscription"]
 blockers = ["dart board", "dart at", "throw a dart", "dart across", "dark mode", "dark theme", "dark color"]
 
 [[terms]]

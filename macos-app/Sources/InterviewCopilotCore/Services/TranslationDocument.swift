@@ -8,7 +8,7 @@ struct TranslationDocument: Sendable {
     }
 
     private static let protected = try! NSRegularExpression(
-        pattern: #"(`+)[^`\r\n]+\1|https?://(?:[^\s<>()\[\]]|\([^\s<>()\[\]]*\))+|\]\((?:[^()\r\n]|\([^()\r\n]*\))*\)|[*_~]{1,3}|\[|\]|(?<![\w-])--[a-z][a-z0-9-]*\b|\b(?:[A-Z]{2,}[A-Za-z0-9]*|[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]+)+|[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+|[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*|[A-Z][a-z]+[A-Z][A-Za-z0-9]*|async|await|Flutter|Dart|Swift|SwiftUI|PostgreSQL|UIKit|[Oo]ffline-first)\b"#
+        pattern: #"(`+)[^`\r\n]+\1|https?://(?:[^\s<>()\[\]]|\([^\s<>()\[\]]*\))+|\]\((?:[^()\r\n]|\([^()\r\n]*\))*\)|[*_~]{1,3}|\[|\]|(?<![\w-])--[a-z][a-z0-9-]*\b|\b(?:[A-Z]{2,}[A-Za-z0-9]*|[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z0-9_]+)+|[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+|[a-z][a-z0-9]*[A-Z][A-Za-z0-9]*|[A-Z][a-z]+[A-Z][A-Za-z0-9]*|async|await|Flutter|Dart|Swift|Kotlin|Riverpod|Cubit|SwiftUI|PostgreSQL|UIKit|[Oo]ffline-first)\b"#
     )
     private static let prefix = try! NSRegularExpression(pattern: #"^\s*(?:(?:#{1,6}|>|[-+*]|[0-9]+[.)])\s+)?"#)
 

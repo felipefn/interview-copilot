@@ -170,3 +170,87 @@ func extractsLocalPDFPagesAndKeepsSourceReferences(pageCount: Int) async throws 
     let json = try #require(String(data: JSONEncoder().encode(record), encoding: .utf8))
     #expect(json.contains("\"personal_answer\""))
 }
+
+private let reimportCV = """
+Ana Exemplo — Mobile Engineer
+Email: ana@example.com
+Experience
+Software Engineer — Fictional Foods — Remote • Built cross-platform apps.
+Jun 2025 · Present
+Demo Tickets — Mobile Developer • Migrated native apps.
+May 2023 – May 2024
+Skills
+• Flutter / Dart
+"""
+
+private func importing(_ text: String, into profile: inout ProfessionalProfile) async throws -> [ProfileRecord] {
+    let added = profile.newImports(await CVImport.suggestions(from: try CVDocument(text: text)))
+    profile.records += added
+    return added
+}
+
+@Test func reimportingTheSameConfirmedCVAddsNothing() async throws {
+    var profile = ProfessionalProfile()
+    let first = try await importing(reimportCV, into: &profile)
+    profile.confirm(Set(profile.readyToConfirm))
+    #expect(first.count == 4 && profile.records.filter { $0.status == .confirmed }.count == 3)
+    #expect(try await importing(reimportCV, into: &profile).isEmpty)
+    #expect(profile.records.count == 4)
+}
+
+@Test func reimportKeepsAnEditedRecordAndDoesNotOfferTheOriginalAgain() async throws {
+    var profile = ProfessionalProfile()
+    _ = try await importing(reimportCV, into: &profile)
+    profile.confirm(Set(profile.readyToConfirm))
+    var edited = try #require(profile.records.first { $0.organization == "Demo Tickets" })
+    edited.organization = "Sample Agency"
+    edited.title = "Mobile Developer — client project: Demo Tickets"
+    profile.update(edited)
+    profile.confirm([edited.id])
+    #expect(try await importing(reimportCV, into: &profile).isEmpty)
+    #expect(!profile.records.contains { $0.organization == "Demo Tickets" })
+    #expect(profile.records.first { $0.id == edited.id }?.organization == "Sample Agency")
+}
+
+@Test func reimportDoesNotDuplicatePendingRecords() async throws {
+    var profile = ProfessionalProfile()
+    _ = try await importing(reimportCV, into: &profile)
+    #expect(try await importing(reimportCV, into: &profile).isEmpty)
+    #expect(profile.records.count == 4 && profile.records.allSatisfy { $0.status == .pending })
+}
+
+@Test func rejectedImportDoesNotComeBackAndSurvivesSaving() async throws {
+    var profile = ProfessionalProfile()
+    _ = try await importing(reimportCV, into: &profile)
+    let contact = try #require(profile.records.first { $0.kind == nil })
+    profile.reject([contact.id])
+    let saved = try JSONDecoder().decode(ProfessionalProfile.self, from: JSONEncoder().encode(profile))
+    var reloaded = saved
+    #expect(try await importing(reimportCV, into: &reloaded).isEmpty)
+    #expect(!reloaded.records.contains { $0.kind == nil })
+    #expect(!reloaded.readyToConfirm.contains(contact.id))
+}
+
+@Test func changedOrDifferentCVStillImportsNewExperiences() async throws {
+    var profile = ProfessionalProfile()
+    _ = try await importing(reimportCV, into: &profile)
+    profile.confirm(Set(profile.readyToConfirm))
+    let changed = reimportCV.replacingOccurrences(of: "Skills", with: """
+    Sample Bank — Full-stack Developer • Built fictional backend integrations.
+    May 2022 – Nov 2022
+    Skills
+    """)
+    let added = try await importing(changed, into: &profile)
+    #expect(added.map(\.organization) == ["Sample Bank"])
+    let other = try await importing("""
+    Experience
+    Mobile Developer — Other Co — Remote • Shipped fictional releases.
+    Apr 2024 – Apr 2025
+    """, into: &profile)
+    #expect(other.map(\.organization) == ["Other Co"])
+}
+
+@Test func profileWithoutDismissedImportsStillDecodes() throws {
+    let profile = try JSONDecoder().decode(ProfessionalProfile.self, from: Data(#"{"version":1,"candidate":{"displayName":"","headline":""},"records":[]}"#.utf8))
+    #expect(profile.dismissedImports.isEmpty && profile.records.isEmpty)
+}

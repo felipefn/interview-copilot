@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import Enum, auto
 
@@ -11,6 +12,7 @@ from .transcription.source import TranscriptionEvent
 
 DEFAULT_QUESTION_SILENCE_MS = 850
 _MAX_SEGMENTS = 5
+_RECENT_QUESTION_SECONDS = 4
 _AUX = r"am|are|is|was|were|do|does|did|have|has|had|can|could|will|would|should|may|might|must"
 _DIRECT = re.compile(
     rf"(?:what|which|who|where|when|why|how|whose)\b|(?:{_AUX})\b", re.I,
@@ -49,6 +51,37 @@ _RESUME_PREFACE = re.compile(
     r"(?:on|in) your (?:r[eé]sum[eé]|cv)\b|your (?:r[eé]sum[eé]|cv)\b|"
     r"you (?:mentioned|said)\b)", re.I,
 )
+_SCENARIO_PREFACE = re.compile(
+    r"^(?:suppose|imagine|assuming|given|consider (?:a|the) (?:case|scenario|situation)|"
+    r"let['’]s (?:say|assume|imagine)|in (?:a|the) (?:case|scenario|situation) (?:where|in which))\b", re.I,
+)
+_SENTENCE = re.compile(r"(?<=[.!?])\s+")
+_QUESTION_BOUNDARY = re.compile(r"(?<=\?)\s+")
+_SCENARIO_BOUNDARY = re.compile(r"(?<=[.!?,;:])\s+")
+_INVERTED_WH = re.compile(
+    rf"\b(?:what|which|who|where|when|why|how)(?:\s+(?:else|long|many|much|often|soon))?"
+    rf"\s+(?:{_AUX})\s+(?:you|we|i)\b", re.I,
+)
+_TRADE_OFFS = r"trade[-‐‑ ]?offs"
+_DEPENDENT_REQUEST = re.compile(
+    rf"(?:explain (?:the |those |these )?(?:(?:main|key) )?(?:{_TRADE_OFFS}|risks|reasoning|rationale)|"
+    r"(?:give|show) (?:(?:me|us) )?(?:an?|one) (?:concrete |specific )?example|"
+    r"(?:walk|talk) (?:me|us) through (?:it|that|this|your (?:approach|reasoning))|"
+    r"(?:explain|elaborate on) (?:it|that|this|your (?:choice|answer)))", re.I,
+)
+_DEPENDENT_QUESTION = re.compile(
+    r"(?:why(?: so| not)?|how(?: so)?|what (?:would|do) you (?:choose|pick|prefer)|"
+    rf"what (?:are|would be) the (?:(?:main|key) )?(?:{_TRADE_OFFS}|risks)|"
+    r"(?:how|why) (?:would|could|do|did) you (?:test|choose|do|implement|verify|measure) (?:it|that|this))", re.I,
+)
+_DEPENDENT_PREFIX = re.compile(r"^(?:and\s+|then\s+)?(?:please\s+)?", re.I)
+_DEPENDENT_REQUEST_START = re.compile(
+    r"(?:explain(?: (?:the|those|these)(?: (?:main|key))?)?(?: trade[-‐‑ ]?(?:of{0,2})?)?|"
+    r"(?:give|show)(?: (?:me|us))?(?: (?:an?|one)(?: (?:concrete|specific))?)?|"
+    r"(?:walk|talk)(?: (?:me|us)(?: through)?)?)", re.I,
+)
+_REFERENCE = re.compile(r"\b(?:it|them|that|this|those|these|the same)\b", re.I)
+_REPORTED_ASK = re.compile(r"\b(?:asks?|asked|wonder(?:s|ed)?)\s*[,:'\"“‘]?\s*$", re.I)
 _RHETORICAL = re.compile(
     r"^(?:does that make sense|you know what i mean|who (?:cares|would have thought)|am i right)[?.!\s]*$", re.I,
 )
@@ -89,10 +122,40 @@ class QuestionState(Enum):
 class DetectedQuestion:
     segments: tuple[TranscriptionEvent, ...]
     kind: str
+    part: int = 0
 
     @property
     def original(self) -> str:
         return "\n".join(event.text for event in self.segments)
+
+    def logical_questions(self) -> tuple[DetectedQuestion, ...]:
+        """Split clearly independent interrogatives coalesced into one ASR final."""
+        if len(self.segments) != 1:
+            return (self,)
+        event = self.segments[0]
+        text = event.text
+        start = 0
+        kind = self.kind
+        questions = []
+        for boundary in _SENTENCE.finditer(text):
+            if text[boundary.start() - 1] != "?":
+                continue
+            clause = _SENTENCE.split(text[boundary.end():], maxsplit=1)[0].strip()
+            next_kind, complete = _classify(clause, has_history=False)
+            if not complete or next_kind != "direct question" or not clause.endswith("?"):
+                continue
+            if _REFERENCE.search(clause) or _dependent_turn(clause):
+                continue
+            questions.append(self._part(event, text[start:boundary.start()].strip(), kind, len(questions)))
+            start, kind = boundary.end(), next_kind
+        if not questions:
+            return (self,)
+        questions.append(self._part(event, text[start:].strip(), kind, len(questions)))
+        return tuple(questions)
+
+    @staticmethod
+    def _part(event: TranscriptionEvent, text: str, kind: str, part: int) -> DetectedQuestion:
+        return DetectedQuestion((TranscriptionEvent(event.type, event.segment_id, text, event.timestamp_ms),), kind, part)
 
     def snapshot(self, recent: tuple[TranscriptionEvent, ...]) -> tuple[TranscriptionEvent, ...]:
         """Keep earlier history and make this question the last item for LiveAnswerSession."""
@@ -119,6 +182,43 @@ def strip_question_enumeration(text: str) -> str:
     return text
 
 
+def _scenario_clauses(phrase: str) -> Iterator[str]:
+    """Find explicit clause boundaries, or inversion when ASR omits a comma."""
+    for boundary in _SCENARIO_BOUNDARY.finditer(phrase):
+        if not _REPORTED_ASK.search(phrase[:boundary.end()]):
+            yield phrase[boundary.end():]
+    for match in _INVERTED_WH.finditer(phrase):
+        before = phrase[:match.start()].rstrip()
+        if not before.endswith(('"', '“', '‘')) and not _REPORTED_ASK.search(before):
+            yield phrase[match.start():]
+
+
+def _dependent_opening(text: str) -> str:
+    return _DEPENDENT_PREFIX.sub("", text.strip()).rstrip("?.! ")
+
+
+def _dependent_turn(text: str, *, requests_only: bool = False) -> bool:
+    clauses = _SENTENCE.split(text.strip())
+    return all(
+        _DEPENDENT_REQUEST.fullmatch(opening := _dependent_opening(clause))
+        or (not requests_only and _DEPENDENT_QUESTION.fullmatch(opening))
+        for clause in clauses
+    )
+
+
+def _dependent_event(event: TranscriptionEvent) -> bool:
+    return _dependent_turn(event.text) or bool(
+        event.type == "partial" and _DEPENDENT_REQUEST_START.fullmatch(_dependent_opening(event.text))
+    )
+
+
+def _dependent_suffix(text: str) -> int | None:
+    for boundary in _QUESTION_BOUNDARY.finditer(text):
+        if _dependent_turn(text[boundary.end():]):
+            return boundary.start()
+    return None
+
+
 def _classify(text: str, *, has_history: bool) -> tuple[str | None, bool]:
     phrase = _LEAD_IN.sub("", strip_question_enumeration(text).strip())
     if _RHETORICAL.fullmatch(phrase):
@@ -133,8 +233,18 @@ def _classify(text: str, *, has_history: bool) -> tuple[str | None, bool]:
             if kind is not None:
                 completion = complete
         return "résumé question", completion
+    if _SCENARIO_PREFACE.match(phrase):
+        for clause in _scenario_clauses(phrase):
+            sentence = _SENTENCE.split(clause, maxsplit=1)[0]
+            if not _SCENARIO_PREFACE.match(sentence) and _classify(sentence, has_history=False)[1]:
+                return "contextual question", True
+        return "contextual question", False
+    if (suffix := _dependent_suffix(phrase)) is not None:
+        return _classify(phrase[:suffix], has_history=has_history)
     phrase = _WH_CONTRACTION.sub(lambda match: f"{match[1]} {_CONTRACTED_AUXILIARIES[match[2].lower()]}", phrase)
-    if has_history and _BARE.fullmatch(phrase):
+    if has_history and (
+        _BARE.fullmatch(phrase) or (phrase.endswith("?") and _DEPENDENT_QUESTION.fullmatch(_dependent_opening(phrase)))
+    ):
         return "follow-up", True
     if has_history and (nominal := _NOMINAL_FOLLOW_UP.fullmatch(phrase)):
         words = _WORD.findall(nominal[1].lower())
@@ -176,10 +286,11 @@ def contextual_manual_question(recent: tuple[TranscriptionEvent, ...]) -> Detect
     if len(recent) < 2:
         return None
     before, last = recent[-2:]
-    if not _RESUME_PREFACE.match(before.text.strip()) or _classify(before.text, has_history=True)[1]:
-        return None
-    if _classify(last.text, has_history=True)[1]:
-        return DetectedQuestion((before, last), "résumé question")
+    kind, complete = _classify(before.text, has_history=True)
+    if kind is not None and complete and _dependent_turn(last.text):
+        return DetectedQuestion((before, last), kind)
+    if kind in {"résumé question", "contextual question"} and not complete and _classify(last.text, has_history=False)[1]:
+        return DetectedQuestion((before, last), kind)
     return None
 
 
@@ -197,6 +308,9 @@ class QuestionDetector:
         self._latest_ms = 0
         self._updated_at = 0.0
         self._has_history = False
+        self._delivered_at: float | None = None
+        self._dependent_segment: str | None = None
+        self._late_dependent_segment: str | None = None
 
     def observe(self, event: TranscriptionEvent, now: float) -> tuple[QuestionDecision, ...]:
         self._latest_ms = max(self._latest_ms, event.timestamp_ms)
@@ -211,6 +325,24 @@ class QuestionDetector:
         previous = self._segments.get(event.segment_id)
         if previous == event or (previous and previous.type == "final"):
             return ()
+        if self._delivered_at is not None and (not self._segments or (previous is not None and len(self._segments) == 1)):
+            recent = (now - self._delivered_at <= _RECENT_QUESTION_SECONDS
+                      or event.segment_id == self._late_dependent_segment)
+            if event.type == "final":
+                if recent and _dependent_turn(event.text, requests_only=True):
+                    self._consume((event,))
+                    self._reset()
+                    self._late_dependent_segment = None
+                    return (QuestionDecision("dependent request after a submitted question"),)
+                self._delivered_at = None
+                self._late_dependent_segment = None
+            elif recent:
+                self._late_dependent_segment = event.segment_id
+        if previous and event.segment_id == self._dependent_segment and not _dependent_event(event):
+            # A partial can look dependent until ASR adds a new subject or qualifier.
+            del self._segments[event.segment_id]
+            self._dependent_segment = None
+            previous = None
         if previous:
             self._segments[event.segment_id] = event
         else:
@@ -222,9 +354,12 @@ class QuestionDetector:
             if not event.text.strip():
                 return tuple(decisions)
             kind, _ = _classify(event.text, has_history=self._has_history)
+            previous_kind, previous_complete = self._classification()
+            dependent = previous_complete and _dependent_event(event)
             contextual = bool(self._segments and _RESUME_PREFACE.match(next(iter(self._segments.values())).text.strip()))
-            continues_context = contextual and (
-                self.state is QuestionState.COLLECTING or _ADDITIONAL_INTENT.match(event.text.strip()) is not None
+            continues_context = (
+                contextual and (not previous_complete or _ADDITIONAL_INTENT.match(event.text.strip()) is not None)
+                or previous_kind == "contextual question" and not previous_complete and kind != previous_kind
             )
             unfinished_list = (
                 self.state is QuestionState.COLLECTING
@@ -235,7 +370,7 @@ class QuestionDetector:
                 and _MISSING_PREDICATE.fullmatch(_LEAD_IN.sub("", self._pending_text().strip()))
                 and _REQUEST.match(event.text.strip()) is not None
             )
-            if self._segments and (not continues_context or len(self._segments) >= _MAX_SEGMENTS) and (
+            if self._segments and (not (continues_context or dependent) or len(self._segments) >= _MAX_SEGMENTS) and (
                 (kind is not None and not (continues_request or unfinished_list))
                 or len(self._segments) >= _MAX_SEGMENTS
                 or (
@@ -243,13 +378,12 @@ class QuestionDetector:
                     and not _CONTINUATION.match(event.text.strip())
                 )
             ):
-                previous_kind, complete = self._classification()
                 if (
                     (kind is not None or event.type == "final")
-                    and previous_kind is not None and complete and self._all_final()
+                    and previous_kind is not None and previous_complete and self._all_final()
                 ):
                     # A separate utterance can confirm the boundary of the previous final.
-                    old = self._detect(previous_kind, "complete wording before a separate utterance")
+                    old = self._detect(previous_kind, "complete wording before a separate utterance", now)
                 elif kind is None and event.type == "partial" and len(self._segments) < _MAX_SEGMENTS:
                     return ()
                 else:
@@ -265,6 +399,8 @@ class QuestionDetector:
                     decisions.append(QuestionDecision("no supported question or request opening"))
                 return tuple(decisions)
             self._segments[event.segment_id] = event
+            if dependent and event.segment_id != next(iter(self._segments)):
+                self._dependent_segment = event.segment_id
 
         text_changed = previous is None or previous.text != event.text
         if text_changed:
@@ -275,8 +411,13 @@ class QuestionDetector:
             return (*decisions, QuestionDecision("revision removed the question opening"))
         self.state = QuestionState.WAITING_FOR_SILENCE if complete else QuestionState.COLLECTING
         last = next(reversed(self._segments.values()))
-        if complete and last.text.strip().endswith("?") and self._all_final() and kind != "résumé question":
-            return (*decisions, self._detect(kind, "complete wording and final question mark"))
+        if complete and self._all_final() and kind != "résumé question":
+            if last.text.strip().endswith("?"):
+                return (*decisions, self._detect(kind, "complete wording and final question mark", now))
+            if (self._dependent_segment == last.segment_id and last.text.strip().endswith((".", "!"))) or (
+                _dependent_suffix(last.text) is not None
+            ):
+                return (*decisions, self._detect(kind, "complete wording with a dependent request", now))
         if text_changed or self.deadline is None:
             self.deadline = self._updated_at + self.silence
         return tuple(decisions)
@@ -291,11 +432,13 @@ class QuestionDetector:
         if not self._all_final():
             self.state = QuestionState.WAITING_FOR_FINAL
             return QuestionDecision("complete partial after silence; waiting for final transcription")
-        return self._detect(kind, "complete wording confirmed by silence")
+        return self._detect(kind, "complete wording confirmed by silence", now)
 
-    def mark_submitted(self, snapshot: tuple[TranscriptionEvent, ...]) -> None:
+    def mark_submitted(self, snapshot: tuple[TranscriptionEvent, ...], now: float | None = None) -> None:
         """Suppress automatic delivery of a question the user already requested with Enter."""
         if snapshot:
+            self._delivered_at = now
+            self._late_dependent_segment = None
             latest = snapshot[-1]
             if latest.segment_id in self._segments:
                 self._consume(tuple(self._segments.values()))
@@ -313,24 +456,35 @@ class QuestionDetector:
         return None
 
     def _classification(self) -> tuple[str | None, bool]:
-        return _classify(self._pending_text(), has_history=self._has_history)
+        return _classify(self._pending_text(exclude_dependent=True), has_history=self._has_history)
 
-    def _pending_text(self) -> str:
+    def _pending_text(self, *, exclude_dependent: bool = False) -> str:
         parts = [event.text.rstrip() for event in self._segments.values()]
-        separator = ". " if parts and _RESUME_PREFACE.match(parts[0].strip()) else " "
+        if exclude_dependent and self._dependent_segment is not None:
+            while len(parts) > 1 and _dependent_turn(parts[-1]):
+                parts.pop()
+        preface = _LEAD_IN.sub("", parts[0].strip()) if parts else ""
+        if _SCENARIO_PREFACE.match(preface) and len(parts) > 1:
+            if not any(_DIRECT.match(clause) or _REQUEST.match(clause) for clause in _scenario_clauses(preface)):
+                parts[0] = parts[0].rstrip(".?!") + "."
+            parts[1:-1] = [part.rstrip(".?!") for part in parts[1:-1]]
+            return " ".join(parts)
+        separator = ". " if _RESUME_PREFACE.match(preface) else " "
         parts[:-1] = [part.rstrip(".?!") for part in parts[:-1]]
         return separator.join(parts)
 
     def _continuation_expired(self, now: float) -> bool:
-        return now - self._updated_at > max(4.0, self.silence * 3)
+        return now - self._updated_at > max(_RECENT_QUESTION_SECONDS, self.silence * 3)
 
     def _all_final(self) -> bool:
         return all(event.type == "final" for event in self._segments.values())
 
-    def _detect(self, kind: str, reason: str) -> QuestionDecision:
+    def _detect(self, kind: str, reason: str, now: float) -> QuestionDecision:
         question = DetectedQuestion(tuple(self._segments.values()), kind)
         self._consume(question.segments)
         self._has_history = True
+        self._delivered_at = now
+        self._late_dependent_segment = None
         self._reset()
         return QuestionDecision(reason, question)
 
@@ -344,3 +498,4 @@ class QuestionDetector:
         self._segments.clear()
         self.deadline = None
         self.state = QuestionState.LISTENING
+        self._dependent_segment = None

@@ -398,6 +398,29 @@ func waitUntil(_ name: String, timeout: Duration = .seconds(3), _ condition: () 
     await model.shutdown()
 }
 
+@Test @MainActor func independentQuestionsFromOneFinalKeepSeparateAnswersAndTheOriginalTranscript() async throws {
+    let backend = FakeBackend()
+    let model = SessionViewModel { _ in backend }
+    let first = "What is eventual consistency?"
+    let second = "How do Dart isolates pass messages?"
+    let original = "\(first) \(second)"
+    model.start()
+    backend.ready()
+    backend.emit(.final(.init(text: original, timestampMs: 100, final: true)), segment: "shared")
+    backend.emit(.detected(.init(text: first, kind: "direct", reason: "fixture", segmentIds: ["shared"],
+                                deferred: false, questionId: "first")), segment: "shared")
+    backend.emit(.answerStarted(.init(origin: "automatic", segmentIds: ["shared"], questionId: "first")), generation: "g1")
+    backend.emit(.detected(.init(text: second, kind: "direct", reason: "fixture", segmentIds: ["shared"],
+                                deferred: true, questionId: "second")), segment: "shared")
+    backend.emit(.completed, generation: "g1")
+    backend.emit(.answerStarted(.init(origin: "automatic", segmentIds: ["shared"], questionId: "second")), generation: "g2")
+    try await waitUntil("second answer started") { model.selectedQuestionID == "second" }
+    #expect(model.liveQuestions.map(\.original) == [first, second])
+    #expect(model.liveQuestions.map(\.generationIds) == [["g1"], ["g2"]])
+    #expect(model.transcript.map(\.text) == [original])
+    await model.shutdown()
+}
+
 @Test @MainActor func audioSelectionStaysExplicitAcrossDiscoveryAndSession() async throws {
     let backend = FakeBackend()
     let player = AudioSourceOption(id: "app:org.example.player", name: "Player", bundleId: "org.example.player")
@@ -769,4 +792,170 @@ func waitUntil(_ name: String, timeout: Duration = .seconds(3), _ condition: () 
     backend.emit(.answerStarted(.init(origin: "automatic", segmentIds: ["2"], questionId: "question-2")), generation: "g2")
     try await waitUntil("follows once the next answer starts") { model.selectedQuestionID == "question-2" }
     await model.shutdown()
+}
+
+// MARK: - Continuous conversation translation
+
+@MainActor
+private func conversationSession(_ translator: FixtureTranslator, enabled: Bool = true) async throws
+    -> (SessionViewModel, FakeBackend) {
+    let backend = FakeBackend()
+    let model = SessionViewModel(translationService: translator) { _ in backend }
+    model.configuration.translation.enabled = enabled
+    model.start()
+    backend.ready()
+    try await waitUntil("listening") { model.state == .listening }
+    return (model, backend)
+}
+
+@MainActor
+private func say(_ backend: FakeBackend, _ id: String, _ text: String, final: Bool = true, at ms: Int = 0) {
+    let line = BackendEvent.Transcript(text: text, timestampMs: ms, final: final)
+    backend.emit(final ? .final(line) : .partial(line), segment: id)
+}
+
+@Test @MainActor func translatesAStatementWithoutRequestingAnAnswer() async throws {
+    let translator = FixtureTranslator()
+    let (model, backend) = try await conversationSession(translator)
+    say(backend, "s1", "We're currently migrating our native applications to Flutter.")
+    try await waitUntil("statement translated") { model.conversationTranslation(for: "s1").text != nil }
+    #expect(model.liveQuestions.isEmpty)
+    #expect(!backend.commands.contains { $0.type == .request || $0.type == .regenerate })
+    #expect(model.transcript.first?.text == "We're currently migrating our native applications to Flutter.")
+    await model.shutdown()
+}
+
+@Test @MainActor func translatesStatementsAndAQuestionThatAloneGeneratesAnAnswer() async throws {
+    let translator = FixtureTranslator()
+    let (model, backend) = try await conversationSession(translator)
+    say(backend, "s1", "We're migrating part of our Android application to Flutter.", at: 0)
+    say(backend, "s2", "The existing application still depends on a few native SDKs.", at: 3000)
+    say(backend, "s3", "How would you approach that migration?", at: 6000)
+    backend.emit(.detected(.init(text: "How would you approach that migration?", kind: "direct", reason: "fixture",
+                                 segmentIds: ["s3"], deferred: false, questionId: "q1", timestampMs: 6000)))
+    backend.emit(.answerStarted(.init(origin: "automatic", segmentIds: ["s3"], questionId: "q1")), generation: "g1")
+    backend.emit(.delta("I would migrate screen by screen."), generation: "g1")
+    backend.emit(.completed, generation: "g1")
+    try await waitUntil("all lines translated") {
+        ["s1", "s2", "s3"].allSatisfy { model.conversationTranslation(for: $0).text != nil }
+    }
+    #expect(model.liveQuestions.map(\.segmentIds) == [["s3"]])
+    #expect(model.generation("g1")?.response == "I would migrate screen by screen.")
+    try await waitUntil("answer translated") { model.answerTranslation(for: "g1").text != nil }
+    // Each line once, in order, besides the question/answer pipeline's own translations.
+    let lines = translator.calls.flatMap { $0 }
+    #expect(lines.filter { $0.contains("Android application") }.count == 1)
+    #expect(lines.firstIndex { $0.contains("Android") }! < lines.firstIndex { $0.contains("native") }!)
+    #expect(!backend.commands.contains { $0.type == .request || $0.type == .regenerate })
+    await model.shutdown()
+}
+
+@Test @MainActor func translatesOnlyTheFinalRevisionOnceWithoutDuplicates() async throws {
+    let translator = FixtureTranslator()
+    let (model, backend) = try await conversationSession(translator)
+    say(backend, "s1", "We are migrating", final: false)
+    say(backend, "s1", "We are migrating our apps", final: false)
+    try await waitUntil("partials shown") { model.transcript.first?.text == "We are migrating our apps" }
+    #expect(model.conversationTranslation(for: "s1") == .idle)
+    say(backend, "s1", "We are migrating our apps to Flutter.")
+    try await waitUntil("final translated") { model.conversationTranslation(for: "s1").text != nil }
+    say(backend, "s1", "We are migrating our apps to Flutter.")
+    say(backend, "s1", "A late revision after final", final: false)
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(translator.calls == [["We are migrating our apps to"]])
+    #expect(model.transcript.count == 1 && model.transcript[0].text == "We are migrating our apps to Flutter.")
+    await model.shutdown()
+}
+
+@Test @MainActor func dropsALateConversationResultFromThePreviousSession() async throws {
+    let translator = FixtureTranslator()
+    translator.manual = true
+    let (model, backend) = try await conversationSession(translator)
+    say(backend, "s1", "Old session line.")
+    try await waitUntil("old line translating") { translator.calls.count == 1 }
+    await model.shutdown()
+    backend.session = "second"
+    model.start()
+    backend.ready()
+    try await waitUntil("second session") { model.state == .listening }
+    translator.deliver("Linha da sessão antiga")
+    say(backend, "s1", "New session line.")
+    try await waitUntil("new line requested") { translator.calls.count == 2 }
+    #expect(model.conversationTranslation(for: "s1") == .translating)
+    translator.deliver("Linha nova")
+    try await waitUntil("new result") { model.conversationTranslation(for: "s1").text == "Linha nova" }
+    await model.shutdown()
+}
+
+@Test @MainActor func keepsAnOlderAnswerOpenWhileNewLinesAreTranslated() async throws {
+    let translator = FixtureTranslator()
+    let (model, backend) = try await conversationSession(translator)
+    for (n, id) in ["q1", "q2"].enumerated() {
+        say(backend, "s\(n)", "Question number \(n)?")
+        backend.emit(.detected(.init(text: "Question number \(n)?", kind: "direct", reason: "fixture",
+                                     segmentIds: ["s\(n)"], deferred: false, questionId: id)))
+        backend.emit(.answerStarted(.init(origin: "automatic", segmentIds: ["s\(n)"], questionId: id)), generation: "g\(n)")
+        backend.emit(.delta("Answer \(n)"), generation: "g\(n)")
+        backend.emit(.completed, generation: "g\(n)")
+    }
+    try await waitUntil("two answers") { model.liveQuestions.count == 2 && model.state == .listening }
+    model.selectQuestion("q1")
+    say(backend, "s9", "Meanwhile the interviewer keeps talking about the team.")
+    try await waitUntil("new line translated") { model.conversationTranslation(for: "s9").text != nil }
+    #expect(model.selectedQuestionID == "q1" && model.response == "Answer 0" && !model.followLatest)
+    model.returnToLatest()
+    #expect(model.selectedQuestionID == "q2" && model.followLatest)
+    await model.shutdown()
+}
+
+@Test @MainActor func conversationTranslationOffMakesNoCallsAndCatchesUpWhenTurnedOn() async throws {
+    let translator = FixtureTranslator()
+    let (model, backend) = try await conversationSession(translator, enabled: false)
+    say(backend, "s1", "First statement.")
+    try await waitUntil("line shown") { model.transcript.count == 1 }
+    #expect(model.conversationTranslation(for: "s1") == .idle && translator.calls.isEmpty)
+    model.configuration.translation.enabled = true
+    model.configuration.translation.translateConversation = false
+    say(backend, "s2", "Second statement.")
+    try await waitUntil("second line shown") { model.transcript.count == 2 }
+    #expect(translator.calls.isEmpty)
+    model.configuration.translation.translateConversation = true
+    try await waitUntil("recent lines caught up") {
+        model.conversationTranslation(for: "s1").text != nil && model.conversationTranslation(for: "s2").text != nil
+    }
+    await model.shutdown()
+}
+
+@Test @MainActor func reportsATranslationErrorPerLineAndRetries() async throws {
+    let translator = FixtureTranslator()
+    translator.failure = .failed
+    let (model, backend) = try await conversationSession(translator)
+    say(backend, "s1", "This line fails first.")
+    try await waitUntil("failure shown") { model.conversationTranslation(for: "s1") == .failed(.failed) }
+    #expect(model.transcript.first?.text == "This line fails first.")
+    translator.failure = nil
+    model.retryConversationTranslation("s1")
+    try await waitUntil("retry succeeds") { model.conversationTranslation(for: "s1").text != nil }
+    await model.shutdown()
+}
+
+@Test @MainActor func keepsTechnicalTermsLiteralWithoutChangingTheEnglishLine() async throws {
+    let translator = FixtureTranslator()
+    let (model, backend) = try await conversationSession(translator)
+    let line = "We use Riverpod and BLoC with a MethodChannel to Kotlin, plus GraphQL over REST in CI/CD."
+    say(backend, "s1", line)
+    try await waitUntil("translated") { model.conversationTranslation(for: "s1").text != nil }
+    let sent = translator.calls.flatMap { $0 }
+    for term in ["Riverpod", "BLoC", "MethodChannel", "Kotlin", "GraphQL", "REST", "CI", "CD"] {
+        #expect(!sent.contains { $0.contains(term) }, "\(term) was sent for translation")
+        #expect(model.conversationTranslation(for: "s1").text?.contains(term) == true)
+    }
+    #expect(model.transcript.first?.text == line)
+    await model.shutdown()
+}
+
+@Test func conversationPreferenceDefaultsOnForSettingsSavedBeforeIt() throws {
+    let saved = Data(#"{"enabled":true,"target":"pt-BR","translateQuestions":false,"translateAnswers":true}"#.utf8)
+    let preferences = try JSONDecoder().decode(TranslationPreferences.self, from: saved)
+    #expect(preferences.enabled && !preferences.translateQuestions && preferences.translateConversation)
 }

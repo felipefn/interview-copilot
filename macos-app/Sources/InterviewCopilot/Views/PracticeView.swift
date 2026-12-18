@@ -66,7 +66,7 @@ struct PracticeView: View {
                         LiveQuestionNavigation(model: model)
                         Divider()
                     }
-                    TranscriptView(segments: model.transcript, textSize: model.textSize)
+                    ConversationView(model: model)
                 }
                 .frame(minWidth: 200, idealWidth: 265)
                 AnswerView(model: model)
@@ -262,37 +262,32 @@ private func elapsedTime(_ milliseconds: Int) -> String {
     return String(format: "%02d:%02d", seconds / 60, seconds % 60)
 }
 
-private struct TranscriptView: View {
-    let segments: [SessionViewModel.Segment]
-    let textSize: Double
+/// What the interviewer says, in order: each final line with its translation below it, questions marked,
+/// and the suggested answer after the question that produced it. Translation never triggers an answer.
+private struct ConversationView: View {
+    let model: SessionViewModel
 
     var body: some View {
+        let questions = Dictionary(grouping: model.liveQuestions.filter { $0.segmentIds.last != nil },
+                                   by: { $0.segmentIds.last! })
+        let questionSegments = Set(model.liveQuestions.flatMap(\.segmentIds))
         VStack(alignment: .leading, spacing: 8) {
-            Label("Transcript", systemImage: "waveform")
+            Label("Conversation", systemImage: "waveform")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
-            if segments.isEmpty {
+            if model.transcript.isEmpty {
                 ContentUnavailableView("Waiting for audio", systemImage: "waveform",
                                        description: Text("Play a question in English through system audio."))
             } else {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 10) {
-                        ForEach(segments) { segment in
+                    LazyVStack(alignment: .leading, spacing: 12) {
+                        ForEach(model.transcript) { segment in
                             if !segment.text.isEmpty {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    HStack {
-                                        Text(elapsedTime(segment.timestampMs))
-                                            .monospacedDigit()
-                                        if !segment.final { Text("Partial") }
-                                    }
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
-                                    Text(segment.text)
-                                        .font(.system(size: textSize))
-                                        .foregroundStyle(segment.final ? .primary : .secondary)
+                                ConversationLine(model: model, segment: segment,
+                                                 isQuestion: questionSegments.contains(segment.id))
+                                ForEach(questions[segment.id] ?? []) { question in
+                                    SuggestedAnswerRow(model: model, question: question)
                                 }
-                                .accessibilityElement(children: .combine)
-                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         }
                     }
@@ -300,12 +295,105 @@ private struct TranscriptView: View {
                 }
                 .defaultScrollAnchor(.bottom, for: .sizeChanges)
                 .defaultScrollAnchor(.top, for: .alignment)
+                .accessibilityIdentifier("conversation-transcript")
             }
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
+}
 
+private struct ConversationLine: View {
+    let model: SessionViewModel
+    let segment: SessionViewModel.Segment
+    let isQuestion: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(elapsedTime(segment.timestampMs)).monospacedDigit()
+                if !segment.final { Text("Partial") }
+                if isQuestion {
+                    Label("Question detected", systemImage: "questionmark.bubble")
+                        .foregroundStyle(.tint)
+                }
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            Text(verbatim: segment.text)
+                .font(.system(size: model.textSize))
+                .foregroundStyle(segment.final ? .primary : .secondary)
+            if segment.final {
+                ConversationTranslation(state: model.conversationTranslation(for: segment.id),
+                                        size: model.textSize) {
+                    model.retryConversationTranslation(segment.id)
+                }
+                .accessibilityIdentifier("conversation-translation-\(segment.id)")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct SuggestedAnswerRow: View {
+    let model: SessionViewModel
+    let question: LiveQuestion
+
+    var body: some View {
+        if let id = question.generationIds.last, let generation = model.generation(id), !generation.response.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Label("Suggested answer", systemImage: "text.bubble")
+                    Spacer()
+                    if model.selectedQuestionID != question.id {
+                        Button("Open") { model.selectQuestion(question.id) }
+                            .buttonStyle(.link)
+                            .disabled(model.questionDraft != nil)
+                    }
+                }
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                Text(verbatim: generation.response)
+                    .font(.system(size: model.textSize * 0.92))
+                    .lineLimit(4)
+                ConversationTranslation(state: model.answerTranslation(for: id), size: model.textSize * 0.92,
+                                        lineLimit: 4, retry: nil)
+            }
+            .padding(8)
+            .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 6))
+        }
+    }
+}
+
+/// The Portuguese line under its English source: smaller, secondary, tied by a thin rule.
+private struct ConversationTranslation: View {
+    let state: LiveTranslationState
+    let size: Double
+    var lineLimit: Int? = nil
+    let retry: (() -> Void)?
+
+    var body: some View {
+        switch state {
+        case .ready(let text, _):
+            HStack(alignment: .top, spacing: 8) {
+                Capsule().fill(.tint.opacity(0.5)).frame(width: 2)
+                Text(verbatim: text)
+                    .font(.system(size: size * 0.88))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(lineLimit)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        case .failed(let issue):
+            HStack {
+                Text(issue.message).font(.caption2).foregroundStyle(.secondary)
+                if let retry { Button("Retry", action: retry).buttonStyle(.link).font(.caption2) }
+            }
+        case .queued, .translating:
+            Text("Translating…").font(.caption2).foregroundStyle(.tertiary)
+        case .idle:
+            EmptyView()
+        }
+    }
 }
 
 private struct AnswerView: View {

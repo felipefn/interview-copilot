@@ -7,7 +7,9 @@ import sys
 import unittest
 from contextlib import asynccontextmanager
 from dataclasses import replace
+from pathlib import Path
 from threading import Event as ThreadEvent
+from time import perf_counter
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -23,6 +25,7 @@ from interview_copilot.live_protocol import (
     CommandLines,
     CommandType,
     Event,
+    GenerationConfiguration,
     JsonSessionOutput,
     QuestionNormalized,
     Retrieval,
@@ -30,9 +33,12 @@ from interview_copilot.live_protocol import (
     parse_command,
 )
 from interview_copilot.llm.client import LLMClient, LLMError
+from interview_copilot.llm.cloud import CloudSharing
 from interview_copilot.question_detection import QuestionDetector
 from interview_copilot.rag.inspection import GenerationInspection
-from interview_copilot.rag.live_answer import stream_live_answer
+from interview_copilot.rag.live_answer import LiveAnswerSession, stream_live_answer
+from interview_copilot.rag.profiles import load_profiles
+from interview_copilot.rag.token_count import EstimatedTokenCounter, TokenRuntime
 from interview_copilot.transcription.source import AudioCaptureError, AudioSourceInfo, TranscriptionError, TranscriptionEvent
 
 
@@ -202,6 +208,97 @@ async def live(source, *, pipeline=None, stream=None, detector=None, validate_au
 
 
 class LiveProtocolTests(unittest.IsolatedAsyncioTestCase):
+    async def test_compound_question_makes_one_cloud_generation_and_never_sends_raw_history(self):
+        for share_recent in (False, True):
+            with self.subTest(share_recent=share_recent):
+                await self.check_compound_cloud_generation(share_recent)
+
+    async def check_compound_cloud_generation(self, share_recent):
+        source = QueuedSource()
+        root = Path(__file__).resolve().parents[1] / "knowledge"
+        settings = Settings("http://127.0.0.1:1234/v1", "fixture-sonnet", "fixture-key", 0, 384, 5, 120, 0, False,
+                            generation_provider="anthropic")
+        runtime = TokenRuntime(EstimatedTokenCounter(), 8192, settings.model)
+        session = LiveAnswerSession(settings, load_profiles(root)["mobile"], runtime, None,
+                                    sharing=CloudSharing(authorized=True, question=True, recent_context=share_recent))
+        client = Mock()
+
+        async def fake_cloud_response(messages, metrics):
+            yield "A simulated answer."
+
+        client.astream_messages.side_effect = fake_cloud_response
+
+        async def stream(snapshot, metrics, emit):
+            prepared = session.prepare(snapshot, recent_question=metrics.recent_question)
+            emit(QuestionNormalized(prepared.question, prepared.intent_kinds))
+            async for delta in stream_live_answer(prepared, client, perf_counter(), None):
+                yield delta
+
+        @asynccontextmanager
+        async def pipeline(report):
+            configuration = GenerationConfiguration("mobile", settings.model, "natural", "C1", "adaptive", "mixed", "anthropic")
+            yield SessionPipeline("mobile", settings.model, "disabled", stream, configuration=configuration)
+
+        first = "How would you structure a large Flutter application using Clean Architecture and modularization?"
+        tail = "Explain the main trade-offs."
+        async with asyncio.timeout(3), live(source, pipeline=pipeline, detector=QuestionDetector()) as (writer, events, _, task):
+            os.write(writer, command("session.start", "start"))
+            await events.wait_for("session.started")
+            source.transcript("final", "history", "Raw conversation sentinel from a separate turn.", 100)
+            source.transcript("partial", "one", first, 200)
+            source.transcript("partial", "two", "Explain the", 300)
+            source.transcript("final", "one", first, 200)
+            source.transcript("final", "two", tail, 300)
+            detected = await events.wait_for("question.detected")
+            self.assertEqual(detected["payload"]["text"], f"{first}\n{tail}")
+            self.assertEqual(detected["payload"]["segment_ids"], ["one", "two"])
+            await events.wait_for("answer.completed")
+            client.astream_messages.assert_called_once()
+            source.transcript("final", "two", tail, 300)
+            source.transcript("partial", "late", "Give me an", 350)
+            source.transcript("partial", "late", "Give me an exam", 350)
+            source.transcript("final", "late", "Give me an example.", 350)
+            await events.wait_for("transcription.final")
+            source.transcript("final", "three", "And how would you test it?", 500)
+            await events.wait_for("answer.completed")
+            os.write(writer, command("session.stop", "stop"))
+            self.assertEqual(await task, 0)
+        self.assertEqual(client.astream_messages.call_count, 2)
+        self.assertEqual(sum(event["type"] == "question.detected" for event in events.events), 2)
+        first_call, follow_up_call = (repr(call.args[0]) for call in client.astream_messages.call_args_list)
+        self.assertIn(first, first_call)
+        self.assertIn(tail, first_call)
+        self.assertEqual(first in follow_up_call, share_recent)
+        self.assertNotIn("Raw conversation sentinel", first_call + follow_up_call)
+        self.assertNotIn("Give me an example", first_call + follow_up_call)
+
+    async def test_independent_questions_in_one_asr_final_have_separate_answers_and_ids(self):
+        source = QueuedSource()
+        first = "What is eventual consistency?"
+        second = "How do Dart isolates pass messages?"
+
+        async def stream(snapshot, timing, emit):
+            yield snapshot[-1].text
+
+        async with asyncio.timeout(3), live(source, stream=stream, detector=QuestionDetector()) as (writer, events, _, task):
+            os.write(writer, command("session.start", "start"))
+            await events.wait_for("session.started")
+            source.transcript("final", "one", f"{first} {second}", 100)
+            await events.wait_for("answer.completed")
+            await events.wait_for("answer.completed")
+            questions = [e["payload"] for e in events.events if e["type"] == "question.detected"]
+            answers = [e["payload"] for e in events.events if e["type"] == "answer.started"]
+            self.assertEqual([q["text"] for q in questions], [first, second])
+            self.assertEqual([a["original"] for a in answers], [first, second])
+            self.assertEqual([q["question_id"] for q in questions], [a["question_id"] for a in answers])
+            self.assertNotEqual(answers[0]["question_id"], answers[1]["question_id"])
+            os.write(writer, regenerate("replay-second", generation_id="g2"))
+            regenerated = await events.wait_for("answer.started")
+            self.assertEqual(regenerated["payload"]["question_id"], answers[1]["question_id"])
+            await events.wait_for("answer.completed")
+            os.write(writer, command("session.stop", "stop"))
+            self.assertEqual(await task, 0)
+
     async def test_regeneration_uses_the_requested_version_and_serializes_requests(self):
         source = QueuedSource()
         first_active = asyncio.Event()

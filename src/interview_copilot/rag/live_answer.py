@@ -71,6 +71,7 @@ class PreparedLiveAnswer:
     history_interpretation: InterpretedQuestion | None = None
     understanding_ms: float | None = None
     intent_kinds: tuple[str, ...] = ()
+    style: AnswerStyle = AnswerStyle.NATURAL
 
 
 class LiveAnswerSession:
@@ -200,6 +201,7 @@ class LiveAnswerSession:
         return PreparedLiveAnswer(
             question, retrieval, prompt, technical_ms, professional_ms, context_ms,
             interpretation, history_interpretation, understanding_ms, tuple(intent.kind for intent in plan.intents),
+            self._presentation.style,
         )
 
     def _retrieve(
@@ -329,7 +331,8 @@ async def stream_live_answer(
     entries = technical.entries if technical is not None else ()
     grounding = getattr(prepared.prompt, "grounding", None)
     disclosure = grounding.disclosure(grounding.style) if grounding else ""
-    output = AnswerOutput(prepared.question, (entry.label for entry in entries), disclosure=disclosure)
+    output = AnswerOutput(prepared.question, (entry.label for entry in entries), disclosure=disclosure,
+                          spoken=getattr(prepared, "style", AnswerStyle.NATURAL) is AnswerStyle.NATURAL)
     metrics = StreamMetrics(inspector=inspector)
     if inspector is not None and isinstance(client, (OpenAIProvider, AnthropicProvider)):
         inspector.model.update(provider=client.model.provider_id, requested_model=client.model.model_id)

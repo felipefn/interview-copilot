@@ -34,6 +34,7 @@ public final class SessionViewModel {
             if configuration.translation != oldValue.translation {
                 translations.keep(configuration.translation)
                 enqueueSelectedTranslations()
+                enqueueRecentConversation()
             }
             persistSettings()
         }
@@ -374,7 +375,44 @@ public final class SessionViewModel {
         await translations.refresh(for: configuration.translation.target)
         if translationAvailability == .installed {
             enqueueSelectedTranslations(retry: true)
+            enqueueRecentConversation(retry: true)
         }
+    }
+
+    /// The translation of one final transcript segment. Partials are never translated.
+    public func conversationTranslation(for segmentID: String) -> LiveTranslationState {
+        guard let key = conversationKey(segmentID) else { return .idle }
+        return translations.state(for: key)
+    }
+
+    public func retryConversationTranslation(_ segmentID: String) {
+        guard let index = segmentIndexes[segmentID] else { return }
+        enqueueConversation(transcript[index], retry: true)
+    }
+
+    /// Any generation of this session, for the conversation view. Does not change the selection.
+    public func generation(_ id: String) -> LiveGeneration? { liveGenerations[id] }
+
+    public func answerTranslation(for generationID: String) -> LiveTranslationState {
+        guard configuration.translation.includes(.answer), let generation = liveGenerations[generationID],
+              let key = translationKey(generation, part: .answer) else { return .idle }
+        return translations.state(for: key)
+    }
+
+    private func conversationKey(_ segmentID: String) -> LiveTranslationQueue.Key? {
+        guard configuration.translation.includes(.conversation), let sessionId else { return nil }
+        return .init(session: sessionId, question: segmentID, generation: "", part: .conversation,
+                     target: configuration.translation.target)
+    }
+
+    private func enqueueConversation(_ segment: Segment, retry: Bool = false) {
+        guard !closingTranslations, segment.final, let key = conversationKey(segment.id) else { return }
+        translations.enqueue(key, source: segment.text, selected: false, retry: retry)
+    }
+
+    /// When translation is turned on mid-session, catch up on the last few lines only.
+    private func enqueueRecentConversation(retry: Bool = false) {
+        for segment in transcript.filter(\.final).suffix(8) { enqueueConversation(segment, retry: retry) }
     }
 
     public func translationState(for part: TranslationPart) -> LiveTranslationState {
@@ -414,6 +452,8 @@ public final class SessionViewModel {
         case .answer:
             guard generation.status == .completed else { return }
             source = generation.response
+        case .conversation:
+            return
         }
         translations.enqueue(key, source: source, selected: generation.id == selectedGenerationID, retry: retry)
     }
@@ -544,14 +584,15 @@ public final class SessionViewModel {
             )
             let row = liveQuestions[index]
             historyRecorder?.detected(row)
-            if let anchor = detected.replacesSegmentIds?.first,
-               let replaced = questionsByAnchor[anchor], replaced != row.id,
-               let oldIndex = questionIndexes[replaced], liveQuestions[oldIndex].status == .pending {
-                liveQuestions[oldIndex].status = .cancelled
-                liveQuestions[oldIndex].terminalMessage = "Replaced before generation"
-                pendingQuestionReplaced = true
-            } else {
-                pendingQuestionReplaced = false
+            pendingQuestionReplaced = false
+            if let segments = detected.replacesSegmentIds, !segments.isEmpty {
+                for oldIndex in liveQuestions.indices where oldIndex != index && liveQuestions[oldIndex].status == .pending {
+                    if let anchor = liveQuestions[oldIndex].segmentIds.first, segments.contains(anchor) {
+                        liveQuestions[oldIndex].status = .cancelled
+                        liveQuestions[oldIndex].terminalMessage = "Replaced before generation"
+                        pendingQuestionReplaced = true
+                    }
+                }
             }
             if row.status == .pending {
                 deferredQuestionID = detected.deferred ? row.id : nil
@@ -619,7 +660,7 @@ public final class SessionViewModel {
     }
 
     private func questionIndex(id: String?, segments: [String]) -> Int? {
-        if let id, let index = questionIndexes[id] { return index }
+        if let id { return questionIndexes[id] }
         guard let anchor = segments.first, let id = questionsByAnchor[anchor] else { return nil }
         return questionIndexes[id]
     }
@@ -770,11 +811,14 @@ public final class SessionViewModel {
     private func storeSegment(_ id: String, _ value: BackendEvent.Transcript) {
         let segment = Segment(id: id, text: value.text, timestampMs: value.timestampMs, final: value.final)
         if let index = segmentIndexes[id] {
-            if !transcript[index].final { transcript[index] = segment }
+            guard !transcript[index].final else { return }
+            transcript[index] = segment
         } else {
             segmentIndexes[id] = transcript.count
             transcript.append(segment)
         }
+        // Only stable text is translated, once per segment, independently of question detection.
+        enqueueConversation(segment)
     }
 
     @discardableResult

@@ -16,6 +16,8 @@ DEFAULT_VOCABULARY = Path("knowledge/vocabulary")
 _AREAS = ("mobile", "ai", "shared")
 _WORD = re.compile(r"\w+")
 _JOIN = re.compile(r"[\s\-‐‑–—]+")
+_COMMA_JOIN = re.compile(r"[ \t]*,[ \t]+")
+_LIST_TAIL = re.compile(r"\s*(?:[,;]|(?:and|or)\b)", re.I)
 _FOLLOW_UP = re.compile(r"^(?:and|then|what about|how about)\b|\b(?:it|that|this|those|these|them)\b", re.I)
 _HISTORY_LINK = re.compile(
     r"^(?:and|then|what about|how about)\b|"
@@ -50,6 +52,7 @@ class _Rule:
     canonical_case: bool
     cues: tuple[tuple[str, Phrase], ...]
     blockers: tuple[tuple[str, Phrase], ...]
+    comma_join: bool
 
 
 def _words(text: str) -> Phrase:
@@ -104,11 +107,16 @@ class TechnicalVocabulary:
             matches = self._by_first.get(words[i], ())
             for phrase, rules in matches:
                 end = i + len(phrase)
-                if words[i:end] != phrase or not all(
-                    _JOIN.fullmatch(original[spans[j].end():spans[j + 1].start()]) for j in range(i, end - 1)
-                ):
+                if words[i:end] != phrase:
                     continue
                 left, right = spans[i].start(), spans[end - 1].end()
+                gaps = [original[spans[j].end():spans[j + 1].start()] for j in range(i, end - 1)]
+                if not all(_JOIN.fullmatch(gap) for gap in gaps):
+                    if len(gaps) != 1 or not _COMMA_JOIN.fullmatch(gaps[0]) or _LIST_TAIL.match(original[right:]):
+                        continue
+                    rules = [rule for rule in rules if rule.comma_join]
+                    if not rules:
+                        continue
                 if any(left < end_literal and start_literal < right for start_literal, end_literal in verbatim):
                     i += 1
                     break
@@ -166,8 +174,9 @@ def _read_term(term: object, rules: dict[Phrase, list[_Rule]]) -> None:
         raise ValueError("each term needs a canonical identifier")
     contextual = term.get("contextual", True)
     canonical_case = term.get("canonical_case", True)
-    if type(contextual) is not bool or type(canonical_case) is not bool:
-        raise ValueError(f"{canonical}: contextual and canonical_case must be booleans")
+    comma_join = term.get("comma_join", False)
+    if any(type(flag) is not bool for flag in (contextual, canonical_case, comma_join)):
+        raise ValueError(f"{canonical}: contextual, canonical_case and comma_join must be booleans")
 
     def phrases(key: str) -> tuple[tuple[str, Phrase], ...]:
         values = term.get(key, [])
@@ -185,7 +194,7 @@ def _read_term(term: object, rules: dict[Phrase, list[_Rule]]) -> None:
         existing = rules.setdefault(phrase, [])
         if any(rule.canonical == canonical for rule in existing):
             raise ValueError(f"repeated rule for {canonical}: {' '.join(phrase)}")
-        existing.append(_Rule(canonical, kind, canonical_case, cues, blockers))
+        existing.append(_Rule(canonical, kind, canonical_case, cues, blockers, comma_join))
 
 
 def interpretation_lines(question: InterpretedQuestion, *, label: str = "question") -> tuple[str, ...]:

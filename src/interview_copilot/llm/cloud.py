@@ -50,6 +50,7 @@ def add_cloud_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--cloud-authorized", action="store_true",
                         help="Authorize OpenAI for this practice session or an explicitly permitted use.")
     parser.add_argument("--share-question", action="store_true", help="Share the interpreted question with OpenAI.")
-    parser.add_argument("--share-recent-context", action="store_true", help="Share a recent question for a follow-up.")
+    parser.add_argument("--share-recent-context", action="store_true",
+                        help="Share the previous interpreted question for follow-ups. Follow-up answers may be less accurate without it.")
     parser.add_argument("--share-technical-evidence", action="store_true", help="Share selected technical excerpts.")
     parser.add_argument("--share-professional-records", action="store_true", help="Share selected confirmed records.")

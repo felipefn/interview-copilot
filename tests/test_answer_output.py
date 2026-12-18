@@ -36,6 +36,16 @@ def replay(text, question=QUESTION):
 
 
 class OutputFormatTests(unittest.TestCase):
+    def test_spoken_backticks_are_filtered_across_deltas_and_after_unwrapping(self):
+        value = "Use `MethodChannel` and keep invokeMethod unchanged."
+        expected = "Use MethodChannel and keep invokeMethod unchanged."
+        for raw in (value, "```json\n" + json.dumps({"answer": value}) + "\n```"):
+            for cut in range(1, len(raw)):
+                with self.subTest(raw=raw, cut=cut):
+                    output = AnswerOutput(QUESTION, spoken=True)
+                    visible = output.feed(raw[:cut]) + output.feed(raw[cut:]) + output.finish()[0]
+                    self.assertEqual(visible, expected)
+
     def test_conventional_deltas_are_incremental_and_preserve_markdown(self):
         for first in ("Start at the root.", "- **Open** the index.", 'Use {"name":"demo"} here.', "    if (ok) {"):
             with self.subTest(first=first):
@@ -131,6 +141,19 @@ def inspect():
 
 
 class OutputPipelineTests(unittest.IsolatedAsyncioTestCase):
+    async def test_only_the_spoken_style_removes_backticks_from_live_model_output(self):
+        value = "Use `MethodChannel` to call the host."
+
+        class FixtureClient:
+            async def astream_messages(self, messages, metrics):
+                for piece in ("Use ", "`", "MethodChannel", "` to call the host."):
+                    yield piece
+
+        for style in AnswerStyle:
+            with self.subTest(style=style):
+                pieces = [piece async for piece in stream_live_answer(prepared(style), FixtureClient(), 0, None)]
+                self.assertEqual("".join(pieces), value.replace("`", "") if style is AnswerStyle.NATURAL else value)
+
     async def test_native_sse_cli_and_live_publish_identical_text_and_inspection(self):
         value = '  Start here.\n\n- **Preserve** "quotes" and {braces}.  '
         raw = '\n```json\n' + json.dumps({"answer": value}) + '\n```\n'

@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 public struct ProfessionalProfile: Codable, Equatable, Sendable {
@@ -9,8 +10,36 @@ public struct ProfessionalProfile: Codable, Equatable, Sendable {
     public var version = 1
     public var candidate = Candidate()
     public var records: [ProfileRecord] = []
+    /// CV blocks (by `ProfileRecord.importKey`) the user rejected, so reimporting the same CV does not offer them again.
+    public var dismissedImports: [String] = []
 
     public init() {}
+
+    private enum CodingKeys: String, CodingKey { case version, candidate, records, dismissedImports }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        version = try container.decodeIfPresent(Int.self, forKey: .version) ?? version
+        candidate = try container.decodeIfPresent(Candidate.self, forKey: .candidate) ?? candidate
+        records = try container.decodeIfPresent([ProfileRecord].self, forKey: .records) ?? []
+        dismissedImports = try container.decodeIfPresent([String].self, forKey: .dismissedImports) ?? []
+    }
+
+    /// Imported suggestions whose CV block is not already in the profile or rejected.
+    /// Matches by source block, not by field values, so a record the user edited still counts as imported.
+    public func newImports(_ suggestions: [ProfileRecord]) -> [ProfileRecord] {
+        var known = Set(records.map(\.importKey) + dismissedImports)
+        known.remove("")
+        return suggestions.filter { $0.importKey.isEmpty || known.insert($0.importKey).inserted }
+    }
+
+    /// Deletes records and remembers the CV blocks they came from.
+    public mutating func reject(_ ids: Set<ProfileRecord.ID>) {
+        for key in records.filter({ ids.contains($0.id) }).map(\.importKey) where !key.isEmpty && !dismissedImports.contains(key) {
+            dismissedImports.append(key)
+        }
+        records.removeAll { ids.contains($0.id) }
+    }
 
     public func duplicate(of record: ProfileRecord) -> ProfileRecord? {
         records.first { Self.isDuplicate($0, of: record) }
@@ -109,6 +138,13 @@ public struct ProfileRecord: Codable, Equatable, Identifiable, Sendable {
         copy.id = UUID().uuidString.lowercased()
         copy.status = .pending
         return copy
+    }
+
+    /// Identity of the CV block a record was imported from; survives edits because `excerpt` is never edited.
+    /// Hashed so rejected contact details are not kept in `dismissedImports`.
+    public var importKey: String {
+        let text = excerpt.profileKey
+        return text.isEmpty ? "" : SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
     public var canConfirm: Bool {

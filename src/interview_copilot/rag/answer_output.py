@@ -83,7 +83,7 @@ def _unwrap(text: str, *, citations: bool) -> tuple[str, str, str] | None:
 class AnswerOutput:
     """Hold only ambiguous prefixes and possible wrappers until they can be validated."""
 
-    def __init__(self, question: str, labels: Iterable[str] = (), *, disclosure: str = "") -> None:
+    def __init__(self, question: str, labels: Iterable[str] = (), *, disclosure: str = "", spoken: bool = False) -> None:
         self._labels = tuple(labels)
         explicit_format = bool(_REQUESTS_STRUCTURED.search(question))
         self._citations = CitationStream(standalone=explicit_format) if self._labels else None
@@ -92,6 +92,7 @@ class AnswerOutput:
         self._wrapper: list[str] = []
         self._size = 0
         self._disclosure = disclosure
+        self._spoken = spoken
         self.disclosure_emitted = False
         self.format_change: str | None = None
 
@@ -100,7 +101,7 @@ class AnswerOutput:
         return self._citations is not None and self._citations.removed_metadata
 
     def feed(self, delta: str) -> str:
-        return self._with_disclosure(self._feed(delta))
+        return self._model_text(self._feed(delta))
 
     def publish_excerpt(self, text: str) -> str:
         """Publish local source text without interpreting it as model formatting."""
@@ -151,9 +152,15 @@ class AnswerOutput:
                 self._reject("incomplete_answer_prefix_suppressed")
             visible, self._prefix = self._prefix, ""
         if self._citations is None:
-            return self._with_disclosure(visible), ()
+            return self._model_text(visible), ()
         tail, cited = self._citations.finish(self._labels)
-        return self._with_disclosure(visible + tail), cited
+        return self._model_text(visible + tail), cited
+
+    def _model_text(self, text: str) -> str:
+        if self._spoken and "`" in text:
+            self.format_change = self.format_change or "spoken_backticks_removed"
+            text = text.replace("`", "")
+        return self._with_disclosure(text)
 
     def _with_disclosure(self, text: str) -> str:
         if self._disclosure and text.strip() and not self.disclosure_emitted:

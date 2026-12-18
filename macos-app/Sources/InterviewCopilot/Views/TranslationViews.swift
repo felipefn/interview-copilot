@@ -16,6 +16,8 @@ struct TranslationLanguageSettings: View {
                 LabeledContent("Target Language", value: model.configuration.translation.target.title)
                 Toggle("Translate Questions", isOn: $model.configuration.translation.translateQuestions)
                 Toggle("Translate Answers", isOn: $model.configuration.translation.translateAnswers)
+                Toggle("Translate Conversation", isOn: $model.configuration.translation.translateConversation)
+                    .help("Translate everything the interviewer says, not only questions. Runs on this Mac.")
                 if preparation != nil {
                     ProgressView("Preparing language resources…").controlSize(.small)
                 } else {

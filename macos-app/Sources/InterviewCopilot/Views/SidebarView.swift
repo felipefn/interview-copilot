@@ -197,6 +197,8 @@ struct SidebarView: View {
                 Group {
                     Toggle("Interpreted question", isOn: $cloudSharing.question)
                     Toggle("Recent question for follow-ups", isOn: $cloudSharing.recentContext)
+                    Text("Turn this on to share the previous interpreted question when asking a follow-up. Leaving it off may reduce follow-up answer quality.")
+                        .font(.caption).foregroundStyle(.secondary)
                     Toggle("Retrieved technical evidence", isOn: $cloudSharing.technicalEvidence)
                         .disabled(!model.configuration.rag)
                     Toggle("Confirmed professional records", isOn: $cloudSharing.professionalRecords)
